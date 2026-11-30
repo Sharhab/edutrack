@@ -1,4 +1,5 @@
 import express from "express";
+import catalogRoutes from "./catalog.routes.js";
 import { authorize } from "../../middlewares/role.middleware.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
@@ -17,6 +18,8 @@ router.use(authorize("school_admin"));
 router.route("/")
   .get(asyncHandler(listBusinessesHandler))
   .post(asyncHandler(createBusinessHandler));
+
+router.use("/:businessId", catalogRoutes);
 
 router.route("/:businessId")
   .get(asyncHandler(getBusinessHandler))
