@@ -20,3 +20,32 @@ export async function requireBusiness(req, res, next) {
     next(error);
   }
 }
+
+import { BusinessUser } from "./business-user.model.js";
+
+export function requireBusinessPermission(permission) {
+  return async (req, res, next) => {
+    try {
+      // School administrators retain full access for business setup and oversight.
+      if (req.user?.role === "school_admin") {
+        req.businessPermissions = ["*"];
+        return next();
+      }
+      const membership = await BusinessUser.findOne({
+        schoolId: req.tenant.schoolId,
+        businessId: req.business._id,
+        userId: req.user._id,
+        isActive: true,
+      }).lean();
+      if (!membership) throw new ApiError(403, "You are not assigned to this business");
+      if (!membership.permissions.includes(permission)) {
+        throw new ApiError(403, "You do not have permission to perform this action");
+      }
+      req.businessMembership = membership;
+      req.businessPermissions = membership.permissions;
+      next();
+    } catch (error) {
+      next(error);
+    }
+  };
+}
