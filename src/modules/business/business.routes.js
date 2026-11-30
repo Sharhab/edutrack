@@ -3,6 +3,7 @@ import catalogRoutes from "./catalog.routes.js";
 import salesRoutes from "./sales.routes.js";
 import purchasesRoutes from "./purchases.routes.js";
 import financeRoutes from "./finance.routes.js";
+import businessUsersRoutes from "./business-users.routes.js";
 import { authorize } from "../../middlewares/role.middleware.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
@@ -26,6 +27,7 @@ router.use("/:businessId", catalogRoutes);
 router.use("/:businessId", salesRoutes);
 router.use("/:businessId", purchasesRoutes);
 router.use("/:businessId", financeRoutes);
+router.use("/:businessId", businessUsersRoutes);
 
 router.route("/:businessId")
   .get(asyncHandler(getBusinessHandler))
