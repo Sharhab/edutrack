@@ -24,14 +24,21 @@ export async function getBusinessSummary(business, query = {}) {
   const [sales, expenses, purchases, inventory] = await Promise.all([
     BusinessSale.aggregate([
       { $match: saleMatch },
-      { $unwind: "$items" },
       { $group: {
         _id: null,
         salesTotal: { $sum: "$total" },
         discountTotal: { $sum: "$discount" },
-        costOfGoodsSold: { $sum: { $multiply: ["$items.quantity", "$items.unitCost"] } },
-        unitsSold: { $sum: "$items.quantity" },
-        saleCount: { $addToSet: "$_id" },
+        costOfGoodsSold: { $sum: { $reduce: {
+          input: "$items",
+          initialValue: 0,
+          in: { $add: ["$value", { $multiply: ["$this.quantity", "$this.unitCost"] }] },
+        } } },
+        unitsSold: { $sum: { $reduce: {
+          input: "$items",
+          initialValue: 0,
+          in: { $add: ["$value", "$this.quantity"] },
+        } } },
+        saleCount: { $sum: 1 },
       } },
       { $project: {
         _id: 0,
@@ -39,7 +46,7 @@ export async function getBusinessSummary(business, query = {}) {
         discountTotal: 1,
         costOfGoodsSold: 1,
         unitsSold: 1,
-        saleCount: { $size: "$saleCount" },
+        saleCount: 1,
       } },
     ]),
     BusinessExpense.aggregate([
