@@ -1,6 +1,7 @@
 
 import express from "express";
 import examRoutes from "../modules/exam/exam.routes.js";
+import businessRoutes from "../modules/business/business.routes.js";
 import { subdomainMiddleware } from "../middlewares/subdomain.middleware.js";
 import { tenantContextMiddleware } from "../middlewares/tenantContex.middleware.js";
 import { protect } from "../middlewares/auth.middleware.js";
@@ -152,6 +153,7 @@ router.use(billingGuard);
  * CORE MODULES
  */
 router.use("/users", userRoutes);
+router.use("/businesses", businessRoutes);
 router.use("/schools", schoolRoutes);
 router.use("/sessions", sessionRoutes);
 router.use("/terms", termRoutes);
