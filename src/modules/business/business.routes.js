@@ -1,6 +1,7 @@
 import express from "express";
 import catalogRoutes from "./catalog.routes.js";
 import salesRoutes from "./sales.routes.js";
+import purchasesRoutes from "./purchases.routes.js";
 import { authorize } from "../../middlewares/role.middleware.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
@@ -22,6 +23,7 @@ router.route("/")
 
 router.use("/:businessId", catalogRoutes);
 router.use("/:businessId", salesRoutes);
+router.use("/:businessId", purchasesRoutes);
 
 router.route("/:businessId")
   .get(asyncHandler(getBusinessHandler))
