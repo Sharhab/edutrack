@@ -6,6 +6,7 @@ import {
   Bell,
   BookOpen,
   Building2,
+  Store,
   CalendarCheck,
   CreditCard,
   FileText,
@@ -62,6 +63,7 @@ const navByRole: Record<
  school_admin: [
   { label: "Dashboard", href: "/school-admin", icon: LayoutDashboard },
   { label: "Billing", href: "/school-admin/billing", icon: CreditCard },
+  { label: "Business Management", href: "/school-admin/businesses", icon: Store },
   { label: "Students", href: "/school-admin/students", icon: GraduationCap },
   { label: "Teachers", href: "/school-admin/teachers", icon: Users },
    {
