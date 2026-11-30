@@ -18,15 +18,9 @@ const router = express.Router();
 
 // Global API routing already applies JWT authentication and tenant resolution.
 // Business administration is initially restricted to school administrators.
-router.use((req, res, next) => {
-  if (req.user?.role === "school_admin") return next();
-  if (req.params.businessId) return next();
-  return authorize("school_admin")(req, res, next);
-});
-
 router.route("/")
-  .get(asyncHandler(listBusinessesHandler))
-  .post(asyncHandler(createBusinessHandler));
+  .get(authorize("school_admin"), asyncHandler(listBusinessesHandler))
+  .post(authorize("school_admin"), asyncHandler(createBusinessHandler));
 
 router.use("/:businessId", catalogRoutes);
 router.use("/:businessId", salesRoutes);
