@@ -1,4 +1,4 @@
-import { parseImportCSV } from "./data-import.parser.js";
+import { parseImportFile } from "./data-import.parser.js";
 import { ClassModel } from "../classes/class.model.js";
 import { Student } from "../students/student.model.js";
 import { School } from "../schools/school.model.js";
@@ -20,8 +20,8 @@ async function nextAdmissionNumbers(schoolId, count) {
 
 export async function previewSmartStudentImport(req, res, next) {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: "Please upload a CSV file." });
-    const rows = await parseImportCSV(req.file.buffer);
+    if (!req.file) return res.status(400).json({ success: false, message: "Please upload a CSV or XLSX file." });
+    const rows = await parseImportFile(req.file.buffer, req.file.originalname);
     if (!rows.length) return res.status(400).json({ success: false, message: "No data rows were found." });
     if (rows.length > 2000) return res.status(400).json({ success: false, message: "Please import no more than 2,000 rows at a time." });
 
