@@ -114,11 +114,11 @@ export default function SmartDataImportPage() {
         </div>
         <label className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-slate-300 p-8 text-center hover:border-cyan-500 dark:border-slate-700">
           <Upload className="mb-3 text-cyan-600" size={32} />
-          <span className="font-medium">{file?.name || "Choose a CSV file"}</span>
-          <span className="mt-1 text-xs text-slate-500">CSV up to 10 MB · Excel and scanned documents are not enabled yet</span>
+          <span className="font-medium">{file?.name || "Choose a CSV or Excel file"}</span>
+          <span className="mt-1 text-xs text-slate-500">CSV or Excel (.xlsx), up to 10 MB · Legacy .xls and scanned documents are not enabled yet</span>
           <input
             type="file"
-            accept=".csv,text/csv"
+            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             className="hidden"
             onChange={(event) => {
               setFile(event.target.files?.[0] || null);
