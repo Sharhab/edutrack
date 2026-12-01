@@ -155,27 +155,33 @@ export default function SmartDataImportPage() {
 
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
             <div className="border-b border-slate-200 p-4 dark:border-white/10">
-              <h2 className="font-semibold">Review extracted records</h2>
-              <p className="mt-1 text-xs text-slate-500">Missing gender, date of birth or class is a warning, not a reason to reject a student.</p>
+              <h2 className="font-semibold">Review and correct extracted records</h2>
+              <p className="mt-1 text-xs text-slate-500">You can correct names, admission numbers and other extracted values before approval. Missing gender, date of birth or class is allowed.</p>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[850px] text-left text-sm">
+              <table className="w-full min-w-[1250px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800">
-                  <tr>{["Row", "Admission number", "Student", "Gender", "DOB", "Class", "Review"].map((heading) => <th key={heading} className="px-4 py-3">{heading}</th>)}</tr>
+                  <tr>{["Row", "Admission number", "First name", "Middle name", "Last name", "Gender", "DOB", "Class name", "Review"].map((heading) => <th key={heading} className="px-3 py-3">{heading}</th>)}</tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.rowNumber} className="border-t border-slate-100 dark:border-white/5">
-                      <td className="px-4 py-3">{row.rowNumber}</td>
-                      <td className="px-4 py-3">
-                        {row.admissionNumber}
-                        {row.admissionNumberGenerated && <span className="ml-2 text-xs text-cyan-600">Generated</span>}
+                  {rows.map((row, index) => (
+                    <tr key={row.rowNumber} className="border-t border-slate-100 align-top dark:border-white/5">
+                      <td className="px-3 py-3">{row.rowNumber}</td>
+                      <td className="px-3 py-3">
+                        <input aria-label="Admission number" className="w-40 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.admissionNumber} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, admissionNumber: e.target.value, admissionNumberGenerated: false } : item))} />
+                        {row.admissionNumberGenerated && <span className="mt-1 block text-xs text-cyan-600">Generated</span>}
                       </td>
-                      <td className="px-4 py-3">{[row.firstName, row.middleName, row.lastName].filter(Boolean).join(" ") || "—"}</td>
-                      <td className="px-4 py-3">{row.gender || "Not supplied"}</td>
-                      <td className="px-4 py-3">{row.dateOfBirth || "Not supplied"}</td>
-                      <td className="px-4 py-3">{row.matchedClassName || row.className || "Not supplied"}</td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3"><input aria-label="First name" className="w-32 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.firstName} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, firstName: e.target.value } : item))} /></td>
+                      <td className="px-3 py-3"><input aria-label="Middle name" className="w-32 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.middleName || ""} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, middleName: e.target.value } : item))} /></td>
+                      <td className="px-3 py-3"><input aria-label="Last name" className="w-32 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.lastName} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, lastName: e.target.value } : item))} /></td>
+                      <td className="px-3 py-3">
+                        <select aria-label="Gender" className="w-28 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.gender || ""} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, gender: e.target.value } : item))}>
+                          <option value="">Not supplied</option><option value="male">Male</option><option value="female">Female</option>
+                        </select>
+                      </td>
+                      <td className="px-3 py-3"><input aria-label="Date of birth" type="date" className="w-36 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.dateOfBirth || ""} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, dateOfBirth: e.target.value } : item))} /></td>
+                      <td className="px-3 py-3"><input aria-label="Class name" className="w-32 rounded-lg border border-slate-300 bg-transparent px-2 py-2 dark:border-slate-700" value={row.className || ""} onChange={(e) => setRows((current) => current.map((item, i) => i === index ? { ...item, className: e.target.value, classId: null, matchedClassName: "" } : item))} /></td>
+                      <td className="px-3 py-3">
                         <span className={row.status === "ready" ? "text-emerald-600" : row.status === "duplicate" || row.status === "invalid" ? "text-red-600" : "text-amber-600"}>{row.status}</span>
                         {row.warnings.length > 0 && <p className="mt-1 max-w-xs text-xs text-slate-500">{row.warnings.join("; ")}</p>}
                       </td>
