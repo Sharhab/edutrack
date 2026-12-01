@@ -22,6 +22,8 @@ export default function SmartDataImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [loading, setLoading] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importResult, setImportResult] = useState<{ created: number; failed: number; loginAccountsNote: string } | null>(null);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<{ total: number; ready: number; incomplete: number; invalid: number; duplicates: number } | null>(null);
 
@@ -107,7 +109,7 @@ export default function SmartDataImportPage() {
                 </tbody>
               </table>
             </div>
-            <p className="flex items-center gap-2 border-t border-slate-100 p-4 text-xs text-slate-500 dark:border-white/10"><CheckCircle2 size={15} /> Preview only. No records or login accounts have been created yet.</p>
+            <div className="flex flex-col gap-3 border-t border-slate-100 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">\n              <p className="flex items-center gap-2 text-xs text-slate-500"><CheckCircle2 size={15} /> Only non-duplicate rows with first and last names will be imported. Class and gender may be left blank.</p>\n              <button onClick={executeImport} disabled={importing || rows.every((row) => row.status === "duplicate" || row.status === "invalid")} className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{importing ? "Importing..." : "Approve and import eligible students"}</button>\n            </div>
           </section>
         </>
       )}
