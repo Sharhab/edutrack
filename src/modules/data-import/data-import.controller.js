@@ -21,7 +21,7 @@ async function nextAdmissionNumbers(schoolId, count) {
 export async function previewSmartStudentImport(req, res, next) {
   try {
     if (!req.file) return res.status(400).json({ success: false, message: "Please upload a CSV or XLSX file." });
-    const rows = await parseImportFile(req.file.buffer, req.file.originalname);
+    let columnMapping = {};\n    try { columnMapping = req.body?.columnMapping ? JSON.parse(req.body.columnMapping) : {}; }\n    catch { return res.status(400).json({ success: false, message: "Column mapping must be valid JSON." }); }\n    const rows = await parseImportFile(req.file.buffer, req.file.originalname, columnMapping);
     if (!rows.length) return res.status(400).json({ success: false, message: "No data rows were found." });
     if (rows.length > 2000) return res.status(400).json({ success: false, message: "Please import no more than 2,000 rows at a time." });
 
@@ -87,7 +87,7 @@ export async function previewSmartStudentImport(req, res, next) {
         incomplete: preview.filter((r) => r.status === "incomplete").length,
         invalid: preview.filter((r) => r.status === "invalid").length,
         duplicates: preview.filter((r) => r.status === "duplicate").length,
-        rows: preview,
+        headers: [...new Set(rows.flatMap((row) => row.__sourceHeaders || []))],\n        rows: preview,
       },
     });
   } catch (error) {
