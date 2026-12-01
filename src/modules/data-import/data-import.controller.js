@@ -3,19 +3,51 @@ import { ClassModel } from "../classes/class.model.js";
 import { Student } from "../students/student.model.js";
 import { School } from "../schools/school.model.js";
 import { executeSmartStudentImport } from "./student-import.service.js";
+import { StudentAdmissionCounter } from "./student-admission-counter.model.js";
 
 const normalizeClass = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
 async function nextAdmissionNumbers(schoolId, count) {
-  const existing = await Student.find({ schoolId }).select("admissionNumber").lean();
+  if (!count) return [];
+
   const year = new Date().getFullYear();
   const pattern = new RegExp("^SCH/" + year + "/(\\d+)$", "i");
+  const existing = await Student.find({ schoolId, admissionNumber: pattern })
+    .select("admissionNumber")
+    .lean();
+
   let highest = 0;
   for (const item of existing) {
     const match = String(item.admissionNumber || "").match(pattern);
     if (match) highest = Math.max(highest, Number(match[1]));
   }
-  return Array.from({ length: count }, (_, index) => "SCH/" + year + "/" + String(highest + index + 1).padStart(4, "0"));
+
+  let counter;
+  try {
+    counter = await StudentAdmissionCounter.findOneAndUpdate(
+      { schoolId, year },
+      {
+        $setOnInsert: { sequence: highest },
+        $inc: { sequence: count },
+      },
+      { new: true, upsert: true, setDefaultsOnInsert: true }
+    );
+  } catch (error) {
+    // Concurrent first-time initialization: the unique school/year index
+    // allows one initializer; the other request increments that counter.
+    if (error?.code !== 11000) throw error;
+    counter = await StudentAdmissionCounter.findOneAndUpdate(
+      { schoolId, year },
+      { $inc: { sequence: count } },
+      { new: true }
+    );
+  }
+
+  const first = counter.sequence - count + 1;
+  return Array.from(
+    { length: count },
+    (_, index) => "SCH/" + year + "/" + String(first + index).padStart(4, "0")
+  );
 }
 
 export async function previewSmartStudentImport(req, res, next) {
