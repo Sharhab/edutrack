@@ -31,11 +31,15 @@ function decodeXml(value = "") {
   });
 }
 
-function mapRow(row) {
+function mapRow(row, customMapping = {}) {
   const source = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), String(value ?? "").trim()]));
   const mapped = {};
   for (const [field, aliases] of Object.entries(ALIASES)) {
-    const match = aliases.map(normalizeHeader).find((alias) => source.has(alias));
+    const selectedHeader = customMapping[field];
+    const selectedKey = selectedHeader ? normalizeHeader(selectedHeader) : null;
+    const match = selectedKey && source.has(selectedKey)
+      ? selectedKey
+      : aliases.map(normalizeHeader).find((alias) => source.has(alias));
     mapped[field] = match ? source.get(match) : "";
   }
   if (!mapped.firstName && source.has("student name")) {
@@ -47,12 +51,12 @@ function mapRow(row) {
   return mapped;
 }
 
-export function parseImportCSV(buffer) {
+export function parseImportCSV(buffer, customMapping = {}) {
   return new Promise((resolve, reject) => {
     const rows = [];
     csv.parseString(buffer.toString("utf8").replace(/^\uFEFF/, ""), { headers: true, ignoreEmpty: true, trim: true })
       .on("error", reject)
-      .on("data", (row) => rows.push(mapRow(row)))
+      .on("data", (row) => rows.push({ ...mapRow(row, customMapping), __sourceHeaders: Object.keys(row) }))
       .on("end", () => resolve(rows));
   });
 }
@@ -128,7 +132,7 @@ function parseWorksheet(xml, sharedStrings) {
   return output;
 }
 
-export function parseImportXLSX(buffer) {
+export function parseImportXLSX(buffer, customMapping = {}) {
   const entries = unzipEntries(buffer);
   const workbook = entries.get("xl/workbook.xml");
   if (!workbook) throw new Error("The Excel workbook does not contain a readable workbook.");
@@ -149,13 +153,13 @@ export function parseImportXLSX(buffer) {
   return grid.slice(1).map((cells) => {
     const row = {};
     headers.forEach((header, index) => { if (header) row[header] = cells[index] ?? ""; });
-    return mapRow(row);
+    return { ...mapRow(row, customMapping), __sourceHeaders: headers };
   });
 }
 
-export async function parseImportFile(buffer, originalName) {
+export async function parseImportFile(buffer, originalName, customMapping = {}) {
   const extension = String(originalName || "").toLowerCase().split(".").pop();
-  if (extension === "csv") return parseImportCSV(buffer);
-  if (extension === "xlsx") return parseImportXLSX(buffer);
+  if (extension === "csv") return parseImportCSV(buffer, customMapping);
+  if (extension === "xlsx") return parseImportXLSX(buffer, customMapping);
   throw new Error("Unsupported file type. Upload a .csv or .xlsx workbook. Legacy .xls files are not supported yet.");
 }
