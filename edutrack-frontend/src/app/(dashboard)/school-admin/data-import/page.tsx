@@ -1,0 +1,116 @@
+"use client";
+
+import { useState } from "react";
+import api from "../../../../lib/axios";
+import { AlertCircle, CheckCircle2, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+
+type ImportRow = {
+  rowNumber: number;
+  firstName: string;
+  lastName: string;
+  admissionNumber: string;
+  admissionNumberGenerated: boolean;
+  gender: string;
+  dateOfBirth: string;
+  className: string;
+  matchedClassName: string;
+  status: "ready" | "incomplete" | "invalid" | "duplicate";
+  warnings: string[];
+};
+
+export default function SmartDataImportPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [rows, setRows] = useState<ImportRow[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [summary, setSummary] = useState<{ total: number; ready: number; incomplete: number; invalid: number; duplicates: number } | null>(null);
+
+  async function preview() {
+    if (!file) return setError("Select a CSV file first.");
+    setLoading(true);
+    setError("");
+    setRows([]);
+    setSummary(null);
+    try {
+      const body = new FormData();
+      body.append("file", file);
+      const response = await api.post("/data-import/students/preview", body);
+      setRows(response.data.data.rows || []);
+      setSummary(response.data.data);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Could not read this file.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6 p-4 text-slate-900 dark:text-white md:p-6">
+      <div>
+        <p className="text-sm font-semibold text-cyan-600">EDUTRACK DATA TOOLS</p>
+        <h1 className="mt-1 text-2xl font-bold md:text-3xl">Smart Data Import</h1>
+        <p className="mt-2 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+          Upload a student register. EduTrack recognizes common column names, matches classes and proposes admission numbers. Preview does not save or change student records.
+        </p>
+      </div>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900">
+        <div className="mb-4 flex items-center gap-3">
+          <FileSpreadsheet className="text-cyan-600" />
+          <h2 className="font-semibold">Upload student register</h2>
+        </div>
+        <label className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-slate-300 p-8 text-center hover:border-cyan-500 dark:border-slate-700">
+          <Upload className="mb-3 text-cyan-600" size={32} />
+          <span className="font-medium">{file?.name || "Choose a CSV file"}</span>
+          <span className="mt-1 text-xs text-slate-500">CSV up to 10 MB · Excel and scanned documents will be added in later phases</span>
+          <input type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { setFile(event.target.files?.[0] || null); setRows([]); setSummary(null); setError(""); }} />
+        </label>
+        {error && <p className="mt-3 flex items-center gap-2 text-sm text-red-600"><AlertCircle size={16} />{error}</p>}
+        <button onClick={preview} disabled={!file || loading} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
+          {loading ? <Loader2 className="animate-spin" size={17} /> : <Upload size={17} />}
+          {loading ? "Analyzing file..." : "Analyze and preview"}
+        </button>
+      </section>
+      {summary && (
+        <>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            {([["Total", summary.total], ["Ready", summary.ready], ["Incomplete", summary.incomplete], ["Invalid", summary.invalid], ["Duplicates", summary.duplicates]] as [string, number][]).map(([label, value]) => (
+              <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900">
+                <p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p>
+              </div>
+            ))}
+          </div>
+          <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
+            <div className="border-b border-slate-200 p-4 dark:border-white/10">
+              <h2 className="font-semibold">Review extracted records</h2>
+              <p className="mt-1 text-xs text-slate-500">Missing gender, date of birth or class is a warning, not a reason to reject a student.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[850px] text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800">
+                  <tr>{["Row", "Admission number", "Student", "Gender", "DOB", "Class", "Review"].map((heading) => <th key={heading} className="px-4 py-3">{heading}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.rowNumber} className="border-t border-slate-100 dark:border-white/5">
+                      <td className="px-4 py-3">{row.rowNumber}</td>
+                      <td className="px-4 py-3">{row.admissionNumber}{row.admissionNumberGenerated && <span className="ml-2 text-xs text-cyan-600">Generated</span>}</td>
+                      <td className="px-4 py-3">{[row.firstName, row.lastName].filter(Boolean).join(" ") || "—"}</td>
+                      <td className="px-4 py-3">{row.gender || "Not supplied"}</td>
+                      <td className="px-4 py-3">{row.dateOfBirth || "Not supplied"}</td>
+                      <td className="px-4 py-3">{row.matchedClassName || row.className || "Not supplied"}</td>
+                      <td className="px-4 py-3">
+                        <span className={row.status === "ready" ? "text-emerald-600" : row.status === "duplicate" || row.status === "invalid" ? "text-red-600" : "text-amber-600"}>{row.status}</span>
+                        {row.warnings.length > 0 && <p className="mt-1 max-w-xs text-xs text-slate-500">{row.warnings.join("; ")}</p>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="flex items-center gap-2 border-t border-slate-100 p-4 text-xs text-slate-500 dark:border-white/10"><CheckCircle2 size={15} /> Preview only. No records or login accounts have been created yet.</p>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}
