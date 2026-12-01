@@ -23,6 +23,7 @@ type ImportRow = {
 };
 
 type ImportSummary = {
+  headers: string[];
   total: number;
   ready: number;
   incomplete: number;
@@ -45,10 +46,12 @@ export default function SmartDataImportPage() {
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState("");
   const [summary, setSummary] = useState<ImportSummary | null>(null);
+  const [headers, setHeaders] = useState<string[]>([]);
+  const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
 
   async function preview() {
     if (!file) {
-      setError("Select a CSV file first.");
+      setError("Select a CSV or XLSX file first.");
       return;
     }
     setLoading(true);
@@ -58,10 +61,12 @@ export default function SmartDataImportPage() {
     setImportResult(null);
     try {
       const body = new FormData();
+      body.append("columnMapping", JSON.stringify(columnMapping));
       body.append("file", file);
       const response = await api.post("/data-import/students/preview", body);
       setRows(response.data.data.rows || []);
       setSummary(response.data.data);
+      setHeaders(response.data.data.headers || []);
     } catch (err: any) {
       setError(err?.response?.data?.message || "Could not read this file.");
     } finally {
@@ -124,6 +129,8 @@ export default function SmartDataImportPage() {
               setFile(event.target.files?.[0] || null);
               setRows([]);
               setSummary(null);
+              setHeaders([]);
+              setColumnMapping({});
               setImportResult(null);
               setError("");
             }}
@@ -152,6 +159,39 @@ export default function SmartDataImportPage() {
               </div>
             ))}
           </div>
+
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900">
+            <h2 className="font-semibold">Match your spreadsheet columns</h2>
+            <p className="mt-1 text-sm text-slate-500">EduTrack guesses common headings. If a field was not recognized correctly, select the column that contains it and analyze again.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {[
+                ["firstName", "First name"],
+                ["lastName", "Last name"],
+                ["middleName", "Middle name"],
+                ["admissionNumber", "Admission number"],
+                ["className", "Class / arm"],
+                ["gender", "Gender"],
+                ["dateOfBirth", "Date of birth"],
+                ["phone", "Phone"],
+                ["email", "Email"],
+              ].map(([field, label]) => (
+                <label key={field} className="text-sm">
+                  <span className="mb-1 block font-medium">{label}</span>
+                  <select
+                    className="w-full rounded-lg border border-slate-300 bg-transparent px-3 py-2 dark:border-slate-700"
+                    value={columnMapping[field] || ""}
+                    onChange={(event) => setColumnMapping((current) => ({ ...current, [field]: event.target.value }))}
+                  >
+                    <option value="">Automatic detection</option>
+                    {headers.map((header) => <option key={header} value={header}>{header}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <button onClick={preview} disabled={loading || !file} className="mt-4 rounded-xl border border-cyan-700 px-4 py-2 text-sm font-semibold text-cyan-700 disabled:opacity-50 dark:text-cyan-300">
+              {loading ? "Re-analyzing..." : "Apply mapping and re-analyze"}
+            </button>
+          </section>
 
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
             <div className="border-b border-slate-200 p-4 dark:border-white/10">
