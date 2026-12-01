@@ -10,8 +10,9 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, callback) => {
-    const allowed = file.mimetype === "text/csv" || file.originalname.toLowerCase().endsWith(".csv");
-    callback(allowed ? null : new Error("Only CSV files are supported in this first release."), allowed);
+    const extension = file.originalname.toLowerCase().split(".").pop();
+    const allowed = extension === "csv" || extension === "xlsx";
+    callback(allowed ? null : new Error("Upload a CSV or XLSX file. Legacy XLS files are not supported yet."), allowed);
   },
 });
 
