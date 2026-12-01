@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { Student } from "../students/student.model.js";
 import { School } from "../schools/school.model.js";
+import { ClassModel } from "../classes/class.model.js";
 
 const clean = (value) => String(value ?? "").trim();
 const validGender = (value) => {
@@ -38,6 +39,7 @@ export async function executeSmartStudentImport(rows, schoolId) {
       const firstName = clean(row.firstName);
       const lastName = clean(row.lastName);
       const classId = clean(row.classId);
+      const className = clean(row.className);
 
       if (!admissionNumber) throw new Error("Admission number is required");
       if (firstName.length < 2 || lastName.length < 2) throw new Error("First and last name are required");
@@ -50,10 +52,18 @@ export async function executeSmartStudentImport(rows, schoolId) {
       let safeClassId = null;
       if (classId) {
         if (!mongoose.Types.ObjectId.isValid(classId)) throw new Error("Selected class ID is invalid");
-        const { ClassModel } = await import("../classes/class.model.js");
         const classDoc = await ClassModel.findOne({ _id: classId, schoolId }).select("_id");
         if (!classDoc) throw new Error("Selected class does not belong to this school");
         safeClassId = classDoc._id;
+      } else if (className) {
+        const normalized = className.toLowerCase().replace(/[^a-z0-9]/g, "");
+        const schoolClasses = await ClassModel.find({ schoolId }).select("_id name").lean();
+        const matches = schoolClasses.filter((item) =>
+          String(item.name || "").toLowerCase().replace(/[^a-z0-9]/g, "") === normalized
+        );
+        if (matches.length > 1) throw new Error("Class name is ambiguous; choose the correct class before importing");
+        if (matches.length === 1) safeClassId = matches[0]._id;
+        // An unmatched class is allowed; import the student without a class assignment.
       }
 
       const gender = validGender(row.gender);
