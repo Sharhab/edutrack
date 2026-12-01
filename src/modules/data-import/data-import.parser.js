@@ -31,6 +31,15 @@ function decodeXml(value = "") {
   });
 }
 
+function excelSerialToISO(value) {
+  const raw = String(value || "").trim();
+  if (!/^[0-9]{1,6}(\.[0-9]+)?$/.test(raw)) return raw;
+  const serial = Number(raw);
+  if (!Number.isFinite(serial) || serial < 1 || serial > 2958465) return raw;
+  const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(serial) * 86400000);
+  return Number.isNaN(date.getTime()) ? raw : date.toISOString().slice(0, 10);
+}
+
 function mapRow(row, customMapping = {}) {
   const source = new Map(Object.entries(row).map(([key, value]) => [normalizeHeader(key), String(value ?? "").trim()]));
   const mapped = {};
@@ -153,6 +162,10 @@ export function parseImportXLSX(buffer, customMapping = {}) {
   return grid.slice(1).map((cells) => {
     const row = {};
     headers.forEach((header, index) => { if (header) row[header] = cells[index] ?? ""; });
+    const dateAliases = ALIASES.dateOfBirth.map(normalizeHeader);
+    const selectedDateHeader = customMapping.dateOfBirth ? normalizeHeader(customMapping.dateOfBirth) : normalizeHeader(headers.find((header) => dateAliases.includes(normalizeHeader(header))) || "");
+    const dateColumn = headers.find((header) => normalizeHeader(header) === selectedDateHeader);
+    if (dateColumn && row[dateColumn] !== undefined) row[dateColumn] = excelSerialToISO(row[dateColumn]);
     return { ...mapRow(row, customMapping), __sourceHeaders: headers };
   });
 }
