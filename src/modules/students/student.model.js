@@ -74,7 +74,7 @@ const studentSchema = new mongoose.Schema(
     gender: {
       type: String,
       enum: ["male", "female"],
-      default: "male",
+      default: undefined,
     },
 
     dateOfBirth: {
@@ -131,7 +131,7 @@ const studentSchema = new mongoose.Schema(
     classId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Class",
-      required: true,
+      default: null,
     },
 
     /**

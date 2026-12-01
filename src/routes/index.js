@@ -31,6 +31,7 @@ import lessonNoteRoutes from "../modules/lesson-notes/lesson-note.routes.js";
 import teacherRoutes from "../modules/teachers/teacher.routes.js";
 import parentRoutes from "../modules/parents/parent.routes.js";
 import studentRoutes from "../modules/students/student.routes.js";
+import dataImportRoutes from "../modules/data-import/data-import.routes.js";
 import attendanceRoutes from "../modules/attendance/attendance.routes.js";
 import teacherAttendanceSettingsRoutes from
   "../modules/teacher-attendance/teacher-attendance-settings.routes.js";
@@ -176,6 +177,7 @@ router.use("/parent/timetable", parentTimetableRoutes);
 router.use("/teachers", teacherRoutes);
 router.use("/parents", parentRoutes);
 router.use("/students", studentRoutes);
+router.use("/data-import", dataImportRoutes);
 router.use("/attendance", attendanceRoutes);
 router.use(
   "/teacher-attendance",

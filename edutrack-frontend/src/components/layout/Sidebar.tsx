@@ -22,6 +22,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   FileQuestion,
+  FileSpreadsheet,
 } from "lucide-react";
 import clsx from "clsx";
 import { UserRole } from "../../types/auth";
@@ -129,6 +130,7 @@ const navByRole: Record<
   icon: ClipboardCheck,
 },
   { label: "Import Students", href: "/school-admin/students/import", icon: Upload },
+  { label: "Smart Data Import", href: "/school-admin/data-import", icon: FileSpreadsheet },
   { label: "Students Bulk Entry", href: "/school-admin/students/bulk", icon: Users },
   { label: "Report Cards", href: "/school-admin/results/report-cards", icon: FileText },
 { label: "Class Reports", href: "/school-admin/results/class-reports", icon: GraduationCap },
