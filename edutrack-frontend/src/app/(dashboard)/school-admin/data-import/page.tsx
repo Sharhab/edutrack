@@ -8,14 +8,33 @@ type ImportRow = {
   rowNumber: number;
   firstName: string;
   lastName: string;
+  middleName?: string;
   admissionNumber: string;
   admissionNumberGenerated: boolean;
   gender: string;
   dateOfBirth: string;
   className: string;
+  classId: string | null;
   matchedClassName: string;
+  phone?: string;
+  email?: string;
   status: "ready" | "incomplete" | "invalid" | "duplicate";
   warnings: string[];
+};
+
+type ImportSummary = {
+  total: number;
+  ready: number;
+  incomplete: number;
+  invalid: number;
+  duplicates: number;
+};
+
+type ImportResult = {
+  created: number;
+  failed: number;
+  loginAccountsNote: string;
+  results: Array<{ rowNumber: number | null; student?: string; error?: string; admissionNumber?: string }>;
 };
 
 export default function SmartDataImportPage() {
@@ -23,16 +42,20 @@ export default function SmartDataImportPage() {
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{ created: number; failed: number; loginAccountsNote: string } | null>(null);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [error, setError] = useState("");
-  const [summary, setSummary] = useState<{ total: number; ready: number; incomplete: number; invalid: number; duplicates: number } | null>(null);
+  const [summary, setSummary] = useState<ImportSummary | null>(null);
 
   async function preview() {
-    if (!file) return setError("Select a CSV file first.");
+    if (!file) {
+      setError("Select a CSV file first.");
+      return;
+    }
     setLoading(true);
     setError("");
     setRows([]);
     setSummary(null);
+    setImportResult(null);
     try {
       const body = new FormData();
       body.append("file", file);
@@ -46,15 +69,44 @@ export default function SmartDataImportPage() {
     }
   }
 
+  async function executeImport() {
+    const eligible = rows.filter((row) =>
+      row.status !== "duplicate" &&
+      row.status !== "invalid" &&
+      row.firstName.trim().length >= 2 &&
+      row.lastName.trim().length >= 2
+    );
+    if (!eligible.length) {
+      setError("There are no eligible rows. Correct missing names or duplicates first.");
+      return;
+    }
+    const approved = window.confirm(
+      "Import " + eligible.length + " student records into this school? Existing records will not be overwritten."
+    );
+    if (!approved) return;
+
+    setImporting(true);
+    setError("");
+    try {
+      const response = await api.post("/data-import/students/execute", { rows: eligible });
+      setImportResult(response.data.data);
+    } catch (err: any) {
+      setError(err?.response?.data?.message || "Student import failed.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6 p-4 text-slate-900 dark:text-white md:p-6">
       <div>
         <p className="text-sm font-semibold text-cyan-600">EDUTRACK DATA TOOLS</p>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">Smart Data Import</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-          Upload a student register. EduTrack recognizes common column names, matches classes and proposes admission numbers. Preview does not save or change student records.
+          Upload a student register. EduTrack recognizes common column names, matches classes and proposes admission numbers. Review records before importing.
         </p>
       </div>
+
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900">
         <div className="mb-4 flex items-center gap-3">
           <FileSpreadsheet className="text-cyan-600" />
@@ -63,8 +115,19 @@ export default function SmartDataImportPage() {
         <label className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-slate-300 p-8 text-center hover:border-cyan-500 dark:border-slate-700">
           <Upload className="mb-3 text-cyan-600" size={32} />
           <span className="font-medium">{file?.name || "Choose a CSV file"}</span>
-          <span className="mt-1 text-xs text-slate-500">CSV up to 10 MB · Excel and scanned documents will be added in later phases</span>
-          <input type="file" accept=".csv,text/csv" className="hidden" onChange={(event) => { setFile(event.target.files?.[0] || null); setRows([]); setSummary(null); setError(""); }} />
+          <span className="mt-1 text-xs text-slate-500">CSV up to 10 MB · Excel and scanned documents are not enabled yet</span>
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className="hidden"
+            onChange={(event) => {
+              setFile(event.target.files?.[0] || null);
+              setRows([]);
+              setSummary(null);
+              setImportResult(null);
+              setError("");
+            }}
+          />
         </label>
         {error && <p className="mt-3 flex items-center gap-2 text-sm text-red-600"><AlertCircle size={16} />{error}</p>}
         <button onClick={preview} disabled={!file || loading} className="mt-4 inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
@@ -72,15 +135,24 @@ export default function SmartDataImportPage() {
           {loading ? "Analyzing file..." : "Analyze and preview"}
         </button>
       </section>
+
       {summary && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            {([["Total", summary.total], ["Ready", summary.ready], ["Incomplete", summary.incomplete], ["Invalid", summary.invalid], ["Duplicates", summary.duplicates]] as [string, number][]).map(([label, value]) => (
+            {([
+              ["Total", summary.total],
+              ["Ready", summary.ready],
+              ["Incomplete", summary.incomplete],
+              ["Invalid", summary.invalid],
+              ["Duplicates", summary.duplicates],
+            ] as [string, number][]).map(([label, value]) => (
               <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900">
-                <p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold">{value}</p>
+                <p className="text-xs text-slate-500">{label}</p>
+                <p className="mt-1 text-2xl font-bold">{value}</p>
               </div>
             ))}
           </div>
+
           <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900">
             <div className="border-b border-slate-200 p-4 dark:border-white/10">
               <h2 className="font-semibold">Review extracted records</h2>
@@ -95,8 +167,11 @@ export default function SmartDataImportPage() {
                   {rows.map((row) => (
                     <tr key={row.rowNumber} className="border-t border-slate-100 dark:border-white/5">
                       <td className="px-4 py-3">{row.rowNumber}</td>
-                      <td className="px-4 py-3">{row.admissionNumber}{row.admissionNumberGenerated && <span className="ml-2 text-xs text-cyan-600">Generated</span>}</td>
-                      <td className="px-4 py-3">{[row.firstName, row.lastName].filter(Boolean).join(" ") || "—"}</td>
+                      <td className="px-4 py-3">
+                        {row.admissionNumber}
+                        {row.admissionNumberGenerated && <span className="ml-2 text-xs text-cyan-600">Generated</span>}
+                      </td>
+                      <td className="px-4 py-3">{[row.firstName, row.middleName, row.lastName].filter(Boolean).join(" ") || "—"}</td>
                       <td className="px-4 py-3">{row.gender || "Not supplied"}</td>
                       <td className="px-4 py-3">{row.dateOfBirth || "Not supplied"}</td>
                       <td className="px-4 py-3">{row.matchedClassName || row.className || "Not supplied"}</td>
@@ -109,9 +184,36 @@ export default function SmartDataImportPage() {
                 </tbody>
               </table>
             </div>
-            <div className="flex flex-col gap-3 border-t border-slate-100 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">\n              <p className="flex items-center gap-2 text-xs text-slate-500"><CheckCircle2 size={15} /> Only non-duplicate rows with first and last names will be imported. Class and gender may be left blank.</p>\n              <button onClick={executeImport} disabled={importing || rows.every((row) => row.status === "duplicate" || row.status === "invalid")} className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{importing ? "Importing..." : "Approve and import eligible students"}</button>\n            </div>
+            <div className="flex flex-col gap-3 border-t border-slate-100 p-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-2 text-xs text-slate-500">
+                <CheckCircle2 size={15} />
+                Eligible rows are imported as new students. Class, gender and date of birth may be blank.
+              </p>
+              <button
+                onClick={executeImport}
+                disabled={importing || rows.every((row) => row.status === "duplicate" || row.status === "invalid")}
+                className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {importing ? "Importing..." : "Approve and import eligible students"}
+              </button>
+            </div>
           </section>
         </>
+      )}
+
+      {importResult && (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-slate-900 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-white">
+          <h2 className="font-semibold">Import completed</h2>
+          <p className="mt-2 text-sm">Created: {importResult.created} · Failed: {importResult.failed}</p>
+          <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">{importResult.loginAccountsNote}</p>
+          {importResult.results?.filter((item) => item.error).length > 0 && (
+            <ul className="mt-3 space-y-1 text-xs text-red-700 dark:text-red-300">
+              {importResult.results.filter((item) => item.error).map((item, index) => (
+                <li key={index}>Row {item.rowNumber ?? "?"}: {item.student || item.admissionNumber || "Record"} — {item.error}</li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
     </div>
   );
