@@ -2,6 +2,7 @@ import { parseImportCSV } from "./data-import.parser.js";
 import { ClassModel } from "../classes/class.model.js";
 import { Student } from "../students/student.model.js";
 import { School } from "../schools/school.model.js";
+import { executeSmartStudentImport } from "./student-import.service.js";
 
 const normalizeClass = (value) => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -88,6 +89,24 @@ export async function previewSmartStudentImport(req, res, next) {
         duplicates: preview.filter((r) => r.status === "duplicate").length,
         rows: preview,
       },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+export async function executeSmartStudentImportHandler(req, res, next) {
+  try {
+    const rows = req.body?.rows;
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return res.status(400).json({ success: false, message: "Reviewed import rows are required." });
+    }
+    const data = await executeSmartStudentImport(rows, req.user.schoolId);
+    return res.status(200).json({
+      success: true,
+      message: "Student import processing completed.",
+      data,
     });
   } catch (error) {
     next(error);
