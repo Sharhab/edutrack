@@ -1,4 +1,5 @@
 import csv from "fast-csv";
+import { inflateRawSync } from "node:zlib";
 
 const ALIASES = {
   firstName: ["firstname", "first name", "given name", "forename", "student name", "name"],
@@ -14,6 +15,20 @@ const ALIASES = {
 
 function normalizeHeader(value) {
   return String(value || "").toLowerCase().replace(/[_-]/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function decodeXml(value = "") {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, entity) => {
+    const key = entity.toLowerCase();
+    if (key === "amp") return "&";
+    if (key === "lt") return "<";
+    if (key === "gt") return ">";
+    if (key === "quot") return '"';
+    if (key === "apos") return "'";
+    if (key.startsWith("#x")) return String.fromCodePoint(parseInt(key.slice(2), 16));
+    if (key.startsWith("#")) return String.fromCodePoint(parseInt(key.slice(1), 10));
+    return _;
+  });
 }
 
 function mapRow(row) {
@@ -35,9 +50,112 @@ function mapRow(row) {
 export function parseImportCSV(buffer) {
   return new Promise((resolve, reject) => {
     const rows = [];
-    csv.parseString(buffer.toString("utf8"), { headers: true, ignoreEmpty: true, trim: true })
+    csv.parseString(buffer.toString("utf8").replace(/^\uFEFF/, ""), { headers: true, ignoreEmpty: true, trim: true })
       .on("error", reject)
       .on("data", (row) => rows.push(mapRow(row)))
       .on("end", () => resolve(rows));
   });
+}
+
+// Small, dependency-free XLSX reader. XLSX is a ZIP package containing XML files.
+function unzipEntries(buffer) {
+  const eocdSignature = 0x06054b50;
+  let eocd = -1;
+  for (let i = buffer.length - 22; i >= Math.max(0, buffer.length - 65557); i--) {
+    if (buffer.readUInt32LE(i) === eocdSignature) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error("This is not a valid XLSX workbook.");
+  const count = buffer.readUInt16LE(eocd + 10);
+  const centralOffset = buffer.readUInt32LE(eocd + 16);
+  const entries = new Map();
+  let offset = centralOffset;
+  for (let i = 0; i < count; i++) {
+    if (buffer.readUInt32LE(offset) !== 0x02014b50) throw new Error("The Excel workbook directory is invalid.");
+    const method = buffer.readUInt16LE(offset + 10);
+    const compressedSize = buffer.readUInt32LE(offset + 20);
+    const nameLength = buffer.readUInt16LE(offset + 28);
+    const extraLength = buffer.readUInt16LE(offset + 30);
+    const commentLength = buffer.readUInt16LE(offset + 32);
+    const localOffset = buffer.readUInt32LE(offset + 42);
+    const name = buffer.toString("utf8", offset + 46, offset + 46 + nameLength);
+    if (!name.endsWith("/")) {
+      if (buffer.readUInt32LE(localOffset) !== 0x04034b50) throw new Error("The Excel workbook entry is invalid.");
+      const localNameLength = buffer.readUInt16LE(localOffset + 26);
+      const localExtraLength = buffer.readUInt16LE(localOffset + 28);
+      const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+      const compressed = buffer.subarray(dataStart, dataStart + compressedSize);
+      let data;
+      if (method === 0) data = compressed;
+      else if (method === 8) data = inflateRawSync(compressed, { maxOutputLength: 20 * 1024 * 1024 });
+      else throw new Error("This Excel workbook uses an unsupported compression method.");
+      if (data.length > 20 * 1024 * 1024) throw new Error("An Excel workbook entry is too large.");
+      entries.set(name, data.toString("utf8"));
+    }
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+function columnIndex(reference) {
+  const letters = String(reference || "").replace(/[0-9]/g, "").toUpperCase();
+  let index = 0;
+  for (const char of letters) index = index * 26 + char.charCodeAt(0) - 64;
+  return index - 1;
+}
+
+function parseSharedStrings(xml = "") {
+  return [...xml.matchAll(/<si(?:\s[^>]*)?>([\s\S]*?)<\/si>/g)].map((match) =>
+    [...match[1].matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((item) => decodeXml(item[1])).join("")
+  );
+}
+
+function parseWorksheet(xml, sharedStrings) {
+  const output = [];
+  for (const rowMatch of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cells = [];
+    for (const cellMatch of rowMatch[1].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const attrs = cellMatch[1];
+      const body = cellMatch[2];
+      const ref = attrs.match(/\br="([^"]+)"/)?.[1];
+      const type = attrs.match(/\bt="([^"]+)"/)?.[1];
+      const raw = body.match(/<v>([\s\S]*?)<\/v>/)?.[1] ?? "";
+      const inline = [...body.matchAll(/<t(?:\s[^>]*)?>([\s\S]*?)<\/t>/g)].map((m) => decodeXml(m[1])).join("");
+      const value = type === "s" ? (sharedStrings[Number(raw)] ?? "") : type === "inlineStr" ? inline : decodeXml(raw);
+      if (ref) cells[columnIndex(ref)] = value;
+    }
+    output.push(cells);
+  }
+  return output;
+}
+
+export function parseImportXLSX(buffer) {
+  const entries = unzipEntries(buffer);
+  const workbook = entries.get("xl/workbook.xml");
+  if (!workbook) throw new Error("The Excel workbook does not contain a readable workbook.");
+  const sheetPath = workbook.match(/<sheet\b[^>]*r:id="([^"]+)"/)?.[1];
+  if (!sheetPath) throw new Error("No worksheet was found in this Excel workbook.");
+  const rels = entries.get("xl/_rels/workbook.xml.rels") || "";
+  const relation = [...rels.matchAll(/<Relationship\b([^>]*)\/>/g)].find((match) => match[1].includes('Id="' + sheetPath + '"'));
+  const target = relation?.[1].match(/Target="([^"]+)"/)?.[1];
+  if (!target) throw new Error("The first worksheet could not be located.");
+  const worksheetPath = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\.\//, "");
+  const worksheet = entries.get(worksheetPath);
+  if (!worksheet) throw new Error("The first worksheet is missing from the workbook.");
+  const sharedStrings = parseSharedStrings(entries.get("xl/sharedStrings.xml") || "");
+  const grid = parseWorksheet(worksheet, sharedStrings).filter((row) => row.some((value) => String(value ?? "").trim() !== ""));
+  if (grid.length < 2) return [];
+  const headers = grid[0].map((value) => String(value ?? "").trim());
+  if (!headers.some(Boolean)) throw new Error("The first worksheet needs a header row.");
+  return grid.slice(1).map((cells) => {
+    const row = {};
+    headers.forEach((header, index) => { if (header) row[header] = cells[index] ?? ""; });
+    return mapRow(row);
+  });
+}
+
+export async function parseImportFile(buffer, originalName) {
+  const extension = String(originalName || "").toLowerCase().split(".").pop();
+  if (extension === "csv") return parseImportCSV(buffer);
+  if (extension === "xlsx") return parseImportXLSX(buffer);
+  throw new Error("Unsupported file type. Upload a .csv or .xlsx workbook. Legacy .xls files are not supported yet.");
 }
