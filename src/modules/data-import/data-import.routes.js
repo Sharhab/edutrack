@@ -3,7 +3,7 @@ import multer from "multer";
 import { protect } from "../../middlewares/auth.middleware.js";
 import { authorize } from "../../middlewares/role.middleware.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
-import { previewSmartStudentImport } from "./data-import.controller.js";
+import { previewSmartStudentImport, executeSmartStudentImportHandler } from "./data-import.controller.js";
 
 const router = express.Router();
 const upload = multer({
@@ -18,5 +18,6 @@ const upload = multer({
 router.use(protect);
 router.use(authorize("school_admin"));
 router.post("/students/preview", upload.single("file"), asyncHandler(previewSmartStudentImport));
+router.post("/students/execute", asyncHandler(executeSmartStudentImportHandler));
 
 export default router;
