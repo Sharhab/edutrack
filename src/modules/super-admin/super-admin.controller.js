@@ -1,5 +1,5 @@
 import { updateSchoolSchema } from "../schools/school.validation.js";
-import { controlTenantSchema } from "./super-admin.validation.js";
+import { controlTenantSchema, resetSchoolAdminPasswordSchema } from "./super-admin.validation.js";
 import {
   controlTenant,
   deleteTenant,
@@ -8,6 +8,7 @@ import {
   getTenants,
   updateTenant,
   getSchoolMonitoring,
+  resetSchoolAdminPassword,
 } from "./super-admin.service.js";
 
 export async function superAdminDashboardHandler(req, res) {
@@ -79,4 +80,11 @@ export async function schoolMonitoringHandler(req, res) {
     message: "School monitoring data fetched successfully",
     data,
   });
+}
+
+
+export async function resetSchoolAdminPasswordHandler(req, res) {
+  const parsed = resetSchoolAdminPasswordSchema.parse(req.body);
+  const data = await resetSchoolAdminPassword(req.params.id, req.params.adminId, parsed.newPassword);
+  return res.json({ success: true, message: "School administrator password reset successfully", data });
 }
