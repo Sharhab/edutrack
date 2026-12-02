@@ -11,6 +11,7 @@ import {
   Trash2,
   Settings,
   ExternalLink,
+  KeyRound,
 } from "lucide-react";
 import PlanBadge from "../../components/tenants/PlanBadge";
 
@@ -19,6 +20,7 @@ type TenantsTableProps = {
   onEdit: (tenant: Tenant) => void;
   onDelete: (tenant: Tenant) => void;
   onControl: (tenant: Tenant) => void;
+  onResetAdmin: (tenant: Tenant) => void;
 };
 
 function StatusBadge({ label }: { label: string }) {
@@ -120,6 +122,7 @@ export default function TenantsTable({
   onEdit,
   onDelete,
   onControl,
+  onResetAdmin,
 }: TenantsTableProps) {
   if (!data.length) {
     return (
@@ -324,6 +327,10 @@ export default function TenantsTable({
                 aria-label={`Manage ${row.schoolName}`}
               >
                 <Settings size={16} />
+              </button>
+
+              <button type="button" onClick={() => onResetAdmin(row)} disabled={!row.schoolAdmins?.length} className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-2 text-amber-300 transition hover:bg-amber-500/20 disabled:opacity-40" title="Reset school administrator password" aria-label={`Reset administrator password for ${row.schoolName}`}>
+                <KeyRound size={16} />
               </button>
 
               <button
