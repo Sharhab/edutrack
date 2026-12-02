@@ -11,6 +11,7 @@ import {
   Trash2,
   Settings,
   ExternalLink,
+  KeyRound,
 } from "lucide-react";
 import PlanBadge from "../../components/tenants/PlanBadge";
 
@@ -18,7 +19,7 @@ type TenantsTableProps = {
   data: Tenant[];
   onEdit: (tenant: Tenant) => void;
   onDelete: (tenant: Tenant) => void;
-  onControl: (tenant: Tenant) => void;
+  onControl: (tenant: Tenant) => void;\n  onResetPassword: (tenant: Tenant) => void;
 };
 
 function StatusBadge({ label }: { label: string }) {
