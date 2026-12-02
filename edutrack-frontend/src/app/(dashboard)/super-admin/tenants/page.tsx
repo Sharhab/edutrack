@@ -16,6 +16,7 @@ import {
   deleteTenant,
   getTenants,
   updateTenant,
+  resetSchoolAdminPassword,
 } from "../../../../lib/tenants";
 import {
   Tenant,
@@ -61,6 +62,10 @@ export default function SuperAdminTenantsPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [controlOpen, setControlOpen] = useState(false);
+  const [resetPasswordOpen, setResetPasswordOpen] = useState(false);
+  const [selectedAdminId, setSelectedAdminId] = useState("");
+  const [newAdminPassword, setNewAdminPassword] = useState("");
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -281,6 +286,40 @@ function openControlModal(tenant: Tenant) {
     }
   }
 
+  function openResetPasswordModal(tenant: Tenant) {
+    setSelectedTenant(tenant);
+    setSelectedAdminId(tenant.schoolAdmins?.[0]?._id || "");
+    setNewAdminPassword("");
+    setShowAdminPassword(false);
+    setActionError("");
+    setResetPasswordOpen(true);
+  }
+
+  async function handleResetAdminPassword() {
+    if (!selectedTenant?._id || !selectedAdminId) {
+      setActionError("Select a school administrator.");
+      return;
+    }
+    if (newAdminPassword.length < 8 || newAdminPassword.length > 128) {
+      setActionError("Password must contain between 8 and 128 characters.");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      setActionError("");
+      await resetSchoolAdminPassword(selectedTenant._id, selectedAdminId, newAdminPassword);
+      setResetPasswordOpen(false);
+      setSelectedAdminId("");
+      setNewAdminPassword("");
+      setSelectedTenant(null);
+      window.alert("Password reset successfully.");
+    } catch (err: unknown) {
+      setActionError(axios.isAxiosError(err) ? err.response?.data?.message || "Failed to reset administrator password." : "Failed to reset administrator password.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function handleControlTenant() {
     if (!selectedTenant?._id) return;
 
@@ -353,6 +392,7 @@ function openControlModal(tenant: Tenant) {
             onEdit={openEditModal}
             onDelete={openDeleteModal}
             onControl={openControlModal}
+            onResetAdmin={openResetPasswordModal}
           />
         </SectionCard>
       </div>
@@ -479,6 +519,35 @@ function openControlModal(tenant: Tenant) {
             </button>
           </div>
         </div>
+      <Modal open={resetPasswordOpen} title="Reset School Admin Password" description={`Reset login credentials for ${selectedTenant?.schoolName || "this school"}`} onClose={() => {
+        if (submitting) return;
+        setResetPasswordOpen(false);
+        setSelectedAdminId("");
+        setNewAdminPassword("");
+        setActionError("");
+      }}>
+        <div className="space-y-5">
+          {actionError ? <div className="rounded-xl border border-red-400/20 bg-red-500/10 p-3 text-sm text-red-300">{actionError}</div> : null}
+          <div>
+            <label className="mb-2 block text-sm font-medium text-slate-300">School administrator</label>
+            <select value={selectedAdminId} onChange={(event) => setSelectedAdminId(event.target.value)} className="input w-full" disabled={!selectedTenant?.schoolAdmins?.length}>
+              {!selectedTenant?.schoolAdmins?.length ? <option value="">No administrator accounts found</option> : null}
+              {selectedTenant?.schoolAdmins?.map((admin) => <option key={admin._id} value={admin._id}>{admin.name || "Unnamed administrator"} — {admin.email}{!admin.isActive ? " (Disabled)" : ""}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className="mb-2 block text-sm font-medium text-slate-300">New password</label>
+            <input type={showAdminPassword ? "text" : "password"} value={newAdminPassword} onChange={(event) => setNewAdminPassword(event.target.value)} placeholder="At least 8 characters" autoComplete="new-password" maxLength={128} className="input w-full" />
+            <button type="button" onClick={() => setShowAdminPassword((value) => !value)} className="mt-2 text-xs text-cyan-300">{showAdminPassword ? "Hide password" : "Show password"}</button>
+          </div>
+          <p className="rounded-xl border border-amber-400/20 bg-amber-500/5 p-3 text-xs text-slate-300">This replaces the administrator's current password. Keep the new password private.</p>
+          <div className="flex flex-wrap gap-3">
+            <button type="button" onClick={handleResetAdminPassword} disabled={submitting || !selectedAdminId || newAdminPassword.length < 8} className="btn-primary disabled:opacity-50">{submitting ? "Resetting..." : "Reset Password"}</button>
+            <button type="button" onClick={() => { setResetPasswordOpen(false); setSelectedAdminId(""); setNewAdminPassword(""); setActionError(""); }} disabled={submitting} className="btn-secondary">Cancel</button>
+          </div>
+        </div>
+      </Modal>
+
       </Modal>
     </>
   );
