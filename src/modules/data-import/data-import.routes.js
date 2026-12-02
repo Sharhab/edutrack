@@ -11,8 +11,8 @@ const upload = multer({
   limits: { fileSize: 10 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, callback) => {
     const extension = file.originalname.toLowerCase().split(".").pop();
-    const allowed = extension === "csv" || extension === "xlsx";
-    callback(allowed ? null : new Error("Upload a CSV or XLSX file. Legacy XLS files are not supported yet."), allowed);
+    const allowed = ["csv", "xlsx", "docx"].includes(extension);
+    callback(allowed ? null : new Error("Upload a CSV, XLSX or DOCX file. Legacy XLS files are not supported yet."), allowed);
   },
 });
 
