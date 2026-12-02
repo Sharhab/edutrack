@@ -61,6 +61,11 @@ export default function SuperAdminTenantsPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [controlOpen, setControlOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [schoolAdmins, setSchoolAdmins] = useState<SchoolAdminAccount[]>([]);
+  const [selectedAdminId, setSelectedAdminId] = useState("");
+  const [temporaryPassword, setTemporaryPassword] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -157,6 +162,52 @@ export default function SuperAdminTenantsPage() {
       slug: tenant.slug || "",
     });
     setEditOpen(true);
+  }
+
+  async function openResetPasswordModal(tenant: Tenant) {
+    setSelectedTenant(tenant);
+    setActionError("");
+    setTemporaryPassword("");
+    setSelectedAdminId("");
+    setResetOpen(true);
+    try {
+      setResetLoading(true);
+      const admins = await getSchoolAdmins(tenant._id);
+      setSchoolAdmins(admins);
+      if (admins.length === 1) setSelectedAdminId(admins[0]._id);
+    } catch (err: unknown) {
+      setActionError(
+        axios.isAxiosError(err)
+          ? err.response?.data?.message || "Could not load school administrators."
+          : "Could not load school administrators."
+      );
+    } finally {
+      setResetLoading(false);
+    }
+  }
+
+  async function handleResetAdminPassword() {
+    if (!selectedTenant?._id || !selectedAdminId) {
+      setActionError("Select a school administrator first.");
+      return;
+    }
+    try {
+      setSubmitting(true);
+      setActionError("");
+      const result = await resetSchoolAdminPassword(
+        selectedTenant._id,
+        selectedAdminId
+      );
+      setTemporaryPassword(result.temporaryPassword);
+    } catch (err: unknown) {
+      setActionError(
+        axios.isAxiosError(err)
+          ? err.response?.data?.message || "Password reset failed."
+          : "Password reset failed."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   function openDeleteModal(tenant: Tenant) {
