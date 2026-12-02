@@ -16,6 +16,9 @@ import {
   deleteTenant,
   getTenants,
   updateTenant,
+  getSchoolAdmins,
+  resetSchoolAdminPassword,
+  type SchoolAdminAccount,
 } from "../../../../lib/tenants";
 import {
   Tenant,
@@ -404,6 +407,7 @@ function openControlModal(tenant: Tenant) {
             onEdit={openEditModal}
             onDelete={openDeleteModal}
             onControl={openControlModal}
+            onResetPassword={openResetPasswordModal}
           />
         </SectionCard>
       </div>
@@ -480,6 +484,41 @@ function openControlModal(tenant: Tenant) {
             submitting={submitting}
           />
         ) : null}
+      </Modal>
+
+
+      <Modal
+        open={resetOpen}
+        title="Reset School Admin Password"
+        description="Generate a temporary password for the selected school administrator."
+        onClose={() => {
+          setResetOpen(false);
+          setSchoolAdmins([]);
+          setSelectedAdminId("");
+          setTemporaryPassword("");
+          setSelectedTenant(null);
+          setActionError("");
+        }}
+      >
+        {actionError ? <p className="mb-3 text-sm text-red-300">{actionError}</p> : null}
+        {resetLoading ? <p>Loading administrators...</p> : temporaryPassword ? (
+          <div className="space-y-3">
+            <p className="text-sm text-amber-200">Temporary password (shown once):</p>
+            <p className="break-all rounded-lg bg-slate-900 p-3 font-mono text-white">{temporaryPassword}</p>
+            <button type="button" onClick={() => navigator.clipboard.writeText(temporaryPassword)} className="btn-primary">Copy Password</button>
+            <p className="text-xs text-slate-400">The administrator must change this password at next login.</p>
+          </div>
+        ) : schoolAdmins.length ? (
+          <div className="space-y-4">
+            <label className="block text-sm">Choose administrator
+              <select className="input mt-2" value={selectedAdminId} onChange={(event) => setSelectedAdminId(event.target.value)}>
+                <option value="">Select administrator</option>
+                {schoolAdmins.map((admin) => <option key={admin._id} value={admin._id}>{[`${admin.firstName || ""} ${admin.lastName || ""}`.trim(), admin.email].filter(Boolean).join(" — ")}</option>)}
+              </select>
+            </label>
+            <button type="button" onClick={handleResetAdminPassword} disabled={!selectedAdminId || submitting} className="btn-primary disabled:opacity-60">{submitting ? "Resetting..." : "Reset Password"}</button>
+          </div>
+        ) : <p className="text-sm text-slate-300">No school admin accounts found.</p>}
       </Modal>
 
       <Modal
