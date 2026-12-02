@@ -10,6 +10,7 @@ import {
   superAdminDashboardHandler,
   updateTenantHandler,
   schoolMonitoringHandler,
+  resetSchoolAdminPasswordHandler,
 } from "./super-admin.controller.js";
 import { createSchool } from "../schools/school.controller.js";
 
@@ -25,6 +26,7 @@ router.get(
 router.get("/tenants", asyncHandler(listTenantsHandler));
 router.post("/tenants", asyncHandler(createSchool));
 router.get("/tenants/:id", asyncHandler(getTenantHandler));
+router.patch("/tenants/:id/admins/:adminId/reset-password", asyncHandler(resetSchoolAdminPasswordHandler));
 router.put("/tenants/:id", asyncHandler(updateTenantHandler));
 router.delete("/tenants/:id", asyncHandler(deleteTenantHandler));
 router.patch(
