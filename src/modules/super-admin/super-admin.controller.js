@@ -8,6 +8,8 @@ import {
   getTenants,
   updateTenant,
   getSchoolMonitoring,
+  getSchoolAdminAccounts,
+  resetSchoolAdminPassword,
 } from "./super-admin.service.js";
 
 export async function superAdminDashboardHandler(req, res) {
@@ -26,6 +28,27 @@ export async function listTenantsHandler(req, res) {
   res.json({
     success: true,
     message: "Tenants fetched successfully",
+    data,
+  });
+}
+
+export async function listSchoolAdminsHandler(req, res) {
+  const data = await getSchoolAdminAccounts(req.params.id);
+  res.json({
+    success: true,
+    message: "School administrators fetched successfully",
+    data,
+  });
+}
+
+export async function resetSchoolAdminPasswordHandler(req, res) {
+  const data = await resetSchoolAdminPassword({
+    schoolId: req.params.id,
+    adminUserId: req.params.adminId,
+  });
+  res.json({
+    success: true,
+    message: "School administrator password reset successfully",
     data,
   });
 }
