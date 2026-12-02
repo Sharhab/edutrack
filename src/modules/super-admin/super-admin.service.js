@@ -1,4 +1,7 @@
 
+import crypto from "node:crypto";
+import bcrypt from "bcryptjs";
+import mongoose from "mongoose";
 import { School } from "../schools/school.model.js";
 import { User } from "../users/user.model.js";
 import { Student } from "../students/student.model.js";
@@ -64,6 +67,64 @@ export async function getSuperAdminDashboard() {
 
 export async function getTenants() {
   return School.find().sort({ createdAt: -1 });
+}
+
+export async function getSchoolAdminAccounts(schoolId) {
+  if (!mongoose.isValidObjectId(schoolId)) {
+    throw new ApiError(400, "Invalid school ID");
+  }
+
+  const school = await School.findById(schoolId).select("_id name");
+  if (!school) throw new ApiError(404, "Tenant not found");
+
+  const admins = await User.find({
+    schoolId: school._id,
+    role: "school_admin",
+  })
+    .select("_id firstName lastName email isActive lastLogin")
+    .sort({ createdAt: 1 })
+    .lean();
+
+  return admins;
+}
+
+export async function resetSchoolAdminPassword({ schoolId, adminUserId }) {
+  if (
+    !mongoose.isValidObjectId(schoolId) ||
+    !mongoose.isValidObjectId(adminUserId)
+  ) {
+    throw new ApiError(400, "Invalid school or administrator ID");
+  }
+
+  const school = await School.findById(schoolId).select("_id name");
+  if (!school) throw new ApiError(404, "Tenant not found");
+
+  const admin = await User.findOne({
+    _id: adminUserId,
+    schoolId: school._id,
+    role: "school_admin",
+  });
+
+  if (!admin) {
+    throw new ApiError(404, "School administrator not found for this school");
+  }
+
+  const temporaryPassword = crypto.randomBytes(12).toString("base64url");
+  admin.passwordHash = await bcrypt.hash(temporaryPassword, 12);
+  admin.passwordChangedAt = new Date();
+  admin.mustChangePassword = true;
+  await admin.save();
+
+  return {
+    schoolName: school.name,
+    admin: {
+      _id: admin._id,
+      name: `${admin.firstName || ""} ${admin.lastName || ""}`.trim(),
+      email: admin.email,
+    },
+    temporaryPassword,
+    mustChangePassword: true,
+  };
 }
 
 export async function getTenantById(id) {
