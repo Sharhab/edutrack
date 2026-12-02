@@ -321,3 +321,9 @@ export async function controlTenant(
   return normalizeTenant(school);
 }
 
+
+
+export async function resetSchoolAdminPassword(schoolId: string, adminId: string, newPassword: string) {
+  const { data } = await api.patch(`/super-admin/tenants/${schoolId}/admins/${adminId}/reset-password`, { newPassword });
+  return data?.data;
+}
