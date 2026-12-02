@@ -112,7 +112,8 @@ export async function resetSchoolAdminPassword({ schoolId, adminUserId }) {
   const temporaryPassword = crypto.randomBytes(12).toString("base64url");
   admin.passwordHash = await bcrypt.hash(temporaryPassword, 12);
   admin.passwordChangedAt = new Date();
-  admin.mustChangePassword = true;
+  // Password changes remain optional after an administrator reset.
+  admin.mustChangePassword = false;
   await admin.save();
 
   return {
@@ -123,7 +124,7 @@ export async function resetSchoolAdminPassword({ schoolId, adminUserId }) {
       email: admin.email,
     },
     temporaryPassword,
-    mustChangePassword: true,
+    mustChangePassword: false,
   };
 }
 
