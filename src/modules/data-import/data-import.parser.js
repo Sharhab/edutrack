@@ -170,9 +170,82 @@ export function parseImportXLSX(buffer, customMapping = {}) {
   });
 }
 
+
+function extractWordText(xml = "") {
+  return [...xml.matchAll(/<w:t(?:\\s[^>]*)?>([\\s\\S]*?)<\\/w:t>/g)]
+    .map((match) => decodeXml(match[1]))
+    .join("")
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
+function splitStudentName(value) {
+  const parts = String(value || "").trim().split(/\\s+/).filter(Boolean);
+  return {
+    firstName: parts.shift() || "",
+    middleName: parts.length > 1 ? parts.slice(0, -1).join(" ") : "",
+    lastName: parts.length ? parts[parts.length - 1] : "",
+  };
+}
+
+// DOCX registers commonly use one table per class, with the class heading
+// in the paragraph immediately before its table.
+export function parseImportDOCX(buffer) {
+  const entries = unzipEntries(buffer);
+  const document = entries.get("word/document.xml");
+  if (!document) throw new Error("The Word document does not contain a readable document body.");
+
+  const classNames = [...document.matchAll(/<w:p\\b[^>]*>([\\s\\S]*?)<\\/w:p>/g)]
+    .map((match) => extractWordText(match[1]))
+    .map((text) => text.match(/\\b(PRIMARY|NURSERY|KG|JSS|SSS)\\s*[:\\-]?\\s*([0-9]+[A-Z]?)\\b/i))
+    .filter(Boolean)
+    .map((match) => match[1].toUpperCase() + " " + match[2].toUpperCase());
+
+  const tables = [...document.matchAll(/<w:tbl\\b[^>]*>([\\s\\S]*?)<\\/w:tbl>/g)];
+  if (!tables.length) {
+    throw new Error("No student tables were found. Use a Word document with class headings and student-name tables.");
+  }
+
+  const rows = [];
+  let tableIndex = 0;
+  for (const tableMatch of tables) {
+    const className = classNames[tableIndex] || "";
+    tableIndex += 1;
+    const tableRows = [...tableMatch[1].matchAll(/<w:tr\\b[^>]*>([\\s\\S]*?)<\\/w:tr>/g)];
+    for (const rowMatch of tableRows) {
+      const cells = [...rowMatch[1].matchAll(/<w:tc\\b[^>]*>([\\s\\S]*?)<\\/w:tc>/g)]
+        .map((cell) => extractWordText(cell[1]));
+      if (!cells.length) continue;
+      const candidate = cells.length > 1 ? cells.slice(1).find(Boolean) || "" : cells[0];
+      if (!candidate || /^(NAMES?|STUDENT NAME)$/i.test(candidate)) continue;
+      if (/^(SN|S\\.?N\\.?|NO\\.?|SERIAL)$/i.test(cells[0] || "")) continue;
+      const name = candidate.replace(/^\\d+\\s*[.)-]?\\s*/, "").trim();
+      if (!name || !/[A-Za-zÀ-ÿ]/.test(name)) continue;
+      const nameParts = splitStudentName(name);
+      if (nameParts.firstName.length < 2 || nameParts.lastName.length < 2) continue;
+      rows.push({
+        ...nameParts,
+        admissionNumber: "",
+        gender: "",
+        dateOfBirth: "",
+        className,
+        phone: "",
+        email: "",
+        __sourceHeaders: ["Student name", "Class"],
+      });
+    }
+  }
+
+  if (!rows.length) {
+    throw new Error("No student names could be extracted. Check that each class has a table with student names.");
+  }
+  return rows;
+}
+
 export async function parseImportFile(buffer, originalName, customMapping = {}) {
   const extension = String(originalName || "").toLowerCase().split(".").pop();
   if (extension === "csv") return parseImportCSV(buffer, customMapping);
   if (extension === "xlsx") return parseImportXLSX(buffer, customMapping);
-  throw new Error("Unsupported file type. Upload a .csv or .xlsx workbook. Legacy .xls files are not supported yet.");
+  if (extension === "docx") return parseImportDOCX(buffer);
+  throw new Error("Unsupported file type. Upload a .csv, .xlsx or .docx file. Legacy .xls files are not supported yet.");
 }
