@@ -42,3 +42,8 @@ export const controlTenantSchema = z.object({
     .nullable()
     .optional(),
 });
+
+
+export const resetSchoolAdminPasswordSchema = z.object({
+  newPassword: z.string().min(8, "Password must contain at least 8 characters").max(128, "Password is too long"),
+});
