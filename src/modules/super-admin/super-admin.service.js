@@ -9,6 +9,8 @@ import { SubPayment } from "../billing/sub-payment.model.js";
 import { SuperInvoice } from "../billing/super-invoice.model.js";
 import { ApiError } from "../../utils/apiError.js";
 import { updateSchool } from "../schools/school.service.js";
+import { hashPassword } from "../../utils/hash.js";
+import mongoose from "mongoose";
 
 export async function getSuperAdminDashboard() {
   const [
@@ -63,7 +65,21 @@ export async function getSuperAdminDashboard() {
 }
 
 export async function getTenants() {
-  return School.find().sort({ createdAt: -1 });
+  const schools = await School.find().sort({ createdAt: -1 }).lean();
+  if (!schools.length) return [];
+  const admins = await User.find({ schoolId: { $in: schools.map((school) => school._id) }, role: "school_admin" })
+    .select("_id schoolId firstName lastName email isActive lastLogin").lean();
+  const adminsBySchool = new Map();
+  for (const admin of admins) {
+    const key = String(admin.schoolId);
+    if (!adminsBySchool.has(key)) adminsBySchool.set(key, []);
+    adminsBySchool.get(key).push({
+      _id: String(admin._id),
+      name: `${admin.firstName || ""} ${admin.lastName || ""}`.trim(),
+      email: admin.email || "", isActive: Boolean(admin.isActive), lastLogin: admin.lastLogin || null,
+    });
+  }
+  return schools.map((school) => ({ ...school, schoolAdmins: adminsBySchool.get(String(school._id)) || [] }));
 }
 
 export async function getTenantById(id) {
@@ -451,4 +467,19 @@ export async function getSchoolMonitoring() {
     schools: monitoredSchools,
     activeSince,
   };
+}
+
+
+export async function resetSchoolAdminPassword(schoolId, adminId, newPassword) {
+  if (!mongoose.isValidObjectId(schoolId) || !mongoose.isValidObjectId(adminId)) throw new ApiError(400, "Invalid school or administrator ID");
+  if (typeof newPassword !== "string" || newPassword.length < 8 || newPassword.length > 128) throw new ApiError(400, "Password must contain between 8 and 128 characters");
+  const school = await School.findById(schoolId).select("_id name");
+  if (!school) throw new ApiError(404, "School not found");
+  const admin = await User.findOne({ _id: adminId, schoolId: school._id, role: "school_admin" });
+  if (!admin) throw new ApiError(404, "School administrator was not found for this school");
+  admin.passwordHash = await hashPassword(newPassword);
+  admin.passwordChangedAt = new Date();
+  admin.mustChangePassword = true;
+  await admin.save();
+  return { success: true, school: { _id: String(school._id), name: school.name }, administrator: { _id: String(admin._id), name: `${admin.firstName || ""} ${admin.lastName || ""}`.trim(), email: admin.email || "", mustChangePassword: true } };
 }
