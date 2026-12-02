@@ -22,26 +22,36 @@ async function nextAdmissionNumbers(schoolId, count) {
     if (match) highest = Math.max(highest, Number(match[1]));
   }
 
-  let counter;
+  const filter = { schoolId, year };
+
+  // Initialize the school/year counter separately from the increment.
+  // MongoDB rejects $setOnInsert and $inc when both target "sequence"
+  // in the same update document.
   try {
-    counter = await StudentAdmissionCounter.findOneAndUpdate(
-      { schoolId, year },
-      {
-        $setOnInsert: { sequence: highest },
-        $inc: { sequence: count },
-      },
+    await StudentAdmissionCounter.findOneAndUpdate(
+      filter,
+      { $setOnInsert: { sequence: highest } },
       { new: true, upsert: true, setDefaultsOnInsert: true }
     );
   } catch (error) {
-    // Concurrent first-time initialization: the unique school/year index
-    // allows one initializer; the other request increments that counter.
+    // Another request may win the unique school/year insert race.
     if (error?.code !== 11000) throw error;
-    counter = await StudentAdmissionCounter.findOneAndUpdate(
-      { schoolId, year },
-      { $inc: { sequence: count } },
-      { new: true }
-    );
   }
+
+  // Keep the counter at least as high as existing admission numbers,
+  // then reserve this batch atomically. $max and $inc are separate
+  // operations to avoid conflicting updates to the same field.
+  await StudentAdmissionCounter.updateOne(filter, {
+    $max: { sequence: highest },
+  });
+
+  const counter = await StudentAdmissionCounter.findOneAndUpdate(
+    filter,
+    { $inc: { sequence: count } },
+    { new: true }
+  );
+
+  if (!counter) throw new Error("Could not reserve student admission numbers.");
 
   const first = counter.sequence - count + 1;
   return Array.from(
