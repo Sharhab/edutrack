@@ -51,7 +51,7 @@ export default function SmartDataImportPage() {
 
   async function preview() {
     if (!file) {
-      setError("Select a CSV or XLSX file first.");
+      setError("Select a CSV, XLSX or DOCX file first.");
       return;
     }
     setLoading(true);
@@ -108,7 +108,7 @@ export default function SmartDataImportPage() {
         <p className="text-sm font-semibold text-cyan-600">EDUTRACK DATA TOOLS</p>
         <h1 className="mt-1 text-2xl font-bold md:text-3xl">Smart Data Import</h1>
         <p className="mt-2 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-          Upload a student register. EduTrack recognizes common column names, matches classes and proposes admission numbers. Review records before importing.
+          Upload a student register in CSV, Excel or Word format. EduTrack extracts student names and class headings, proposes admission numbers and lets you review records before importing.
         </p>
       </div>
 
@@ -119,11 +119,11 @@ export default function SmartDataImportPage() {
         </div>
         <label className="flex cursor-pointer flex-col items-center rounded-xl border-2 border-dashed border-slate-300 p-8 text-center hover:border-cyan-500 dark:border-slate-700">
           <Upload className="mb-3 text-cyan-600" size={32} />
-          <span className="font-medium">{file?.name || "Choose a CSV or Excel file"}</span>
-          <span className="mt-1 text-xs text-slate-500">CSV or Excel (.xlsx), up to 10 MB · Legacy .xls and scanned documents are not enabled yet</span>
+          <span className="font-medium">{file?.name || "Choose a CSV, Excel or Word file"}</span>
+          <span className="mt-1 text-xs text-slate-500">CSV, Excel (.xlsx) or Word (.docx), up to 10 MB · Legacy .xls and scanned documents are not supported</span>
           <input
             type="file"
-            accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept=".csv,.xlsx,.docx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
             className="hidden"
             onChange={(event) => {
               setFile(event.target.files?.[0] || null);
