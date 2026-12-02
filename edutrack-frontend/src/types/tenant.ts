@@ -12,8 +12,17 @@ export type TenantSubscriptionStatus =
   | "expired"
   | "cancelled";
 
+export interface SchoolAdminSummary {
+  _id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  lastLogin?: string | null;
+}
+
 export interface Tenant {
   _id: string;
+  schoolAdmins?: SchoolAdminSummary[];
 
   // Display fields used by the existing tenant UI.
   schoolName: string;
