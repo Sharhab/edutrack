@@ -3,22 +3,6 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { User } from "../modules/users/user.model.js";
 
-const PASSWORD_CHANGE_ALLOWED_PATHS = [
-  "/me",
-  "/logout",
-  "/change-password",
-];
-
-function isPasswordChangeAllowed(req) {
-  const pathname = (req.originalUrl || req.path || "")
-    .split("?")[0]
-    .replace(/\/+$/, "");
-
-  return PASSWORD_CHANGE_ALLOWED_PATHS.some(
-    (path) => pathname.endsWith(path)
-  );
-}
-
 export async function protect(req, res, next) {
   try {
     const bearer = req.headers.authorization;
@@ -75,20 +59,6 @@ export async function protect(req, res, next) {
     }
 
     req.user = user;
-
-    // A first-login account may only access:
-    // /me, /logout and /change-password.
-   if (
-  user.mustChangePassword &&
-  user.role !== "teacher" &&
-  !isPasswordChangeAllowed(req)
-)  {
-      return res.status(403).json({
-        success: false,
-        code: "PASSWORD_CHANGE_REQUIRED",
-        message: "You must change your password before continuing.",
-      });
-    }
 
     return next();
   } catch (error) {
