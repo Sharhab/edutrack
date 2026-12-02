@@ -340,7 +340,7 @@ export default function TenantsTable({
               </button>
               <button
                 type="button"
-                onClick={() => onEdit(row)
+                onClick={() => onEdit(row)}
                 className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
                 title="Edit tenant"
                 aria-label={`Edit ${row.schoolName}`}
