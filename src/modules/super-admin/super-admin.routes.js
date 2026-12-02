@@ -16,7 +16,7 @@ import { createSchool } from "../schools/school.controller.js";
 
 const router = express.Router();
 
-router.use(authorize("super_admin"));
+router.use(protect, authorize("super_admin"));
 
 router.get("/dashboard", asyncHandler(superAdminDashboardHandler));
 router.get(
