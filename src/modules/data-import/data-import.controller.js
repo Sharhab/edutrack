@@ -52,7 +52,7 @@ async function nextAdmissionNumbers(schoolId, count) {
 
 export async function previewSmartStudentImport(req, res, next) {
   try {
-    if (!req.file) return res.status(400).json({ success: false, message: "Please upload a CSV or XLSX file." });
+    if (!req.file) return res.status(400).json({ success: false, message: "Please upload a CSV, XLSX or DOCX file." });
     let columnMapping = {};
     try { columnMapping = req.body?.columnMapping ? JSON.parse(req.body.columnMapping) : {}; }
     catch { return res.status(400).json({ success: false, message: "Column mapping must be valid JSON." }); }
