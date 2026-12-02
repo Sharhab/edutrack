@@ -19,7 +19,8 @@ type TenantsTableProps = {
   data: Tenant[];
   onEdit: (tenant: Tenant) => void;
   onDelete: (tenant: Tenant) => void;
-  onControl: (tenant: Tenant) => void;\n  onResetPassword: (tenant: Tenant) => void;
+  onControl: (tenant: Tenant) => void;
+  onResetPassword: (tenant: Tenant) => void;
 };
 
 function StatusBadge({ label }: { label: string }) {
@@ -121,6 +122,7 @@ export default function TenantsTable({
   onEdit,
   onDelete,
   onControl,
+  onResetPassword,
 }: TenantsTableProps) {
   if (!data.length) {
     return (
@@ -329,7 +331,16 @@ export default function TenantsTable({
 
               <button
                 type="button"
-                onClick={() => onEdit(row)}
+                onClick={() => onResetPassword(row)}
+                className="rounded-xl border border-amber-400/20 bg-amber-500/10 p-2 text-amber-300"
+                title="Reset school admin password"
+                aria-label={`Reset administrator password for ${row.schoolName}`}
+              >
+                <KeyRound size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={() => onEdit(row)
                 className="rounded-xl border border-white/10 bg-white/5 p-2 text-slate-300 transition hover:bg-white/10 hover:text-white"
                 title="Edit tenant"
                 aria-label={`Edit ${row.schoolName}`}
