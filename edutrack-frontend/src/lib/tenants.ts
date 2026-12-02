@@ -321,3 +321,33 @@ export async function controlTenant(
   return normalizeTenant(school);
 }
 
+
+
+export type SchoolAdminAccount = {
+  _id: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  isActive: boolean;
+  lastLogin?: string | null;
+};
+
+export async function getSchoolAdmins(schoolId: string): Promise<SchoolAdminAccount[]> {
+  const { data } = await api.get(`/super-admin/tenants/${schoolId}/admins`);
+  return data?.data || [];
+}
+
+export async function resetSchoolAdminPassword(
+  schoolId: string,
+  adminId: string
+): Promise<{
+  schoolName: string;
+  admin: { _id: string; name: string; email?: string };
+  temporaryPassword: string;
+  mustChangePassword: boolean;
+}> {
+  const { data } = await api.post(
+    `/super-admin/tenants/${schoolId}/admins/${adminId}/reset-password`
+  );
+  return data?.data || data;
+}
