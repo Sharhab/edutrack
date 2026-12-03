@@ -177,12 +177,16 @@ function calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds
     termScores.set(String(term._id), []);
   }
 
+  const requiredIds = new Set(requiredSubjectIds.map(String));
+
   for (const result of resultDocs) {
     if (!hasEnteredMarks(result)) continue;
 
     const subjectId = String(
       result.subjectId?._id || result.subjectId
     );
+
+    if (requiredIds.size && !requiredIds.has(subjectId)) continue;
 
     const termId = String(result.termId);
     const score = Number(result.total);
