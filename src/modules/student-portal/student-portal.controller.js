@@ -2,6 +2,9 @@
 import mongoose from "mongoose";
 import { Student } from "../students/student.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { Session } from "../sessions/session.model.js";
+import { Term } from "../terms/term.model.js";
+import { School } from "../schools/school.model.js";
 
 export async function getMyStudentProfileHandler(req, res) {
   if (req.user.role !== "student") {
@@ -71,10 +74,6 @@ export async function getMyAcademicContextHandler(req, res) {
   if (req.user.role !== "student" || !req.user.schoolId || !req.user.studentId) {
     throw new ApiError(403, "Student academic context is unavailable");
   }
-
-  const { Session } = await import("../sessions/session.model.js");
-  const { Term } = await import("../terms/term.model.js");
-  const { School } = await import("../schools/school.model.js");
 
   const school = await School.findById(req.user.schoolId)
     .select("currentSession currentTerm")
