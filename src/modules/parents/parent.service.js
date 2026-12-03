@@ -342,6 +342,7 @@ export async function bulkCreateParents(rows, schoolId) {
             email,
             phone: payload.phone,
             passwordHash,
+            mustChangePassword: true,
             isActive: true,
           },
         ],
