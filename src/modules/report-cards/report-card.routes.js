@@ -50,7 +50,7 @@ router.get(
 );
 router.get(
   "/student/:studentId",
-  authorize("school_admin", "teacher", "parent"),
+  authorize("school_admin", "teacher", "parent", "student"),
   asyncHandler(studentReportCardHandler)
 );
 
