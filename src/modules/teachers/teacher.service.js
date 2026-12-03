@@ -137,7 +137,7 @@ export async function createTeacher(payload, schoolId) {
       lastName,
       ...(email ? { email } : {}),
       passwordHash,
-      mustChangePassword: false,
+      mustChangePassword: true,
       isActive,
     });
 
@@ -216,7 +216,7 @@ export async function createTeacher(payload, schoolId) {
         employeeId,
         email: email || null,
         temporaryPassword,
-        mustChangePassword: false,
+        mustChangePassword: true,
       },
     };
   } catch (error) {
@@ -1052,7 +1052,7 @@ export async function resetTeacherPassword(
 
   user.passwordHash = newHash;
 user.passwordChangedAt = new Date();
-user.mustChangePassword = false;
+user.mustChangePassword = true;
 
 await user.save();
   
