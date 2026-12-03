@@ -897,7 +897,7 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         ...(email ? { email } : {}),
         ...(phone ? { phone } : {}),
         passwordHash,
-        mustChangePassword: false,
+        mustChangePassword: true,
         isActive: status === "active",
       });
 
@@ -923,7 +923,7 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         employeeId,
         action: "created",
         temporaryPassword,
-        mustChangePassword: false,
+        mustChangePassword: true,
       });
 
       if (email) {
