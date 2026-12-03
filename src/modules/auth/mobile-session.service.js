@@ -75,7 +75,15 @@ export async function refreshMobileSession(rawRefreshToken) {
   }
 
   const user = await User.findById(session.userId).select("-passwordHash");
-  if (!user || !user.isActive || user.role !== session.role) {
+  const passwordChangedAfterSession =
+    user?.passwordChangedAt &&
+    session.createdAt &&
+    new Date(user.passwordChangedAt).getTime() > new Date(session.createdAt).getTime();
+
+  const schoolChanged =
+    String(user?.schoolId || "") !== String(session.schoolId || "");
+
+  if (!user || !user.isActive || user.role !== session.role || passwordChangedAfterSession || schoolChanged) {
     session.revokedAt = new Date();
     await session.save();
     throw new ApiError(401, "Account is unavailable. Please sign in again.");
@@ -94,7 +102,12 @@ export async function refreshMobileSession(rawRefreshToken) {
     },
     {
       $set: { refreshTokenHash: nextHash, lastUsedAt: now },
-      $push: { usedRefreshTokenHashes: presentedHash },
+      $push: {
+        usedRefreshTokenHashes: {
+          $each: [presentedHash],
+          $slice: -100,
+        },
+      },
     },
     { new: true }
   );
