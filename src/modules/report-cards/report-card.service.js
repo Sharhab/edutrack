@@ -12,6 +12,7 @@ import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
 import { ClassModel } from "../classes/class.model.js";
+import { SubjectModel } from "../subjects/subject.model.js";
 import { Teacher } from "../teachers/teacher.model.js";
 import { getSchoolGradeBands } from "../results/grading-scale.service.js";
 import { ensureParentOwnsStudent } from "../parents/parent.guard.js";
@@ -666,10 +667,19 @@ export async function generateStudentReportCard({
       termId: termObjectId,
     });
 
+  const classSubjects = await SubjectModel.find({
+    schoolId,
+    classIds: student.classId._id,
+    isActive: true,
+  }).select("_id name code").sort({ name: 1 }).lean();
+
+  const classSubjectIds = new Set(classSubjects.map((subject) => String(subject._id)));
+
   const results = await Result.find({
     schoolId,
     studentId: studentObjectId,
     classId: student.classId._id,
+    subjectId: { $in: [...classSubjectIds] },
     sessionId: sessionObjectId,
     termId: termObjectId,
   })
@@ -903,10 +913,19 @@ export async function generateClassReportSheet({
 
   const studentIds = students.map((student) => student._id);
 
-  const results = studentIds.length
+  const classSubjects = await SubjectModel.find({
+    schoolId,
+    classIds: classObjectId,
+    isActive: true,
+  }).select("_id name code").sort({ name: 1 }).lean();
+
+  const classSubjectIds = new Set(classSubjects.map((subject) => String(subject._id)));
+
+  const results = studentIds.length && classSubjectIds.size
     ? await Result.find({
         schoolId,
         classId: classObjectId,
+        subjectId: { $in: [...classSubjectIds] },
         sessionId: sessionObjectId,
         termId: termObjectId,
         studentId: { $in: studentIds },
