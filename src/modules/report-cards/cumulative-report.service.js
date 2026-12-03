@@ -384,9 +384,6 @@ export async function generateCumulativeStudentReport({
   for (const doc of resultDocs) {
     const subjectId = String(doc.subjectId?._id || doc.subjectId);
     if (allowedSubjectIds.size && !allowedSubjectIds.has(subjectId)) continue;
-    const subjectId = String(
-      doc.subjectId?._id || doc.subjectId
-    );
 
     if (!resultBySubject.has(subjectId)) {
       resultBySubject.set(subjectId, {
