@@ -195,7 +195,7 @@ export async function generateCumulativeStudentReport({
   studentId,
   sessionId,
 }) {
-  if (!["school_admin", "teacher", "parent"].includes(user.role)) {
+  if (!["school_admin", "teacher", "parent", "student"].includes(user.role)) {
     throw new ApiError(403, "Unauthorized access");
   }
 
@@ -209,6 +209,10 @@ export async function generateCumulativeStudentReport({
 
   if (user.role === "parent") {
     await ensureParentOwnsStudent(user, studentId);
+  }
+
+  if (user.role === "student" && String(user.studentId) !== String(studentId)) {
+    throw new ApiError(403, "Students can only access their own cumulative report");
   }
 
   const schoolId = new mongoose.Types.ObjectId(user.schoolId);
