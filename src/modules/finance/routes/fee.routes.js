@@ -14,6 +14,7 @@ import {
   generateInvoiceHandler,
   listInvoicesHandler,
   listPaymentsHandler,
+  getStudentFeesHandler,
   recordManualPaymentHandler,
   cancelPaymentHandler,
 } from "./fee-payment.controller.js";
@@ -64,6 +65,11 @@ router.post(
 router.get(
   "/invoices",
   asyncHandler(listInvoicesHandler)
+);
+
+router.get(
+  "/student-fees",
+  asyncHandler(getStudentFeesHandler)
 );
 
 /* 👉 NEW: invoice drilldown (IMPORTANT FOR SAAS + PARENTS) */
