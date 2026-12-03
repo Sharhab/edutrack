@@ -84,19 +84,7 @@ export default function ReportCardSubjectTable({
                 </td>
 
                 <td className="p-2 border text-center">
-                  <span
-                    className={`px-2 py-1 rounded text-xs font-semibold ${
-                      sub.grade === "A"
-                        ? "bg-green-200"
-                        : sub.grade === "B"
-                          ? "bg-blue-200"
-                          : sub.grade === "C"
-                            ? "bg-yellow-200"
-                            : sub.grade === "F"
-                              ? "bg-red-200"
-                              : "bg-gray-200"
-                    }`}
-                  >
+                  <span className="inline-flex min-w-8 justify-center rounded border border-current/20 px-2 py-1 text-xs font-semibold">
                     {sub.grade}
                   </span>
                 </td>
