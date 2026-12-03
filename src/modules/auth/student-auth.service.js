@@ -63,6 +63,8 @@ export async function loginStudent({ tenantSlug, admissionNumber, password }) {
       studentId: String(student._id),
       firstName: student.firstName,
       lastName: student.lastName,
+      email: user.email,
+      mustChangePassword: Boolean(user.mustChangePassword),
       role: "student",
       admissionNumber: student.admissionNumber,
     },
