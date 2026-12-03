@@ -426,3 +426,34 @@ export async function bulkCreateParents(rows, schoolId) {
 
   return result;
 }
+
+
+/**
+ * Reset a parent login password within the authenticated school's tenant.
+ * Temporary passwords are hashed and never returned by the API.
+ */
+export async function resetParentPassword(parentId, schoolId, temporaryPassword) {
+  const parent = await Parent.findOne({ _id: parentId, schoolId }).select("_id userId");
+  if (!parent) throw new ApiError(404, "Parent not found");
+
+  const user = await User.findOne({
+    _id: parent.userId,
+    schoolId,
+    role: "parent",
+  });
+
+  if (!user) throw new ApiError(404, "Parent login account not found");
+
+  user.passwordHash = await hashPassword(temporaryPassword);
+  user.passwordChangedAt = new Date();
+  user.mustChangePassword = true;
+  await user.save();
+
+  return {
+    parentId: String(parent._id),
+    userId: String(user._id),
+    email: user.email,
+    passwordReset: true,
+    requiresPasswordChange: true,
+  };
+}
