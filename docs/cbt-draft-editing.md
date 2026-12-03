@@ -1,8 +1,9 @@
 # CBT draft editing API
 
-## Endpoint
+## Endpoints
 
-`PUT /api/cbt/exams/:examId`
+- `GET /api/cbt/exams/:examId/edit` loads the full draft, including answer keys, for an authorized school administrator. It rejects exams with attempts.
+- `PUT /api/cbt/exams/:examId` saves draft edits.
 
 Requires an authenticated `school_admin` in the same school as the exam.
 
