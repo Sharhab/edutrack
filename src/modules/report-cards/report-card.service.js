@@ -742,10 +742,11 @@ export async function generateStudentReportCard({
   const classResults = await Result.find({
     schoolId,
     classId: student.classId._id,
+    subjectId: { $in: [...classSubjectIds] },
     studentId: { $in: classmateIds },
     sessionId: sessionObjectId,
     termId: termObjectId,
-  }).select("studentId total ca1 ca2 assignment exam");
+  }).select("studentId total ca1 ca2 assignment exam scores");
 
   const scoresByStudent = new Map();
 
