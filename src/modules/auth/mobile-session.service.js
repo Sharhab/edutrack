@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import mongoose from "mongoose";
 import { User } from "../users/user.model.js";
 import { MobileDeviceSession } from "./mobile-device-session.model.js";
 import { generateToken } from "../../utils/generateToken.js";
@@ -168,6 +169,10 @@ export async function listMobileSessions(userId, currentSessionId = null) {
 }
 
 export async function revokeOwnedMobileSession(userId, sessionId) {
+  if (!mongoose.isValidObjectId(sessionId)) {
+    throw new ApiError(404, "Device session not found");
+  }
+
   const result = await MobileDeviceSession.updateOne(
     { _id: sessionId, userId, revokedAt: null },
     { $set: { revokedAt: new Date() } }
