@@ -824,6 +824,7 @@ export async function generateClassReportSheet({
   const classObjectId = new mongoose.Types.ObjectId(classId);
   const sessionObjectId = new mongoose.Types.ObjectId(sessionId);
   const termObjectId = new mongoose.Types.ObjectId(termId);
+  const gradeBands = await getSchoolGradeBands(schoolId);
 
   const classDoc = await ClassModel.findOne({
     _id: classObjectId,
@@ -966,6 +967,7 @@ export async function generateClassReportSheet({
       },
       totalStudents: finalStudents.length,
       students: finalStudents,
+      gradeBands,
     },
   };
 }
