@@ -547,6 +547,53 @@ export async function listExamsHandler(req, res, next) {
 }
 
 
+
+/**
+ * GET DRAFT EXAM FOR EDITING
+ * GET /:examId/edit
+ *
+ * Full answer keys are returned only to an authenticated school admin
+ * for a draft exam in their own school.
+ */
+export async function getDraftExamForEditingHandler(req, res, next) {
+  try {
+    const { examId } = req.params;
+    const schoolId = req.user?.schoolId;
+    if (!isValidId(examId)) return badRequest(res, "Invalid exam ID.");
+    if (!schoolId) return badRequest(res, "School context is missing.");
+
+    const exam = await Exam.findOne({ _id: examId, schoolId })
+      .select("title instructions classId subjectId sessionId termId assessmentKey questions durationMinutes startsAt endsAt shuffleQuestions shuffleOptions status")
+      .lean();
+
+    if (!exam) {
+      return res.status(404).json({ success: false, message: "Exam not found." });
+    }
+    if (exam.status !== "draft") {
+      return res.status(409).json({
+        success: false,
+        message: "Only draft exams can be opened for editing.",
+      });
+    }
+
+    const attempts = await ExamAttempt.countDocuments({ examId: exam._id, schoolId });
+    if (attempts > 0) {
+      return res.status(409).json({
+        success: false,
+        message: "This exam already has student attempts and cannot be edited.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Draft exam loaded for editing.",
+      data: exam,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 /**
  * UPDATE DRAFT EXAM
  * PUT /:examId
