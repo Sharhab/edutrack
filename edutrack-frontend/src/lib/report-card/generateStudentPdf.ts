@@ -214,69 +214,9 @@ function renderHeader({
   );
 
   /*
-   * -------------------------------------------------------
-   * PASSPORT — TOP LEFT
-   * -------------------------------------------------------
-   *
-   * We do not invent a new student data field here.
-   *
-   * The current StudentReportCard type is the source of
-   * student data. If the existing branding/data layer later
-   * provides a passport image, it can be placed here.
-   *
-   * For now the box remains a clean reserved passport area
-   * rather than displaying fake data.
+   * Student photos are intentionally omitted. The agreed
+   * report-card identity design uses the school logo only.
    */
-
-  const passportX = MARGIN_X + 3;
-  const passportY = HEADER_Y + 3;
-  const passportWidth = 22;
-  const passportHeight = 26;
-
-  pdf.setFillColor(
-    pdfTheme.colors.lightGray
-  );
-
-  pdf.setDrawColor(
-    pdfTheme.colors.border
-  );
-
-  pdf.rect(
-    passportX,
-    passportY,
-    passportWidth,
-    passportHeight,
-    "FD"
-  );
-
-  pdf.setFont(
-    pdfFonts.bold,
-    "bold"
-  );
-
-  pdf.setFontSize(6);
-
-  pdf.setTextColor(
-    pdfTheme.colors.mutedText
-  );
-
-  pdf.text(
-    "PASSPORT",
-    passportX + passportWidth / 2,
-    passportY + passportHeight / 2 - 1,
-    {
-      align: "center",
-    }
-  );
-
-  pdf.text(
-    "PHOTO",
-    passportX + passportWidth / 2,
-    passportY + passportHeight / 2 + 3,
-    {
-      align: "center",
-    }
-  );
 
   /*
    * -------------------------------------------------------
