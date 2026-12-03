@@ -7,6 +7,7 @@ import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
 import { ClassModel } from "../classes/class.model.js";
+import { Teacher } from "../teachers/teacher.model.js";
 
 import { ensureParentOwnsStudent } from "../parents/parent.guard.js";
 import { ApiError } from "../../utils/apiError.js";
@@ -22,6 +23,29 @@ import {
 /* =========================================
    HELPERS
 ========================================= */
+
+async function assertTeacherCanAccessClass(user, classId) {
+  if (user.role !== "teacher") return;
+
+  const teacher = await Teacher.findOne({
+    schoolId: user.schoolId,
+    userId: user._id,
+    isActive: true,
+    status: "active",
+  }).select("classIds assignments.classId classTeacherOf").lean();
+
+  const allowedClassIds = new Set([
+    ...(teacher?.classIds || []).map(String),
+    ...(teacher?.assignments || []).map((assignment) => String(assignment.classId)),
+    ...(teacher?.classTeacherOf ? [String(teacher.classTeacherOf)] : []),
+  ]);
+
+  if (!allowedClassIds.has(String(classId))) {
+    throw new ApiError(403, "You are not assigned to this class");
+  }
+}
+
+
 
 /**
  * Determine whether an assessment result has any entered marks.
@@ -236,6 +260,8 @@ export async function generateCumulativeStudentReport({
   if (!student.classId) {
     throw new ApiError(400, "Student is not assigned to a class");
   }
+
+  await assertTeacherCanAccessClass(user, student.classId._id);
 
   if (!session) {
     throw new ApiError(404, "Session not found");
@@ -600,6 +626,8 @@ export async function generateCumulativeClassReport({
   if (!classDoc) {
     throw new ApiError(404, "Class not found");
   }
+
+  await assertTeacherCanAccessClass(user, classObjectId);
 
   if (!session) {
     throw new ApiError(404, "Session not found");
