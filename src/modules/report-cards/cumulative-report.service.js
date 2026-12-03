@@ -305,7 +305,23 @@ export async function generateCumulativeStudentReport({
     classIds: student.classId._id,
     isActive: true,
   }).select("_id").lean();
-  const requiredSubjectIds = requiredSubjects.map((subject) => String(subject._id));
+
+  // Older schools may not yet have classIds configured on subjects.
+  // In that case, use the class's recorded curriculum for this session.
+  const recordedClassSubjectIds = requiredSubjects.length
+    ? []
+    : await Result.distinct("subjectId", {
+        schoolId,
+        classId: student.classId._id,
+        sessionId: sessionObjectId,
+        termId: { $in: termIds },
+      });
+
+  const requiredSubjectIds = (
+    requiredSubjects.length
+      ? requiredSubjects.map((subject) => subject._id)
+      : recordedClassSubjectIds
+  ).map(String);
 
   /* =========================================
      LOAD STUDENT RESULTS AND ATTENDANCE
