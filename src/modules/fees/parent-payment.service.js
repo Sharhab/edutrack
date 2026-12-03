@@ -12,6 +12,20 @@ import { Ledger } from "../finance/models/ledger.model.js";
 
 import { ApiError } from "../../utils/apiError.js";
 
+async function assertParentOwnsStudent(studentId, parent) {
+  const linkedStudent = await Student.findOne({
+    _id: studentId,
+    schoolId: parent.schoolId,
+    parentId: parent._id,
+  }).select("_id");
+
+  if (!linkedStudent) {
+    throw new ApiError(403, "You are not authorized to access this student's payment records");
+  }
+
+  return linkedStudent;
+}
+
 /**
  * =====================================
  * GET PARENT CHILDREN
@@ -36,10 +50,12 @@ export async function getParentChildren(
  */
 export async function getParentInvoices(
   studentId,
-  schoolId
+  parent
 ) {
+  await assertParentOwnsStudent(studentId, parent);
+
   return Invoice.find({
-    schoolId,
+    schoolId: parent.schoolId,
     studentId,
   }).sort({
     createdAt: -1,
@@ -67,6 +83,8 @@ export async function initializeParentPayment(
       "Invoice not found"
     );
   }
+
+  await assertParentOwnsStudent(invoice.studentId, parent);
 
   if (invoice.status === "paid") {
     throw new ApiError(
@@ -146,6 +164,8 @@ export async function verifyParentPayment(
       "Invoice not found"
     );
   }
+
+  await assertParentOwnsStudent(invoice.studentId, parent);
 
   /**
    * AVOID DUPLICATE
