@@ -12,6 +12,7 @@ import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
 import { ClassModel } from "../classes/class.model.js";
+import { Teacher } from "../teachers/teacher.model.js";
 import { getSchoolGradeBands } from "../results/grading-scale.service.js";
 import { ensureParentOwnsStudent } from "../parents/parent.guard.js";
 import { ApiError } from "../../utils/apiError.js";
@@ -19,6 +20,29 @@ import { TraitAssessment } from "../trait-assessments/trait-assessment.model.js"
 /* =========================================================
    HELPERS
 ========================================================= */
+
+async function assertTeacherCanAccessClass(user, classId) {
+  if (user.role !== "teacher") return;
+
+  const teacher = await Teacher.findOne({
+    schoolId: user.schoolId,
+    userId: user._id,
+    isActive: true,
+    status: "active",
+  }).select("classIds assignments.classId classTeacherOf").lean();
+
+  const allowedClassIds = new Set([
+    ...(teacher?.classIds || []).map(String),
+    ...(teacher?.assignments || []).map((assignment) => String(assignment.classId)),
+    ...(teacher?.classTeacherOf ? [String(teacher.classTeacherOf)] : []),
+  ]);
+
+  if (!allowedClassIds.has(String(classId))) {
+    throw new ApiError(403, "You are not assigned to this class");
+  }
+}
+
+
 
 function ordinal(n) {
   if (!n) return "";
@@ -625,6 +649,8 @@ export async function generateStudentReportCard({
     );
   }
 
+  await assertTeacherCanAccessClass(user, student.classId._id);
+
   const { session, term, nextTerm } =
     await getValidatedAcademicPeriod({
       schoolId,
@@ -852,6 +878,8 @@ export async function generateClassReportSheet({
   if (!classDoc) {
     throw new ApiError(404, "Class not found");
   }
+
+  await assertTeacherCanAccessClass(user, classObjectId);
 
   const { session, term } = await getValidatedAcademicPeriod({
     schoolId,
