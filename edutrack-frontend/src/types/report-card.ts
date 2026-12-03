@@ -163,6 +163,7 @@ export type ClassReport = {
   termId: string;
 
   students: RankingStudent[];
+  gradeBands?: Array<{ grade: string; minScore: number; maxScore: number; remark: string }>;
 
   reports?: Array<{
     reportCard: StudentReportCard;
