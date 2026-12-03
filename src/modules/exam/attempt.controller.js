@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { Exam } from "./exam.model.js";
 import { ExamAttempt } from "./attempt.model.js";
 import { Student } from "../students/student.model.js";
+import { Result } from "../results/result.model.js";
 
 const validId = (id) =>
   typeof id === "string" &&
@@ -1373,6 +1374,38 @@ export async function adjustExamAttemptScoreHandler(req, res, next) {
       });
     }
 
+    const attempt = await ExamAttempt.findOne({
+      _id: attemptId,
+      examId,
+      schoolId,
+      status: "submitted",
+      score: { $ne: null },
+    }).select("_id score totalMarks studentId scoreAdjustments");
+
+    if (!attempt) {
+      return res.status(404).json({
+        success: false,
+        message: "Submitted exam attempt not found.",
+      });
+    }
+
+    const linkedResult = await Result.findOne({
+      schoolId,
+      studentId: attempt.studentId,
+      classId: exam.classId,
+      subjectId: exam.subjectId,
+      sessionId: exam.sessionId,
+      termId: exam.termId,
+      status: { $in: ["published", "locked"] },
+    }).select("_id status");
+
+    if (linkedResult) {
+      return res.status(409).json({
+        success: false,
+        message: `The student's linked result is ${linkedResult.status}. Unlock or unpublish it through the authorized result workflow before adjusting the CBT score.`,
+      });
+    }
+
     const requestedScore = Number(req.body?.score);
     const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
 
@@ -1389,7 +1422,7 @@ export async function adjustExamAttemptScoreHandler(req, res, next) {
       });
     }
 
-    const exam = await Exam.findOne({ _id: examId, schoolId }).select("_id title");
+    const exam = await Exam.findOne({ _id: examId, schoolId }).select("_id title classId subjectId sessionId termId");
     if (!exam) {
       return res.status(404).json({
         success: false,
