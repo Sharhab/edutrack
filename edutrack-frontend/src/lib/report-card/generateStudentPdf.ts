@@ -32,10 +32,10 @@ const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
 /*
  * The report card is intentionally designed as ONE A4 PAPER.
  *
- * Change this one value if your school's known maximum
- * number of subjects is different.
+ * The lower sections and footer leave room for up to 23 rows
+ * while preserving the single-page A4 layout.
  */
-const MAX_SUBJECTS = 15;
+const MAX_SUBJECTS = 23;
 
 /* =========================================================
    FIXED A4 LAYOUT
@@ -642,8 +642,8 @@ function renderSubjectTable({
   /*
    * Rows.
    *
-   * Only existing reportCard.results are rendered.
-   * Empty reserved rows contain no invented data.
+   * Existing report rows are rendered; remaining rows are blank
+   * up to the one-page layout capacity.
    */
 
   for (
