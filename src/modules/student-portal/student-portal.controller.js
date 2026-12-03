@@ -81,38 +81,34 @@ export async function getMyAcademicContextHandler(req, res) {
 
   if (!school) throw new ApiError(404, "School not found");
 
-  let session = await Session.findOne({
-    schoolId: req.user.schoolId,
-    isCurrent: true,
-  }).sort({ createdAt: -1 }).lean();
+  const [sessions, terms] = await Promise.all([
+    Session.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }).lean(),
+    Term.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }).lean(),
+  ]);
 
+  let session = sessions.find((item) => item.isCurrent) || sessions.find((item) => item.isActive) || null;
   if (!session && school.currentSession) {
-    session = await Session.findOne({
-      schoolId: req.user.schoolId,
-      name: school.currentSession,
-    }).lean();
+    session = sessions.find((item) => item.name === school.currentSession) || null;
   }
 
   let term = null;
   if (session) {
-    term = await Term.findOne({
-      schoolId: req.user.schoolId,
-      sessionId: session._id,
-      isCurrent: true,
-    }).sort({ createdAt: -1 }).lean();
+    term = terms.find((item) =>
+      String(item.sessionId) === String(session._id) && item.isCurrent
+    ) || terms.find((item) =>
+      String(item.sessionId) === String(session._id) && item.isActive
+    ) || null;
 
     if (!term && school.currentTerm) {
-      term = await Term.findOne({
-        schoolId: req.user.schoolId,
-        sessionId: session._id,
-        name: school.currentTerm,
-      }).lean();
+      term = terms.find((item) =>
+        String(item.sessionId) === String(session._id) && item.name === school.currentTerm
+      ) || null;
     }
   }
 
   return res.status(200).json({
     success: true,
     message: "Student academic context fetched successfully",
-    data: { session, term },
+    data: { session, term, sessions, terms },
   });
 }
