@@ -324,8 +324,19 @@ export async function bulkCreateParents(rows, schoolId) {
         continue;
       }
 
-      // 3. Validate students
+      // 3. Validate student ownership and prevent silently linking
+      // a student who is already attached to another parent.
       await validateStudentIds(payload.studentIds, schoolId);
+      if (payload.studentIds?.length) {
+        const linkedStudents = await Student.find({
+          _id: { $in: payload.studentIds },
+          schoolId,
+          parentIds: { $exists: true, $ne: [] },
+        }).select("_id").session(session);
+        if (linkedStudents.length) {
+          throw new ApiError(409, "One or more selected students are already linked to a parent");
+        }
+      }
 
       // 4. Hash password
       const passwordHash = await hashPassword(payload.password);
@@ -362,18 +373,24 @@ export async function bulkCreateParents(rows, schoolId) {
         { session }
       );
 
-      // 7. Link Students → Parent
+      // 7. Link Students → Parent only while they remain unlinked.
+      // The conditional write protects against a stale mobile/web preview.
       if (payload.studentIds?.length) {
-        await Student.updateMany(
+        const linked = await Student.updateMany(
           {
             _id: { $in: payload.studentIds },
             schoolId,
+            $or: [
+              { parentIds: { $exists: false } },
+              { parentIds: { $size: 0 } },
+            ],
           },
-          {
-            $addToSet: { parentIds: parent._id },
-          },
+          { $addToSet: { parentIds: parent._id } },
           { session }
         );
+        if (linked.modifiedCount !== payload.studentIds.length) {
+          throw new ApiError(409, "A selected student was linked to another parent during this import. Review the row and retry.");
+        }
       }
 
            await session.commitTransaction();
@@ -394,14 +411,7 @@ export async function bulkCreateParents(rows, schoolId) {
         parentId: parent._id.toString(),
       });
 
-      result.summary.created++;
-
-      result.createdParents.push({
-        index: i,
-        parentId: parent._id,
-        email,
-        status: "created",
-      });
+      // Count and report each successfully committed parent exactly once.
       result.summary.created++;
 
       result.createdParents.push({
