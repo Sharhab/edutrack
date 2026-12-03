@@ -11,6 +11,7 @@ import {
 } from "./auth.service.js";
 
 import { apiResponse } from "../../utils/apiResponse.js";
+import { deactivatePushDevice, deactivateAllPushDevices } from "../notifications/push.service.js";
 
 const AUTH_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -70,6 +71,7 @@ export async function changePassword(req, res, next) {
       currentPassword: parsed.currentPassword,
       newPassword: parsed.newPassword,
     });
+    await deactivateAllPushDevices(req.user._id);
 
     res.clearCookie("token", AUTH_COOKIE_OPTIONS);
 
