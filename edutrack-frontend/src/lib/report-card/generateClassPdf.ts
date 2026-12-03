@@ -15,7 +15,6 @@ import {
 
 import {
   calculateClassStatistics,
-  getPerformanceRemark,
 } from "./reportCardCalculations";
 
 /* =========================================
@@ -24,9 +23,17 @@ import {
 
 type GenerateClassPdfParams = {
   classReport: ClassReport;
-
   branding?: SchoolBranding;
 };
+
+function getSchoolGradeRemark(score: number, bands: ClassReport["gradeBands"] = []) {
+  const sorted = [...(bands || [])].sort((a, b) => a.minScore - b.minScore);
+  const match = sorted.find((band, index) =>
+    score >= band.minScore &&
+    (score < band.maxScore || (index === sorted.length - 1 && score <= band.maxScore))
+  );
+  return match?.remark || "Not graded";
+}
 
 /* =========================================
    GENERATE CLASS REPORT PDF
@@ -274,7 +281,7 @@ function renderStudentsTable({
     student.averageScore ?? "—",
     student.averageScore === null
       ? "Not ranked"
-      : getPerformanceRemark(student.averageScore),
+      : getSchoolGradeRemark(student.averageScore, classReport.gradeBands),
   ]
 );
   autoTable(pdf, {
