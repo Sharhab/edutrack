@@ -53,12 +53,20 @@ async function assertTeacherCanAccessClass(user, classId) {
  * Explicit zero is a valid mark; blank/null is not.
  */
 function hasEnteredMarks(result = {}) {
-  return [
+  const legacyMarks = [
     result.ca1,
     result.ca2,
     result.assignment,
     result.exam,
-  ].some(isValidScore);
+  ];
+
+  const dynamicScores = result.scores instanceof Map
+    ? [...result.scores.values()]
+    : result.scores && typeof result.scores === "object"
+      ? Object.values(result.scores)
+      : [];
+
+  return [...legacyMarks, ...dynamicScores].some(isValidScore);
 }
 
 /**
