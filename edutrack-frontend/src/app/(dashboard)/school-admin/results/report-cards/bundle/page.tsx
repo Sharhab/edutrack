@@ -117,15 +117,6 @@ export default function ClassReportBundlePage() {
           "The server returned an invalid report-card bundle."
         );
       }
-
-      console.log(
-  "MARY OSE REPORT",
-  payload.reports?.find(
-    (item: any) =>
-      item.reportCard?.student?.admissionNumber === "Jss2/004"
-  )
-);
-
 console.log(
   "WORKING STUDENT REPORT",
   payload.reports?.find(
