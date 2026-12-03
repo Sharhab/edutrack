@@ -1362,16 +1362,16 @@ export async function adjustExamAttemptScoreHandler(req, res, next) {
     const userId = req.user?._id || req.user?.id;
 
     if (!validId(examId) || !validId(attemptId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid exam or attempt ID.",
-      });
+      return res.status(400).json({ success: false, message: "Invalid exam or attempt ID." });
     }
     if (!schoolId || !userId) {
-      return res.status(401).json({
-        success: false,
-        message: "Authenticated school administrator is required.",
-      });
+      return res.status(401).json({ success: false, message: "Authenticated school administrator is required." });
+    }
+
+    const exam = await Exam.findOne({ _id: examId, schoolId })
+      .select("_id title classId subjectId sessionId termId");
+    if (!exam) {
+      return res.status(404).json({ success: false, message: "Exam not found." });
     }
 
     const attempt = await ExamAttempt.findOne({
@@ -1383,9 +1383,24 @@ export async function adjustExamAttemptScoreHandler(req, res, next) {
     }).select("_id score totalMarks studentId scoreAdjustments");
 
     if (!attempt) {
-      return res.status(404).json({
+      return res.status(404).json({ success: false, message: "Submitted exam attempt not found." });
+    }
+
+    const requestedScore = Number(req.body?.score);
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+    if (!Number.isFinite(requestedScore) || requestedScore < 0) {
+      return res.status(400).json({ success: false, message: "Adjusted score must be a valid non-negative number." });
+    }
+    if (reason.length < 10 || reason.length > 1000) {
+      return res.status(400).json({ success: false, message: "Provide an adjustment reason between 10 and 1000 characters." });
+    }
+
+    const adjustedScore = Math.round(requestedScore * 100) / 100;
+    const totalMarks = Number(attempt.totalMarks || 0);
+    if (totalMarks <= 0 || adjustedScore > totalMarks) {
+      return res.status(400).json({
         success: false,
-        message: "Submitted exam attempt not found.",
+        message: `Adjusted score must be between 0 and ${totalMarks}.`,
       });
     }
 
@@ -1403,54 +1418,6 @@ export async function adjustExamAttemptScoreHandler(req, res, next) {
       return res.status(409).json({
         success: false,
         message: `The student's linked result is ${linkedResult.status}. Unlock or unpublish it through the authorized result workflow before adjusting the CBT score.`,
-      });
-    }
-
-    const requestedScore = Number(req.body?.score);
-    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
-
-    if (!Number.isFinite(requestedScore) || requestedScore < 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Adjusted score must be a valid non-negative number.",
-      });
-    }
-    if (reason.length < 10 || reason.length > 1000) {
-      return res.status(400).json({
-        success: false,
-        message: "Provide an adjustment reason between 10 and 1000 characters.",
-      });
-    }
-
-    const exam = await Exam.findOne({ _id: examId, schoolId }).select("_id title classId subjectId sessionId termId");
-    if (!exam) {
-      return res.status(404).json({
-        success: false,
-        message: "Exam not found.",
-      });
-    }
-
-    const attempt = await ExamAttempt.findOne({
-      _id: attemptId,
-      examId,
-      schoolId,
-      status: "submitted",
-      score: { $ne: null },
-    }).select("_id score totalMarks status scoreAdjustments");
-
-    if (!attempt) {
-      return res.status(404).json({
-        success: false,
-        message: "Submitted exam attempt not found.",
-      });
-    }
-
-    const adjustedScore = Math.round(requestedScore * 100) / 100;
-    const totalMarks = Number(attempt.totalMarks || 0);
-    if (totalMarks <= 0 || adjustedScore > totalMarks) {
-      return res.status(400).json({
-        success: false,
-        message: `Adjusted score must be between 0 and ${totalMarks}.`,
       });
     }
 
