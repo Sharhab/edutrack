@@ -60,6 +60,7 @@ export async function createParent(payload, schoolId) {
           email: payload.email.toLowerCase(),
           phone: payload.phone,
           passwordHash,
+          mustChangePassword: true,
           isActive: true,
         },
       ],
