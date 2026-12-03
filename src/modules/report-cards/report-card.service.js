@@ -569,6 +569,10 @@ export async function generateStudentReportCard({
     await ensureParentOwnsStudent(user, studentId);
   }
 
+  if (user.role === "student" && String(user.studentId) !== String(studentId)) {
+    throw new ApiError(403, "Students can only access their own report card");
+  }
+
   if (!mongoose.Types.ObjectId.isValid(studentId)) {
     throw new ApiError(400, "Invalid student ID");
   }
