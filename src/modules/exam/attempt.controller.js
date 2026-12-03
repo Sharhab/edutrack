@@ -1067,6 +1067,8 @@ export async function listExamResultsHandler(req, res, next) {
         status: attempt.status,
         score,
         totalMarks,
+        isManuallyAdjusted: Boolean(attempt.scoreAdjustments?.length),
+        scoreAdjustments: attempt.scoreAdjustments ?? [],
 
         percentage:
           score !== null && totalMarks > 0
@@ -1320,6 +1322,8 @@ export async function reviewExamAttemptHandler(req, res, next) {
           submittedAt: attempt.submittedAt,
           score,
           totalMarks,
+          isManuallyAdjusted: Boolean(attempt.scoreAdjustments?.length),
+          scoreAdjustments: attempt.scoreAdjustments ?? [],
 
           percentage:
             totalMarks > 0
