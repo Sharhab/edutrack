@@ -1,22 +1,20 @@
-
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 
-export function generateToken(user) {
+// Existing web sessions retain their seven-day lifetime. Mobile sessions
+// carry a server-checked session id and use short-lived access tokens.
+export function generateToken(user, mobileSessionId = null) {
   return jwt.sign(
     {
       id: user._id,
       role: user.role,
       schoolId: user.schoolId || null,
-
-      // Link student authentication to the student record.
       ...(user.role === "student" && user.studentId
         ? { studentId: String(user.studentId) }
         : {}),
+      ...(mobileSessionId ? { sid: String(mobileSessionId) } : {}),
     },
     env.JWT_SECRET,
-    {
-      expiresIn: "7d",
-    }
+    { expiresIn: mobileSessionId ? "15m" : "7d" }
   );
 }
