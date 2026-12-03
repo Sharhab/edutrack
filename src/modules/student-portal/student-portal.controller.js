@@ -64,3 +64,56 @@ export async function getMyStudentProfileHandler(req, res) {
     },
   });
 }
+
+
+// Read-only academic context for the signed-in student mobile timetable.
+export async function getMyAcademicContextHandler(req, res) {
+  if (req.user.role !== "student" || !req.user.schoolId || !req.user.studentId) {
+    throw new ApiError(403, "Student academic context is unavailable");
+  }
+
+  const { Session } = await import("../sessions/session.model.js");
+  const { Term } = await import("../terms/term.model.js");
+  const { School } = await import("../schools/school.model.js");
+
+  const school = await School.findById(req.user.schoolId)
+    .select("currentSession currentTerm")
+    .lean();
+
+  if (!school) throw new ApiError(404, "School not found");
+
+  let session = await Session.findOne({
+    schoolId: req.user.schoolId,
+    isCurrent: true,
+  }).sort({ createdAt: -1 }).lean();
+
+  if (!session && school.currentSession) {
+    session = await Session.findOne({
+      schoolId: req.user.schoolId,
+      name: school.currentSession,
+    }).lean();
+  }
+
+  let term = null;
+  if (session) {
+    term = await Term.findOne({
+      schoolId: req.user.schoolId,
+      sessionId: session._id,
+      isCurrent: true,
+    }).sort({ createdAt: -1 }).lean();
+
+    if (!term && school.currentTerm) {
+      term = await Term.findOne({
+        schoolId: req.user.schoolId,
+        sessionId: session._id,
+        name: school.currentTerm,
+      }).lean();
+    }
+  }
+
+  return res.status(200).json({
+    success: true,
+    message: "Student academic context fetched successfully",
+    data: { session, term },
+  });
+}
