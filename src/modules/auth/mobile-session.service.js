@@ -131,3 +131,36 @@ export async function revokeAllMobileSessions(userId) {
   );
   return { success: true };
 }
+
+export async function listMobileSessions(userId, currentSessionId = null) {
+  const sessions = await MobileDeviceSession.find({
+    userId,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  })
+    .select("deviceId deviceName platform createdAt lastUsedAt expiresAt")
+    .sort({ lastUsedAt: -1 })
+    .lean();
+
+  return sessions.map((session) => ({
+    id: String(session._id),
+    deviceId: session.deviceId,
+    deviceName: session.deviceName,
+    platform: session.platform,
+    createdAt: session.createdAt,
+    lastUsedAt: session.lastUsedAt,
+    expiresAt: session.expiresAt,
+    isCurrent: String(session._id) === String(currentSessionId),
+  }));
+}
+
+export async function revokeOwnedMobileSession(userId, sessionId) {
+  const result = await MobileDeviceSession.updateOne(
+    { _id: sessionId, userId, revokedAt: null },
+    { $set: { revokedAt: new Date() } }
+  );
+  if (!result.matchedCount) {
+    throw new ApiError(404, "Device session not found");
+  }
+  return { success: true };
+}
