@@ -11,18 +11,38 @@ export async function registerPushDevice(user, input) {
   const deviceId = String(input.deviceId || "").trim();
   if (!deviceId) throw new ApiError(400, "Mobile device ID is required");
 
-  await PushDevice.updateOne(
-    { userId: user._id, deviceId },
-    { $set: { isActive: false } }
-  );
+  // A token can move to a new account after logout/account switching.
+  const tokenDevice = await PushDevice.findOne({
+    expoPushToken: input.expoPushToken,
+  });
+
+  if (tokenDevice) {
+    await PushDevice.updateMany(
+      {
+        userId: user._id,
+        deviceId,
+        _id: { $ne: tokenDevice._id },
+      },
+      { $set: { isActive: false } }
+    );
+
+    tokenDevice.userId = user._id;
+    tokenDevice.schoolId = user.schoolId || null;
+    tokenDevice.deviceId = deviceId;
+    tokenDevice.platform = input.platform;
+    tokenDevice.isActive = true;
+    tokenDevice.lastUsedAt = new Date();
+    await tokenDevice.save();
+
+    return { registered: true, deviceId, platform: tokenDevice.platform };
+  }
 
   const device = await PushDevice.findOneAndUpdate(
-    { expoPushToken: input.expoPushToken },
+    { userId: user._id, deviceId },
     {
       $set: {
-        userId: user._id,
         schoolId: user.schoolId || null,
-        deviceId,
+        expoPushToken: input.expoPushToken,
         platform: input.platform,
         isActive: true,
         lastUsedAt: new Date(),
