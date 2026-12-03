@@ -7,6 +7,8 @@ import {
   refreshMobileSession,
   revokeMobileSession,
   revokeAllMobileSessions,
+  listMobileSessions,
+  revokeOwnedMobileSession,
 } from "./mobile-session.service.js";
 
 const AUTH_COOKIE_OPTIONS = {
@@ -96,6 +98,24 @@ export async function logout(req, res, next) {
     const data = await logoutUser();
     res.clearCookie("token", AUTH_COOKIE_OPTIONS);
     return apiResponse(res, 200, "Logout successful", data);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function listDevices(req, res, next) {
+  try {
+    const data = await listMobileSessions(req.user._id, req.authSessionId);
+    return apiResponse(res, 200, "Device sessions fetched", data);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function revokeDevice(req, res, next) {
+  try {
+    const data = await revokeOwnedMobileSession(req.user._id, req.params.sessionId);
+    return apiResponse(res, 200, "Device session revoked", data);
   } catch (error) {
     return next(error);
   }
