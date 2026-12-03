@@ -7,6 +7,7 @@ import {
   rankStudentsByAverage,
 } from "./report-card-calculations.js";
 import { Student } from "../students/student.model.js";
+import { Teacher } from "../teachers/teacher.model.js";
 import { Result } from "../results/result.model.js";
 import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
@@ -606,6 +607,23 @@ export async function generateStudentReportCard({
       400,
       "Student is not assigned to a class"
     );
+  }
+
+  if (user.role === "teacher") {
+    const teacher = await Teacher.findOne({
+      userId: user._id,
+      schoolId,
+      status: "active",
+      isActive: true,
+    }).select("classIds assignments");
+    const assignedClass = (teacher?.classIds || []).some(
+      (id) => String(id) === String(student.classId._id)
+    ) || (teacher?.assignments || []).some(
+      (assignment) => String(assignment.classId) === String(student.classId._id)
+    );
+    if (!assignedClass) {
+      throw new ApiError(403, "You are not assigned to this student's class");
+    }
   }
 
   const { session, term, nextTerm } =
