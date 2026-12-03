@@ -7,6 +7,7 @@ import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
 import { ClassModel } from "../classes/class.model.js";
+import { SubjectModel } from "../subjects/subject.model.js";
 import { Teacher } from "../teachers/teacher.model.js";
 
 import { ensureParentOwnsStudent } from "../parents/parent.guard.js";
@@ -67,13 +68,18 @@ function hasEnteredMarks(result = {}) {
  * This is a minimum completeness check, not a substitute for
  * verifying every required subject against the school's curriculum.
  */
-function hasResultsForEveryTerm(studentTermScores, terms) {
-  if (!terms.length) return false;
+function hasCompleteSubjectCoverage(subjectScores, terms, requiredSubjectIds = []) {
+  if (!terms.length || !requiredSubjectIds.length) return false;
 
-  return terms.every((term) => {
-    const scores = studentTermScores.get(String(term._id));
+  return requiredSubjectIds.every((subjectId) => {
+    const scoresByTerm = subjectScores.get(String(subjectId));
 
-    return Array.isArray(scores) && scores.length > 0;
+    return Boolean(
+      scoresByTerm &&
+      terms.every((term) =>
+        isValidScore(scoresByTerm.get(String(term._id)))
+      )
+    );
   });
 }
 
@@ -155,7 +161,7 @@ function summarizeAttendance(records = []) {
  * subject averages, so a term with more recorded subjects does
  * not automatically receive extra weight.
  */
-function calculateStudentAnnualPerformance(resultDocs, terms) {
+function calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds = []) {
   const subjectScores = new Map();
   const termScores = new Map();
 
@@ -203,9 +209,10 @@ function calculateStudentAnnualPerformance(resultDocs, terms) {
     subjectsCount: subjectAverages.length,
     subjectAverages,
     termScores,
-    completeForRanking: hasResultsForEveryTerm(
-      termScores,
-      terms
+    completeForRanking: hasCompleteSubjectCoverage(
+      subjectScores,
+      terms,
+      requiredSubjectIds
     ),
   };
 }
@@ -290,6 +297,15 @@ export async function generateCumulativeStudentReport({
   }
 
   const termIds = terms.map((term) => term._id);
+
+  // Class curriculum defines which subjects must have results
+  // in every configured term before a student can be ranked.
+  const requiredSubjects = await SubjectModel.find({
+    schoolId,
+    classIds: student.classId._id,
+    isActive: true,
+  }).select("_id").lean();
+  const requiredSubjectIds = requiredSubjects.map((subject) => String(subject._id));
 
   /* =========================================
      LOAD STUDENT RESULTS AND ATTENDANCE
@@ -451,7 +467,7 @@ export async function generateCumulativeStudentReport({
   );
 
   const currentStudentPerformance =
-    calculateStudentAnnualPerformance(resultDocs, terms);
+    calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds);
 
   /* =========================================
      LOAD CLASSMATES AND THEIR ANNUAL RESULTS
@@ -497,7 +513,8 @@ export async function generateCumulativeStudentReport({
 
     const performance = calculateStudentAnnualPerformance(
       studentResults,
-      terms
+      terms,
+      requiredSubjectIds
     );
 
     return {
