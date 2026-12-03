@@ -48,6 +48,27 @@ function getRecordedScore(result) {
   return Number.isFinite(total) ? total : null;
 }
 
+function getGradeForScore(score, gradeBands = []) {
+  if (score === null || score === undefined || !Number.isFinite(Number(score))) {
+    return { grade: "", remark: "" };
+  }
+
+  if (!Array.isArray(gradeBands) || gradeBands.length === 0) {
+    return { grade: "", remark: "" };
+  }
+
+  const value = Number(score);
+  const sortedBands = [...gradeBands].sort((a, b) => a.minScore - b.minScore);
+  const matchingBand = sortedBands.find((band, index) =>
+    value >= band.minScore &&
+    (value < band.maxScore || (index === sortedBands.length - 1 && value <= band.maxScore))
+  );
+
+  return matchingBand
+    ? { grade: matchingBand.grade, remark: matchingBand.remark }
+    : { grade: "", remark: "" };
+}
+
 
 /* =========================================================
    ACADEMIC PERIOD VALIDATION
@@ -759,25 +780,22 @@ export async function generateStudentReportCard({
         nextTermResumptionDate: nextTerm?.startDate || null,
       },
 
-      results: results.map((result) => ({
-        subjectName: result.subjectId?.name || "",
-        subjectCode: result.subjectId?.code || "",
-        ca1: isValidScore(result.ca1)
-          ? Number(result.ca1)
-          : null,
-        ca2: isValidScore(result.ca2)
-          ? Number(result.ca2)
-          : null,
-        assignment: isValidScore(result.assignment)
-          ? Number(result.assignment)
-          : null,
-        exam: isValidScore(result.exam)
-          ? Number(result.exam)
-          : null,
-        total: getRecordedScore(result),
-        grade: result.grade || "",
-        remark: result.remark || "",
-      })),
+      results: results.map((result) => {
+        const total = getRecordedScore(result);
+        const grade = getGradeForScore(total, gradeBands);
+
+        return {
+          subjectName: result.subjectId?.name || "",
+          subjectCode: result.subjectId?.code || "",
+          ca1: isValidScore(result.ca1) ? Number(result.ca1) : null,
+          ca2: isValidScore(result.ca2) ? Number(result.ca2) : null,
+          assignment: isValidScore(result.assignment) ? Number(result.assignment) : null,
+          exam: isValidScore(result.exam) ? Number(result.exam) : null,
+          total,
+          grade: grade.grade,
+          remark: grade.remark,
+        };
+      }),
 
       summary: {
         subjectsCount: recordedResults.length,
