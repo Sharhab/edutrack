@@ -8,7 +8,9 @@ import { asyncHandler } from "../../utils/asyncHandler.js";
 
 import {
   createFeePlanHandler,
+  getFeePlansHandler,
   assignFeeToStudentHandler,
+  assignFeeToClassHandler,
   generateInvoiceHandler,
   listInvoicesHandler,
   listPaymentsHandler,
@@ -28,6 +30,11 @@ router.use(tenantScope);
 /* =========================================
    FEE PLANS
 ========================================= */
+router.get(
+  "/plans",
+  asyncHandler(getFeePlansHandler)
+);
+
 router.post(
   "/plans",
   asyncHandler(createFeePlanHandler)
@@ -39,6 +46,11 @@ router.post(
 router.post(
   "/assign",
   asyncHandler(assignFeeToStudentHandler)
+);
+
+router.post(
+  "/assign-class",
+  asyncHandler(assignFeeToClassHandler)
 );
 
 /* =========================================
