@@ -84,3 +84,18 @@ export async function sendPushToUser(userId, notification) {
     }
   }));
 }
+
+export async function deactivatePushDevice(userId, deviceId) {
+  if (!deviceId) return;
+  await PushDevice.updateOne(
+    { userId, deviceId },
+    { $set: { isActive: false } }
+  );
+}
+
+export async function deactivateAllPushDevices(userId) {
+  await PushDevice.updateMany(
+    { userId, isActive: true },
+    { $set: { isActive: false } }
+  );
+}
