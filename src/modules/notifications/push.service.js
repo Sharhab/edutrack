@@ -17,14 +17,11 @@ export async function registerPushDevice(user, input) {
   });
 
   if (tokenDevice) {
-    await PushDevice.updateMany(
-      {
-        userId: user._id,
-        deviceId,
-        _id: { $ne: tokenDevice._id },
-      },
-      { $set: { isActive: false } }
-    );
+    await PushDevice.deleteMany({
+      userId: user._id,
+      deviceId,
+      _id: { $ne: tokenDevice._id },
+    });
 
     tokenDevice.userId = user._id;
     tokenDevice.schoolId = user.schoolId || null;
