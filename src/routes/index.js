@@ -1,6 +1,7 @@
 
 import express from "express";
 import examRoutes from "../modules/exam/exam.routes.js";
+import mobileSyncRoutes from "../modules/mobile-sync/mobile-sync.routes.js";
 import businessRoutes from "../modules/business/business.routes.js";
 import { subdomainMiddleware } from "../middlewares/subdomain.middleware.js";
 import { tenantContextMiddleware } from "../middlewares/tenantContex.middleware.js";
@@ -237,6 +238,7 @@ router.get("/invoices", getSchoolInvoices);
 router.use("/student-portal", studentPortalRoutes);
 router.use("/parent", parentPortalRoutes);
 router.use("/teacher", teacherPortalRoutes);
+router.use("/mobile-sync", mobileSyncRoutes);
 router.use("/lesson-notes", lessonNoteRoutes);
 /**
  * REMINDERS
