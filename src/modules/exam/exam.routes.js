@@ -5,6 +5,7 @@ import { authorize } from "../../middlewares/role.middleware.js";
 
 import {
   createExamHandler,
+  updateDraftExamHandler,
   listExamsHandler,
   publishExamHandler,
   closeExamHandler,
@@ -45,6 +46,12 @@ router.get(
   "/",
   authorize("school_admin"),
   listExamsHandler
+);
+
+router.put(
+  "/:examId",
+  authorize("school_admin"),
+  updateDraftExamHandler
 );
 
 // Synchronize submitted CBT marks into the result assessment scheme
