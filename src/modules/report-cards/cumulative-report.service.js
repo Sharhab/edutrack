@@ -312,7 +312,7 @@ export async function generateCumulativeStudentReport({
     schoolId,
     classIds: student.classId._id,
     isActive: true,
-  }).select("_id").lean();
+  }).select("_id name code").sort({ name: 1 }).lean();
 
   // Older schools may not yet have classIds configured on subjects.
   // In that case, use the class's recorded curriculum for this session.
@@ -363,7 +363,23 @@ export async function generateCumulativeStudentReport({
 
   const resultBySubject = new Map();
 
+  for (const subject of requiredSubjects) {
+    const subjectId = String(subject._id);
+    resultBySubject.set(subjectId, {
+      subjectId,
+      subjectName: subject.name || "Subject",
+      subjectCode: subject.code || "",
+      terms: {},
+      cumulativeTotal: 0,
+      termsWithResults: 0,
+    });
+  }
+
+  const allowedSubjectIds = new Set(requiredSubjectIds);
+
   for (const doc of resultDocs) {
+    const subjectId = String(doc.subjectId?._id || doc.subjectId);
+    if (allowedSubjectIds.size && !allowedSubjectIds.has(subjectId)) continue;
     const subjectId = String(
       doc.subjectId?._id || doc.subjectId
     );
