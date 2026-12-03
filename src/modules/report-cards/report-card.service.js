@@ -824,13 +824,31 @@ export async function generateStudentReportCard({
         nextTermResumptionDate: nextTerm?.startDate || null,
       },
 
-      results: results.map((result) => {
+      results: classSubjects.map((subject) => {
+        const result = results.find(
+          (item) => String(item.subjectId?._id || item.subjectId) === String(subject._id)
+        );
+
+        if (!result) {
+          return {
+            subjectName: subject.name || "",
+            subjectCode: subject.code || "",
+            ca1: null,
+            ca2: null,
+            assignment: null,
+            exam: null,
+            total: null,
+            grade: "",
+            remark: "",
+          };
+        }
+
         const total = getRecordedScore(result);
         const grade = getGradeForScore(total, gradeBands);
 
         return {
-          subjectName: result.subjectId?.name || "",
-          subjectCode: result.subjectId?.code || "",
+          subjectName: subject.name || result.subjectId?.name || "",
+          subjectCode: subject.code || result.subjectId?.code || "",
           ca1: isValidScore(result.ca1) ? Number(result.ca1) : null,
           ca2: isValidScore(result.ca2) ? Number(result.ca2) : null,
           assignment: isValidScore(result.assignment) ? Number(result.assignment) : null,
