@@ -542,14 +542,35 @@ schoolId,
 }
 
 /**
+ * Verify that the requested child is linked to this authenticated
+ * parent in the same school. Return 404 for both unknown and
+ * unlinked children to avoid exposing student records.
+ */
+async function assertParentOwnsChild(parentUserId, studentId, schoolId) {
+  const parent = await getParentProfile(parentUserId);
+  const linkedStudent = (parent.studentIds || []).some(
+    (linkedId) => String(linkedId) === String(studentId)
+  );
+
+  if (
+    !linkedStudent ||
+    String(parent.schoolId) !== String(schoolId)
+  ) {
+    throw new ApiError(404, "Child not found");
+  }
+}
+
+/**
 
 * CHILD FINANCE
 * SOURCE OF TRUTH = STUDENT FEES
   */
   export async function getChildFinance(
+  parentUserId,
   studentId,
   schoolId
   ) {
+  await assertParentOwnsChild(parentUserId, studentId, schoolId);
   const studentFees = await StudentFee.find({
   studentId,
   schoolId,
@@ -593,9 +614,11 @@ payments,
 * LEGACY SUPPORT
   */
   export async function getChildInvoices(
+  parentUserId,
   studentId,
   schoolId
   ) {
+  await assertParentOwnsChild(parentUserId, studentId, schoolId);
   return StudentFee.find({
   studentId,
   schoolId,
@@ -607,9 +630,11 @@ payments,
 * CHILD RESULTS
   */
   export async function getChildResults(
+  parentUserId,
   studentId,
   schoolId
   ) {
+  await assertParentOwnsChild(parentUserId, studentId, schoolId);
   const results = await Result.find({
   studentId,
   schoolId,
