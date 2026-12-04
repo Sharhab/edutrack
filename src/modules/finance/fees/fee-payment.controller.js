@@ -674,6 +674,10 @@ export async function recordManualPaymentHandler(
     );
   }
 
+  if (String(studentFee.studentId) !== String(studentId)) {
+    throw new ApiError(400, "Student fee does not belong to the selected student");
+  }
+
   // =====================================
   // VALIDATE AMOUNT
   // =====================================
