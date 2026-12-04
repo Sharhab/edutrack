@@ -7,6 +7,7 @@ import {
   rankStudentsByAverage,
 } from "./report-card-calculations.js";
 import { Student } from "../students/student.model.js";
+import { School } from "../schools/school.model.js";
 import { Result } from "../results/result.model.js";
 import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
