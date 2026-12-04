@@ -5,6 +5,7 @@ import { authorize } from "../../middlewares/role.middleware.js";
 import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
   getMyStudentProfileHandler,
+  getStudentAcademicContextHandler,
 } from "./student-portal.controller.js";
 
 const router = express.Router();
@@ -15,6 +16,11 @@ router.use(authorize("student"));
 router.get(
   "/me",
   asyncHandler(getMyStudentProfileHandler)
+);
+
+router.get(
+  "/academic-context",
+  asyncHandler(getStudentAcademicContextHandler)
 );
 
 export default router;
