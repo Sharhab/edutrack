@@ -56,6 +56,7 @@ export async function getChildFinanceHandler(
   res
 ) {
   const data = await getChildFinance(
+    req.user._id,
     req.params.studentId,
     req.user.schoolId
   );
@@ -76,6 +77,7 @@ export async function getChildInvoicesHandler(
   res
 ) {
   const data = await getChildInvoices(
+    req.user._id,
     req.params.studentId,
     req.user.schoolId
   );
@@ -96,6 +98,7 @@ export async function getChildResultsHandler(
   res
 ) {
   const data = await getChildResults(
+    req.user._id,
     req.params.studentId,
     req.user.schoolId
   );
