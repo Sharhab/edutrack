@@ -228,6 +228,32 @@ export async function controlTenant(id, payload) {
       );
     }
 
+    if (trialStart > now) {
+      throw new ApiError(
+        400,
+        "A trial cannot be activated before its start date"
+      );
+    }
+
+    // Retire all prior entitlement records before issuing a fresh trial.
+    await Subscription.updateMany(
+      { schoolId: school._id, status: { $in: ["active", "trial"] } },
+      { $set: { status: "expired" } }
+    );
+
+    await Subscription.create({
+      schoolId: school._id,
+      plan: school.plan,
+      billingCycle: school.billingCycle,
+      status: "trial",
+      isTrial: true,
+      startsAt: trialStart,
+      trialEndsAt: trialEnd,
+      expiresAt: null,
+      amount: 0,
+      enabledModules: [],
+    });
+
     school.trialStartAt = trialStart;
     school.trialEndsAt = trialEnd;
     school.subscriptionStatus = "trial";
@@ -236,25 +262,9 @@ export async function controlTenant(id, payload) {
     school.subscriptionExpiresAt = null;
     school.onboardingStatus = "active";
     school.isActive = true;
-
-    await Subscription.findOneAndUpdate(
-      { schoolId: school._id },
-      {
-        $set: {
-          plan: school.plan,
-          billingCycle: school.billingCycle,
-          status: "trial",
-          isTrial: true,
-          startsAt: trialStart,
-          trialEndsAt: trialEnd,
-          expiresAt: null,
-          amount: 0,
-        },
-      },
-      { new: true, sort: { createdAt: -1 } }
-    );
   } else if (requestedStatus === "active") {
     const expiry = school.subscriptionExpiresAt;
+    const startsAt = school.subscriptionStartedAt || now;
 
     if (!expiry || expiry <= now) {
       throw new ApiError(
@@ -263,29 +273,52 @@ export async function controlTenant(id, payload) {
       );
     }
 
+    if (startsAt > now) {
+      throw new ApiError(
+        400,
+        "A paid subscription cannot be activated before its start date"
+      );
+    }
+
+    // Do not mark the school active unless a real subscription record can
+    // also be activated. This prevents School and Subscription drifting apart.
+    const subscription = await Subscription.findOne({
+      schoolId: school._id,
+      status: { $in: ["active", "trial", "pending", "expired"] },
+    }).sort({ createdAt: -1 });
+
+    if (!subscription) {
+      throw new ApiError(
+        400,
+        "Create a subscription for this school first, then activate it"
+      );
+    }
+
+    await Subscription.updateMany(
+      {
+        schoolId: school._id,
+        _id: { $ne: subscription._id },
+        status: { $in: ["active", "trial"] },
+      },
+      { $set: { status: "expired" } }
+    );
+
+    subscription.plan = school.plan;
+    subscription.billingCycle = school.billingCycle;
+    subscription.status = "active";
+    subscription.isTrial = false;
+    subscription.trialEndsAt = null;
+    subscription.startsAt = startsAt;
+    subscription.expiresAt = expiry;
+    await subscription.save();
+
     school.subscriptionStatus = "active";
     school.billingStatus = "active";
-    school.subscriptionStartedAt =
-      school.subscriptionStartedAt || now;
+    school.subscriptionStartedAt = startsAt;
     school.trialStartAt = null;
     school.trialEndsAt = null;
     school.onboardingStatus = "active";
     school.isActive = true;
-
-    await Subscription.findOneAndUpdate(
-      { schoolId: school._id },
-      {
-        $set: {
-          plan: school.plan,
-          billingCycle: school.billingCycle,
-          status: "active",
-          isTrial: false,
-          startsAt: school.subscriptionStartedAt,
-          expiresAt: expiry,
-        },
-      },
-      { new: true, sort: { createdAt: -1 } }
-    );
   } else if (requestedStatus === "pending") {
     school.subscriptionStatus = "pending";
     school.billingStatus = "pending_payment";
