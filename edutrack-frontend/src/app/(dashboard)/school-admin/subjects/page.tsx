@@ -144,6 +144,7 @@ export default function SubjectsPage() {
     null
   );
   const [editingClassIds, setEditingClassIds] = useState<string[]>([]);
+  const [editingSubjectName, setEditingSubjectName] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const assignedClassCount = useMemo(
@@ -644,12 +645,14 @@ export default function SubjectsPage() {
 
   function startEditingClasses(subject: Subject) {
     setEditingSubjectId(subject._id);
+    setEditingSubjectName(subject.name);
     setEditingClassIds(getClassIds(subject));
     clearFeedback();
   }
 
   function cancelEditingClasses() {
     setEditingSubjectId(null);
+    setEditingSubjectName("");
     setEditingClassIds([]);
   }
 
@@ -661,9 +664,28 @@ export default function SubjectsPage() {
     );
   }
 
+  function formatSubjectName(value: string) {
+    return value
+      .trim()
+      .replace(/\s+/g, " ")
+      .split(" ")
+      .map((word) =>
+        word
+          .split(/([-’'])/g)
+          .map((part) => {
+            if (!part || /^[-’']$/.test(part)) return part;
+            if (/^[A-Z0-9]+$/.test(part) && part.length <= 5) return part;
+            return part.charAt(0).toLocaleUpperCase() + part.slice(1).toLocaleLowerCase();
+          })
+          .join("")
+      )
+      .join(" ");
+  }
+
   async function saveExistingSubjectClasses(subjectId: string) {
-    if (!editingClassIds.length) {
-      setError("Select at least one class for this subject.");
+    const name = formatSubjectName(editingSubjectName);
+    if (name.length < 2) {
+      setError("Enter a subject name with at least 2 characters.");
       return;
     }
 
@@ -672,17 +694,18 @@ export default function SubjectsPage() {
       clearFeedback();
 
       await api.put(`/subjects/${subjectId}`, {
+        name,
         classIds: editingClassIds,
       });
 
-      setSuccess("Subject class assignments updated successfully.");
+      setSuccess("Subject name and class assignments updated successfully.");
 
       cancelEditingClasses();
       await loadSubjects();
     } catch (err: any) {
-      console.error("Failed to update subject classes", err);
+      console.error("Failed to update subject", err);
       setError(
-        getErrorMessage(err, "Failed to update subject classes.")
+        getErrorMessage(err, "Failed to update subject name or class assignments.")
       );
     } finally {
       setSavingEdit(false);
@@ -1181,7 +1204,7 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
         <div>
           <h2 className="text-lg font-semibold">Existing Subjects</h2>
           <p className="text-sm text-slate-400">
-            Review subjects and update their class assignments without creating duplicates.
+            Edit subject names, capitalize them automatically, and manage class assignments.
           </p>
         </div>
 
@@ -1195,7 +1218,7 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
               No subjects found.
             </div>
           ) : (
-            <table className="w-full min-w-[850px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <thead className="bg-white/5">
                 <tr>
                   <th className="p-3 text-left">Subject</th>
@@ -1227,7 +1250,27 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
                       className="border-t border-white/10 align-top"
                     >
                       <td className="p-3 font-medium">
-                        {subject.name}
+                        {isEditing ? (
+                          <div className="min-w-48 space-y-2">
+                            <input
+                              value={editingSubjectName}
+                              onChange={(event) => setEditingSubjectName(event.target.value)}
+                              onBlur={() => setEditingSubjectName(formatSubjectName(editingSubjectName))}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                  event.preventDefault();
+                                  void saveExistingSubjectClasses(subject._id);
+                                }
+                              }}
+                              className="input w-full"
+                              aria-label={`Edit subject name for ${subject.name}`}
+                              maxLength={100}
+                            />
+                            <p className="text-xs font-normal text-slate-400">Name will be capitalized automatically.</p>
+                          </div>
+                        ) : (
+                          subject.name
+                        )}
                       </td>
 
                       <td className="p-3 text-slate-300">
@@ -1334,8 +1377,8 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
                                 startEditingClasses(subject)
                               }
                               className="text-cyan-300 hover:text-cyan-200"
-                              aria-label={`Edit classes for ${subject.name}`}
-                              title="Edit class assignments"
+                              aria-label={`Edit subject name and classes for ${subject.name}`}
+                              title="Edit subject name and class assignments"
                             >
                               <Pencil size={17} />
                             </button>

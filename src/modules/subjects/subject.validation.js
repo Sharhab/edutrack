@@ -3,6 +3,7 @@ import { z } from "zod";
 const subjectFields = {
   name: z
     .string()
+    .trim()
     .min(
       2,
       "Subject name is required"
@@ -67,6 +68,7 @@ export const updateSubjectSchema =
   z.object({
     name: z
       .string()
+      .trim()
       .min(2)
       .optional(),
 
