@@ -75,7 +75,6 @@ export async function getStudentAcademicContextHandler(req, res) {
 
   const student = await Student.findOne({
     _id: req.user.studentId,
-    userId: req.user._id,
     schoolId: req.user.schoolId,
   }).select("_id");
 
