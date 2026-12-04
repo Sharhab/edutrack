@@ -238,7 +238,7 @@ export async function generateCumulativeStudentReport({
   studentId,
   sessionId,
 }) {
-  if (!["school_admin", "teacher", "parent"].includes(user.role)) {
+  if (!["school_admin", "teacher", "parent", "student"].includes(user.role)) {
     throw new ApiError(403, "Unauthorized access");
   }
 
@@ -273,6 +273,10 @@ export async function generateCumulativeStudentReport({
   ]);
 
   if (!student) {
+    throw new ApiError(404, "Student not found");
+  }
+
+  if (user.role === "student" && String(student.userId) !== String(user._id)) {
     throw new ApiError(404, "Student not found");
   }
 
