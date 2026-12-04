@@ -1,6 +1,8 @@
 
 import mongoose from "mongoose";
 import { Student } from "../students/student.model.js";
+import { Session } from "../sessions/session.model.js";
+import { Term } from "../terms/term.model.js";
 import { ApiError } from "../../utils/apiError.js";
 
 export async function getMyStudentProfileHandler(req, res) {
@@ -62,5 +64,42 @@ export async function getMyStudentProfileHandler(req, res) {
           }
         : null,
     },
+  });
+}
+
+
+export async function getStudentAcademicContextHandler(req, res) {
+  if (req.user.role !== "student" || !req.user.schoolId || !req.user.studentId) {
+    throw new ApiError(403, "Student account is not linked to an active school profile");
+  }
+
+  const student = await Student.findOne({
+    _id: req.user.studentId,
+    userId: req.user._id,
+    schoolId: req.user.schoolId,
+  }).select("_id");
+
+  if (!student) {
+    throw new ApiError(404, "Linked student profile was not found");
+  }
+
+  const [sessions, terms] = await Promise.all([
+    Session.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }),
+    Term.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }),
+  ]);
+
+  const session = sessions.find((item) => item.isCurrent) ||
+    sessions.find((item) => item.isActive) || sessions[0] || null;
+  const term = terms.find((item) =>
+    session && String(item.sessionId) === String(session._id) && item.isCurrent
+  ) || terms.find((item) =>
+    session && String(item.sessionId) === String(session._id) && item.isActive
+  ) || terms.find((item) =>
+    session && String(item.sessionId) === String(session._id)
+  ) || null;
+
+  return res.status(200).json({
+    success: true,
+    data: { sessions, terms, session, term },
   });
 }
