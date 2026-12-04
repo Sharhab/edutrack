@@ -38,6 +38,30 @@ export async function protect(req, res, next) {
       });
     }
 
+    // Accounts issued temporary credentials may only inspect their session,
+    // log out, or change the password until the first-login requirement is cleared.
+    if (user.mustChangePassword) {
+      const requestPath = String(req.originalUrl || req.path || "")
+        .split("?")[0]
+        .replace(/\\/+$/, "");
+      const allowedPasswordSetupRoutes = [
+        /\\/auth\\/me$/,
+        /\\/auth\\/logout$/,
+        /\\/auth\\/change-password$/,
+      ];
+      const isAllowedPasswordSetupRoute = allowedPasswordSetupRoutes.some((pattern) =>
+        pattern.test(requestPath)
+      );
+
+      if (!isAllowedPasswordSetupRoute) {
+        return res.status(403).json({
+          success: false,
+          code: "PASSWORD_CHANGE_REQUIRED",
+          message: "Change your temporary password before continuing.",
+        });
+      }
+    }
+
     // Only tokens carrying a mobile session id use this additional check;
     // existing browser JWTs continue to follow the existing authentication path.
     if (decoded.sid) {
