@@ -303,6 +303,7 @@ export default function LoginPageClient() {
         email: rawUser.email,
 
         isActive: rawUser.isActive,
+        mustChangePassword: Boolean(rawUser.mustChangePassword),
       };
 
       // ================================================
@@ -311,7 +312,9 @@ export default function LoginPageClient() {
 
       setSession(token, user);
 
-      window.location.href = getDashboardRoute(user.role);
+      window.location.href = user.mustChangePassword
+        ? "/force-password-change"
+        : getDashboardRoute(user.role);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const serverMessage =
