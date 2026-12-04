@@ -38,7 +38,7 @@ export async function getParentInvoicesHandler(
   const data =
     await getParentInvoices(
       req.params.studentId,
-      req.user.schoolId
+      req.user
     );
 
   res.json({
