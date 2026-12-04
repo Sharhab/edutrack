@@ -329,15 +329,15 @@ if (!term) {
     );
   }
 
-  const studentIds = attendance.map((item) => String(item.studentId));
-  const uniqueStudentIds = new Set(studentIds);
+  const scopedStudentIds = attendance.map((item) => String(item.studentId));
+  const uniqueStudentIds = new Set(scopedStudentIds);
 
-  if (uniqueStudentIds.size !== studentIds.length) {
+  if (uniqueStudentIds.size !== scopedStudentIds.length) {
     throw new ApiError(400, "Attendance contains duplicate student records");
   }
 
   let studentQuery = Student.countDocuments({
-    _id: { $in: studentIds },
+    _id: { $in: scopedStudentIds },
     schoolId: teacher.schoolId,
     classId,
   });
