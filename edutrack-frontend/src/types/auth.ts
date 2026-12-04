@@ -31,6 +31,7 @@ export interface AuthUser {
   phone?: string;
 
   isActive?: boolean;
+  mustChangePassword?: boolean;
 }
 
 export interface LoginResponse {
