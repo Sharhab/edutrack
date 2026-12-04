@@ -69,37 +69,42 @@ export async function sendPushToUser(userId, notification) {
     title: String(notification.title || "EduTrack"),
     body: String(notification.message || ""),
     data: {
+      ...(notification.meta && typeof notification.meta === "object" ? notification.meta : {}),
       notificationId: String(notification._id || ""),
       type: String(notification.type || "general"),
-      ...(notification.meta && typeof notification.meta === "object" ? notification.meta : {}),
     },
   }));
 
-  const response = await fetch("https://exp.host/--/api/v2/push/send", {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-      "Accept-Encoding": "gzip, deflate",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(messages),
-  });
+  // Expo accepts batches of up to 100 messages.
+  for (let offset = 0; offset < messages.length; offset += 100) {
+    const batch = messages.slice(offset, offset + 100);
+    const batchDevices = devices.slice(offset, offset + 100);
+    const response = await fetch("https://exp.host/--/api/v2/push/send", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Accept-Encoding": "gzip, deflate",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(batch),
+    });
 
-  if (!response.ok) {
-    throw new Error(`Expo push gateway returned HTTP ${response.status}`);
-  }
-
-  const payload = await response.json();
-  const tickets = Array.isArray(payload.data) ? payload.data : [payload.data];
-  await Promise.all(tickets.map(async (ticket, index) => {
-    const errorCode = ticket?.details?.error;
-    if (errorCode === "DeviceNotRegistered" && devices[index]) {
-      await PushDevice.updateOne(
-        { _id: devices[index]._id },
-        { $set: { isActive: false } }
-      );
+    if (!response.ok) {
+      throw new Error(`Expo push gateway returned HTTP ${response.status}`);
     }
-  }));
+
+    const payload = await response.json();
+    const tickets = Array.isArray(payload.data) ? payload.data : [payload.data];
+    await Promise.all(tickets.map(async (ticket, index) => {
+      const errorCode = ticket?.details?.error;
+      if (errorCode === "DeviceNotRegistered" && batchDevices[index]) {
+        await PushDevice.updateOne(
+          { _id: batchDevices[index]._id },
+          { $set: { isActive: false } }
+        );
+      }
+    }));
+  }
 }
 
 export async function deactivatePushDevice(userId, deviceId) {
