@@ -733,6 +733,17 @@ export async function generateStudentReportCard({
     gradeBands,
   });
 
+  const school = await School.findById(schoolId)
+    .select("settings.reportCardComments")
+    .lean();
+  const customComments = school?.settings?.reportCardComments || {};
+  if (String(customComments.teacher || "").trim()) {
+    comments.classTeacher = String(customComments.teacher).trim();
+  }
+  if (String(customComments.principal || "").trim()) {
+    comments.principal = String(customComments.principal).trim();
+  }
+
   const classmates = await Student.find({
     schoolId,
     classId: student.classId._id,
