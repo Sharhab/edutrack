@@ -2,6 +2,7 @@ import { z } from "zod";
 import { loginSchema, changePasswordSchema } from "./auth.validation.js";
 import { loginUser, logoutUser, changeUserPassword } from "./auth.service.js";
 import { apiResponse } from "../../utils/apiResponse.js";
+import { deactivateAllPushDevices } from "../notifications/push.service.js";
 import {
   createMobileSession,
   refreshMobileSession,
@@ -80,6 +81,7 @@ export async function changePassword(req, res, next) {
       newPassword: parsed.newPassword,
     });
     await revokeAllMobileSessions(req.user._id);
+    await deactivateAllPushDevices(req.user._id);
     res.clearCookie("token", AUTH_COOKIE_OPTIONS);
     return apiResponse(
       res,
