@@ -1307,7 +1307,7 @@ export async function getStudentResults(
   } else if (user.role === "student") {
     const linkedStudent = await Student.findOne({
       _id: studentId,
-      userId: user._id,
+      _id: user.studentId,
       schoolId: user.schoolId,
     }).select("_id");
     if (!linkedStudent) {
