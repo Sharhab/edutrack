@@ -667,7 +667,7 @@ export default function SubjectsPage() {
   function formatSubjectName(value: string) {
     return value
       .trim()
-      .replace(/\\s+/g, " ")
+      .replace(/\s+/g, " ")
       .split(" ")
       .map((word) =>
         word
