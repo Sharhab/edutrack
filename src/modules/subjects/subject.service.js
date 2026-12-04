@@ -3,6 +3,30 @@ import { ClassModel } from "../classes/class.model.js";
 import { User } from "../users/user.model.js";
 import { ApiError } from "../../utils/apiError.js";
 
+function normalizeSubjectName(value) {
+  return String(value || "")
+    .trim()
+    .replace(/\\s+/g, " ")
+    .split(" ")
+    .map((word) =>
+      word
+        .split(/([-’'])/g)
+        .map((part) => {
+          if (!part || /^[-’']$/.test(part)) return part;
+          if (/^[A-Z0-9]+$/.test(part) && part.length <= 5) return part;
+          return part.charAt(0).toLocaleUpperCase() + part.slice(1).toLocaleLowerCase();
+        })
+        .join("")
+    )
+    .join(" ");
+}
+
+async function findSubjectByName(schoolId, name, excludeId) {
+  const filter = { schoolId, name: normalizeSubjectName(name) };
+  if (excludeId) filter._id = { $ne: excludeId };
+  return SubjectModel.findOne(filter).collation({ locale: "en", strength: 2 });
+}
+
 async function validateClassIds(classIds, schoolId) {
   if (!classIds?.length) return;
 
@@ -44,10 +68,8 @@ export async function createSubject(
   payload,
   schoolId
 ) {
-  const exists = await SubjectModel.findOne({
-    schoolId,
-    name: payload.name,
-  });
+  const name = normalizeSubjectName(payload.name);
+  const exists = await findSubjectByName(schoolId, name);
 
   if (exists) {
     throw new ApiError(
@@ -69,7 +91,7 @@ export async function createSubject(
   const data =
     await SubjectModel.create({
       schoolId,
-      name: payload.name,
+      name,
       code: payload.code || "",
       description:
         payload.description || "",
@@ -113,9 +135,7 @@ export async function bulkCreateSubjects(
     const payload = rows[i];
 
     try {
-      const name =
-        String(payload.name || "")
-          .trim();
+      const name = normalizeSubjectName(payload.name);
 
       if (!name) {
         result.summary.failed++;
@@ -129,11 +149,7 @@ export async function bulkCreateSubjects(
         continue;
       }
 
-      const existing =
-        await SubjectModel.findOne({
-          schoolId,
-          name,
-        });
+      const existing = await findSubjectByName(schoolId, name);
 
       if (existing) {
         result.summary.skipped++;
@@ -294,17 +310,11 @@ export async function updateSubject(
   }
 
   if (
-    payload.name &&
-    payload.name !== data.name
+    payload.name !== undefined &&
+    normalizeSubjectName(payload.name) !== data.name
   ) {
-    const exists =
-      await SubjectModel.findOne({
-        schoolId,
-        name: payload.name,
-        _id: {
-          $ne: id,
-        },
-      });
+    const normalizedName = normalizeSubjectName(payload.name);
+    const exists = await findSubjectByName(schoolId, normalizedName, id);
 
     if (exists) {
       throw new ApiError(
@@ -339,7 +349,7 @@ export async function updateSubject(
   }
 
   if (payload.name !== undefined) {
-    data.name = payload.name;
+    data.name = normalizeSubjectName(payload.name);
   }
 
   if (payload.code !== undefined) {
