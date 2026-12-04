@@ -41,16 +41,17 @@ export async function protect(req, res, next) {
     // Accounts issued temporary credentials may only inspect their session,
     // log out, or change the password until the first-login requirement is cleared.
     if (user.mustChangePassword) {
-      const requestPath = String(req.originalUrl || req.path || "")
-        .split("?")[0]
-        .replace(/\\/+$/, "");
-      const allowedPasswordSetupRoutes = [
-        /\\/auth\\/me$/,
-        /\\/auth\\/logout$/,
-        /\\/auth\\/change-password$/,
+      const requestPath = String(req.originalUrl || req.path || "").split("?")[0];
+      const allowedPasswordSetupSuffixes = [
+        "/auth/me",
+        "/auth/me/",
+        "/auth/logout",
+        "/auth/logout/",
+        "/auth/change-password",
+        "/auth/change-password/",
       ];
-      const isAllowedPasswordSetupRoute = allowedPasswordSetupRoutes.some((pattern) =>
-        pattern.test(requestPath)
+      const isAllowedPasswordSetupRoute = allowedPasswordSetupSuffixes.some((suffix) =>
+        requestPath.endsWith(suffix)
       );
 
       if (!isAllowedPasswordSetupRoute) {
