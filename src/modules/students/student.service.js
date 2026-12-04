@@ -308,6 +308,7 @@ async function createStudentLoginAccount(student, school) {
       email: internalEmail,
       passwordHash,
       role: STUDENT_ROLE,
+      mustChangePassword: true,
       isActive: true,
     });
 
@@ -319,6 +320,7 @@ async function createStudentLoginAccount(student, school) {
         admissionNumber: student.admissionNumber,
         temporaryPassword,
         loginMethod: "admissionNumber",
+        mustChangePassword: true,
       },
     };
   } catch (error) {
@@ -1308,6 +1310,7 @@ export async function resetStudentPassword(
   );
 
   user.passwordChangedAt = new Date();
+  user.mustChangePassword = true;
 
   await user.save();
 

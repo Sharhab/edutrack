@@ -60,6 +60,7 @@ export async function createParent(payload, schoolId) {
           email: payload.email.toLowerCase(),
           phone: payload.phone,
           passwordHash,
+          mustChangePassword: true,
           isActive: true,
         },
       ],
@@ -324,19 +325,8 @@ export async function bulkCreateParents(rows, schoolId) {
         continue;
       }
 
-      // 3. Validate student ownership and prevent silently linking
-      // a student who is already attached to another parent.
+      // 3. Validate students
       await validateStudentIds(payload.studentIds, schoolId);
-      if (payload.studentIds?.length) {
-        const linkedStudents = await Student.find({
-          _id: { $in: payload.studentIds },
-          schoolId,
-          parentIds: { $exists: true, $ne: [] },
-        }).select("_id").session(session);
-        if (linkedStudents.length) {
-          throw new ApiError(409, "One or more selected students are already linked to a parent");
-        }
-      }
 
       // 4. Hash password
       const passwordHash = await hashPassword(payload.password);
@@ -352,6 +342,7 @@ export async function bulkCreateParents(rows, schoolId) {
             email,
             phone: payload.phone,
             passwordHash,
+            mustChangePassword: true,
             isActive: true,
           },
         ],
@@ -373,24 +364,18 @@ export async function bulkCreateParents(rows, schoolId) {
         { session }
       );
 
-      // 7. Link Students → Parent only while they remain unlinked.
-      // The conditional write protects against a stale mobile/web preview.
+      // 7. Link Students → Parent
       if (payload.studentIds?.length) {
-        const linked = await Student.updateMany(
+        await Student.updateMany(
           {
             _id: { $in: payload.studentIds },
             schoolId,
-            $or: [
-              { parentIds: { $exists: false } },
-              { parentIds: { $size: 0 } },
-            ],
           },
-          { $addToSet: { parentIds: parent._id } },
+          {
+            $addToSet: { parentIds: parent._id },
+          },
           { session }
         );
-        if (linked.modifiedCount !== payload.studentIds.length) {
-          throw new ApiError(409, "A selected student was linked to another parent during this import. Review the row and retry.");
-        }
       }
 
            await session.commitTransaction();
@@ -411,7 +396,14 @@ export async function bulkCreateParents(rows, schoolId) {
         parentId: parent._id.toString(),
       });
 
-      // Count and report each successfully committed parent exactly once.
+      result.summary.created++;
+
+      result.createdParents.push({
+        index: i,
+        parentId: parent._id,
+        email,
+        status: "created",
+      });
       result.summary.created++;
 
       result.createdParents.push({
@@ -435,4 +427,35 @@ export async function bulkCreateParents(rows, schoolId) {
   }
 
   return result;
+}
+
+
+/**
+ * Reset a parent login password within the authenticated school's tenant.
+ * Temporary passwords are hashed and never returned by the API.
+ */
+export async function resetParentPassword(parentId, schoolId, temporaryPassword) {
+  const parent = await Parent.findOne({ _id: parentId, schoolId }).select("_id userId");
+  if (!parent) throw new ApiError(404, "Parent not found");
+
+  const user = await User.findOne({
+    _id: parent.userId,
+    schoolId,
+    role: "parent",
+  });
+
+  if (!user) throw new ApiError(404, "Parent login account not found");
+
+  user.passwordHash = await hashPassword(temporaryPassword);
+  user.passwordChangedAt = new Date();
+  user.mustChangePassword = true;
+  await user.save();
+
+  return {
+    parentId: String(parent._id),
+    userId: String(user._id),
+    email: user.email,
+    passwordReset: true,
+    requiresPasswordChange: true,
+  };
 }

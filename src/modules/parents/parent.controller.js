@@ -1,4 +1,6 @@
+import { z } from "zod";
 import { createParentSchema, updateParentSchema } from "./parent.validation.js";
+import { logSchoolAdminActivity } from "../school-monitoring/school-admin-activity.service.js";
 
 import {
   createParent,
@@ -7,6 +9,7 @@ import {
   listParents,
   updateParent,
   bulkCreateParents,
+  resetParentPassword,
 } from "./parent.service.js";
 
 export async function createParentHandler(req, res) {
@@ -84,5 +87,37 @@ export async function bulkParentsController(req, res) {
       success: false,
       message: error.message || "Bulk operation failed",
     });
+  }
+}
+
+export async function resetParentPasswordHandler(req, res, next) {
+  try {
+    const parsed = z.object({
+      temporaryPassword: z.string().min(12).max(128),
+    }).parse(req.body);
+
+    const data = await resetParentPassword(
+      req.params.id,
+      req.user.schoolId,
+      parsed.temporaryPassword
+    );
+
+    await logSchoolAdminActivity({
+      user: req.user,
+      action: "parent_password_reset",
+      module: "parents",
+      description: "Reset a parent's login password",
+      entityId: data.parentId,
+      entityType: "Parent",
+      metadata: { passwordReset: true },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Parent password reset successfully",
+      data,
+    });
+  } catch (error) {
+    return next(error);
   }
 }

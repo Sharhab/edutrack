@@ -11,6 +11,7 @@ import {
   listParentsHandler,
   updateParentHandler,
   bulkParentsController,
+  resetParentPasswordHandler,
 } from "./parent.controller.js";
 
 const router = express.Router();
@@ -55,6 +56,9 @@ router.get("/:id", asyncHandler(getParentHandler));
  * UPDATE PARENT
  */
 router.put("/:id", asyncHandler(updateParentHandler));
+
+/** RESET PARENT LOGIN PASSWORD */
+router.post("/:id/reset-password", asyncHandler(resetParentPasswordHandler));
 
 /**
  * DELETE PARENT
