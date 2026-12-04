@@ -17,6 +17,7 @@ import { processFeePayment } from "../finance/service/processFeePayment.service.
 import { ApiError } from "../../utils/apiError.js";
 
 const MONEY_TOLERANCE = 0.01;
+const PARENT_PAYMENT_CALLBACK_URL = "edutrack://payment-return";
 
 function roundMoney(value) {
   return Math.round(Number(value) * 100) / 100;
@@ -249,7 +250,7 @@ export async function initializeParentPayment(payload, parent) {
       schoolId: parent.schoolId,
       email: parent.email,
       amount,
-      callbackUrl: payload.callbackUrl,
+      callbackUrl: PARENT_PAYMENT_CALLBACK_URL,
       reference,
       metadata: {
         schoolId: String(parent.schoolId),
