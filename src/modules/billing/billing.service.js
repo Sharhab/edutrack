@@ -21,6 +21,24 @@ async function ensureSchool(schoolId) {
   return school;
 }
 
+async function ensureSubscriptionBelongsToSchool(subscriptionId, schoolId) {
+  if (!subscriptionId) return null;
+
+  const subscription = await Subscription.findOne({
+    _id: subscriptionId,
+    schoolId,
+  });
+
+  if (!subscription) {
+    throw new ApiError(
+      400,
+      "The selected subscription does not belong to this school"
+    );
+  }
+
+  return subscription;
+}
+
 
 export async function syncSchoolFromSubscription(schoolId) {
   const now = new Date();
@@ -707,48 +725,33 @@ export async function getPaymentById(id) {
 
 export async function createManualPayment(payload) {
   const school = await ensureSchool(payload.schoolId);
+  await ensureSubscriptionBelongsToSchool(
+    payload.subscriptionId,
+    school._id
+  );
 
+  // A manual payment is an accounting record, not proof of an active
+  // entitlement period. Subscription dates/status are managed separately.
   const doc = await SubPayment.create({
-    schoolId: payload.schoolId,
+    schoolId: school._id,
     subscriptionId: payload.subscriptionId || null,
     amount: payload.amount,
     currency: payload.currency || "NGN",
     method: payload.method,
     reference: payload.reference || "",
     status: payload.status,
-    paidAt:
-      payload.status === "success"
-        ? new Date()
-        : null,
+    paidAt: payload.status === "success" ? new Date() : null,
   });
-
-  /**
-   * SUCCESS PAYMENT
-   * Reactivate school if needed
-   */
-  if (payload.status === "success") {
-    school.isActive = true;
-
-    if (
-      school.subscriptionStatus ===
-        "inactive" ||
-      school.subscriptionStatus ===
-        "expired" ||
-      school.subscriptionStatus ===
-        "pending"
-    ) {
-      school.subscriptionStatus =
-        "active";
-    }
-
-    await school.save();
-  }
 
   return getPaymentById(doc._id);
 }
 
 export async function createInvoice(payload) {
-  await ensureSchool(payload.schoolId);
+  const school = await ensureSchool(payload.schoolId);
+  await ensureSubscriptionBelongsToSchool(
+    payload.subscriptionId,
+    school._id
+  );
 
   const doc = await SuperInvoice.create({
     schoolId: payload.schoolId,
