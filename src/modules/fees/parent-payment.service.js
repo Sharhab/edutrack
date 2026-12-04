@@ -4,8 +4,8 @@ import { Student } from "../students/student.model.js";
 import { Parent } from "../parents/parent.model.js";
 
 import { Invoice } from "../finance/models/invoice.model.js";
-import { Payment } from "../finance/fees/fee-payment.model.js";
 import { StudentFee } from "../finance/fees/studentFee.model.js";
+import { FeeStructure } from "../finance/models/feeStructure.model.js";
 import { PaymentIntent } from "../finance/models/paymentIntent.model.js";
 
 import {
@@ -73,7 +73,7 @@ async function getInvoiceAndStudentFee(invoiceId, parent) {
   return { invoice, studentFee };
 }
 
-function getAllowedPaymentAmount(studentFee, requestedAmount) {
+function getAllowedPaymentAmount(studentFee, policy, requestedAmount) {
   const total = Number(studentFee.totalAmount);
   const paid = Number(studentFee.amountPaid || 0);
 
@@ -92,9 +92,7 @@ function getAllowedPaymentAmount(studentFee, requestedAmount) {
     throw new ApiError(400, "There is no outstanding balance");
   }
 
-  const policy = studentFee.feePlanId?.paymentPolicy || {};
-  // Fee plan policy is loaded separately by the caller when needed.
-  const mode = policy.mode || "full_only";
+  const mode = policy?.mode || "full_only";
 
   let amount;
   if (mode === "full_only") {
@@ -211,19 +209,16 @@ export async function initializeParentPayment(payload, parent) {
     throw new ApiError(400, "This invoice is not payable");
   }
 
-  const feePlan = await (await import("../finance/models/feeStructure.model.js")).FeeStructure.findOne({
+  const feePlan = await FeeStructure.findOne({
     _id: studentFee.feePlanId,
     schoolId: parent.schoolId,
   }).select("paymentPolicy");
 
   const policy = feePlan?.paymentPolicy || { mode: "full_only" };
-  // Use the same policy fields enforced by processFeePayment.
-  studentFee.feePlanId = {
-    paymentPolicy: policy,
-  };
 
   const { amount, balance } = getAllowedPaymentAmount(
     studentFee,
+    policy,
     payload.amount
   );
 
@@ -233,7 +228,7 @@ export async function initializeParentPayment(payload, parent) {
     schoolId: parent.schoolId,
     studentId: studentFee.studentId,
     studentFeeId: studentFee._id,
-    feePlanId: studentFee.feePlanId?._id || invoice.feeStructureId,
+    feePlanId: studentFee.feePlanId || invoice.feeStructureId,
     reference,
     expectedAmount: amount,
     currency: "NGN",
