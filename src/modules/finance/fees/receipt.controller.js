@@ -179,7 +179,7 @@ export async function listReceiptsHandler(req, res) {
       const parent = await Parent.findOne({
         userId,
         schoolId,
-      }).select("_id");
+      }).select("studentIds");
 
       if (!parent) {
         return res.status(403).json({
@@ -188,17 +188,10 @@ export async function listReceiptsHandler(req, res) {
         });
       }
 
-      const children = await Student.find({
-        schoolId,
-        parentIds: parent._id,
-      }).select("_id");
-
-      const studentIds = children.map(
-        (student) => student._id
-      );
-
+      // Parent.studentIds is the canonical relationship used by
+      // the parent portal and report-card ownership guard.
       filter.studentId = {
-        $in: studentIds,
+        $in: parent.studentIds || [],
       };
     }
 
@@ -296,22 +289,10 @@ export async function getReceiptByPaymentHandler(
       const parent = await Parent.findOne({
         userId,
         schoolId,
+        studentIds: receipt.studentId?._id,
       }).select("_id");
 
       if (!parent) {
-        return res.status(403).json({
-          success: false,
-          message: "Parent profile not found",
-        });
-      }
-
-      const student = await Student.findOne({
-        _id: receipt.studentId?._id,
-        schoolId,
-        parentIds: parent._id,
-      }).select("_id");
-
-      if (!student) {
         return res.status(403).json({
           success: false,
           message:
@@ -1051,22 +1032,10 @@ export async function downloadReceiptHandler(
       const parent = await Parent.findOne({
         userId,
         schoolId,
+        studentIds: receipt.studentId?._id,
       }).select("_id");
 
       if (!parent) {
-        return res.status(403).json({
-          success: false,
-          message: "Parent profile not found",
-        });
-      }
-
-      const student = await Student.findOne({
-        _id: receipt.studentId?._id,
-        schoolId,
-        parentIds: parent._id,
-      }).select("_id");
-
-      if (!student) {
         return res.status(403).json({
           success: false,
           message:
