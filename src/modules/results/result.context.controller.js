@@ -4,6 +4,7 @@ import { ClassModel } from "../classes/class.model.js";
 import { SubjectModel } from "../subjects/subject.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
+import { FormMasterAssignment } from "../form-master-assignments/form-master-assignment.model.js";
 
 export async function getTeacherResultContextHandler(
   req,
@@ -25,9 +26,21 @@ export async function getTeacherResultContextHandler(
       });
     }
 
-    // Only classes assigned to this teacher.
+    // Include regular class assignments and Form Master assignments.
+    // Student loading still validates the selected session against the assignment.
+    const formMasterAssignments = await FormMasterAssignment.find({
+      schoolId: req.user.schoolId,
+      teacherId: teacher._id,
+      teacherUserId: req.user._id,
+    }).select("classId").lean();
+
+    const assignedClassIds = [...new Set([
+      ...(teacher.classIds || []).map((id) => String(id)),
+      ...formMasterAssignments.map((item) => String(item.classId)),
+    ])];
+
     const classes = await ClassModel.find({
-      _id: { $in: teacher.classIds || [] },
+      _id: { $in: assignedClassIds },
       schoolId: req.user.schoolId,
       isActive: { $ne: false },
     })
