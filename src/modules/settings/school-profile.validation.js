@@ -34,4 +34,8 @@ export const updateSchoolProfileSchema = z.object({
 
   domain: z.string().optional(),
   motto: z.string().max(200).optional(),
+  reportCardComments: z.object({
+    teacher: z.string().max(500).optional(),
+    principal: z.string().max(500).optional(),
+  }).optional(),
 });
