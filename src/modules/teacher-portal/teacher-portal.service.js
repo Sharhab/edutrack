@@ -211,7 +211,8 @@ if (!isAssigned) {
 
 export async function submitTeacherAttendance(
   userId,
-  payload
+  payload,
+  { session: dbSession } = {}
 ) {
   const {
     classId,
@@ -386,6 +387,7 @@ const today = new Date().toISOString().slice(0, 10);
       {
         upsert: true,
         new: true,
+        ...(dbSession ? { session: dbSession } : {}),
       }
     );
   }
