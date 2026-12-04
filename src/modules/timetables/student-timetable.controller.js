@@ -18,10 +18,17 @@ export async function getStudentTimetableHandler(req, res) {
     });
   }
 
+  if (!req.user.studentId) {
+    return res.status(403).json({
+      success: false,
+      message: "This student account is not linked to a student record.",
+    });
+  }
+
   const student = await Student.findOne({
-    userId: req.user._id,
+    _id: req.user.studentId,
     schoolId: req.user.schoolId,
-    isActive: true,
+    status: "active",
   }).select("_id classId firstName lastName admissionNumber");
 
   if (!student) {
