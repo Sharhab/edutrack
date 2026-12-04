@@ -8,6 +8,15 @@ function hashPayload(payload) {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
+function isOperationDuplicateKey(error) {
+  return error?.code === 11000 &&
+    Boolean(
+      error?.keyPattern?.schoolId &&
+      error?.keyPattern?.userId &&
+      error?.keyPattern?.operationId
+    );
+}
+
 export function createMobileOperationProcessor({
   startSession = () => mongoose.startSession(),
   OperationModel = MobileSyncOperation,
@@ -62,7 +71,7 @@ export function createMobileOperationProcessor({
         duplicate: false,
       };
     } catch (error) {
-      if (error?.code !== 11000) throw error;
+      if (!isOperationDuplicateKey(error)) throw error;
 
       const existing = await OperationModel.findOne({
         schoolId: user.schoolId,
