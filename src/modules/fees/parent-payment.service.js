@@ -1,4 +1,5 @@
 import { Student } from "../students/student.model.js";
+import { Parent } from "../parents/parent.model.js";
 
 import { Invoice } from "../finance/models/invoice.model.js";
 import { Payment } from "../finance/fees/fee-payment.model.js";
@@ -13,20 +14,46 @@ import { Ledger } from "../finance/models/ledger.model.js";
 import { ApiError } from "../../utils/apiError.js";
 
 /**
+ * Confirm that a student is linked to the authenticated parent
+ * within the active school. Do not rely on a client-supplied studentId.
+ */
+async function assertParentOwnsStudent(parent, studentId) {
+  const linked = await Parent.exists({
+    userId: parent._id,
+    schoolId: parent.schoolId,
+    studentIds: studentId,
+  });
+
+  if (!linked) {
+    throw new ApiError(404, "Student not found");
+  }
+}
+
+/**
  * =====================================
  * GET PARENT CHILDREN
  * =====================================
  */
 export async function getParentChildren(
-  parentId,
+  parentUserId,
   schoolId
 ) {
-  return Student.find({
+  const parent = await Parent.findOne({
+    userId: parentUserId,
     schoolId,
-    parentId,
-  }).select(
-    "firstName lastName admissionNumber classId"
-  );
+  }).select("studentIds");
+
+  if (!parent) {
+    throw new ApiError(404, "Parent profile not found");
+  }
+
+  return Student.find({
+    _id: { $in: parent.studentIds || [] },
+    schoolId,
+    status: "active",
+  })
+    .select("firstName lastName admissionNumber classId")
+    .populate("classId", "name");
 }
 
 /**
@@ -36,8 +63,9 @@ export async function getParentChildren(
  */
 export async function getParentInvoices(
   studentId,
-  schoolId
+  parent
 ) {
+  await assertParentOwnsStudent(parent, studentId);
   return Invoice.find({
     schoolId,
     studentId,
@@ -67,6 +95,8 @@ export async function initializeParentPayment(
       "Invoice not found"
     );
   }
+
+  await assertParentOwnsStudent(parent, invoice.studentId);
 
   if (invoice.status === "paid") {
     throw new ApiError(
@@ -145,6 +175,12 @@ export async function verifyParentPayment(
       404,
       "Invoice not found"
     );
+  }
+
+  await assertParentOwnsStudent(parent, invoice.studentId);
+
+  if (String(metadata.studentId || "") !== String(invoice.studentId)) {
+    throw new ApiError(400, "Payment reference does not match this invoice");
   }
 
   /**
