@@ -66,6 +66,7 @@ const initialForm: SchoolProfileFormValues = {
   motto: "",
   principalSignature: "",
   schoolStamp: "",
+  reportCardComments: { teacher: "", principal: "" },
   currentSession: "",
   currentTerm: "",
   logoFile: undefined,
@@ -128,6 +129,7 @@ export default function SchoolAdminSettingsPage() {
         motto: profile.motto || "",
         principalSignature: profile.principalSignature || "",
         schoolStamp: profile.schoolStamp || "",
+        reportCardComments: profile.reportCardComments || { teacher: "", principal: "" },
         principalSignatureFile: undefined,
         schoolStampFile: undefined,
       });
@@ -423,6 +425,7 @@ export default function SchoolAdminSettingsPage() {
         motto: updated.motto || "",
         principalSignature: updated.principalSignature || "",
         schoolStamp: updated.schoolStamp || "",
+        reportCardComments: updated.reportCardComments || { teacher: "", principal: "" },
         principalSignatureFile: undefined,
         schoolStampFile: undefined,
       };
@@ -464,6 +467,38 @@ export default function SchoolAdminSettingsPage() {
 
   return (
   <div className="mx-auto box-border flex w-full min-w-0 max-w-full flex-col gap-6 overflow-x-clip">
+      <SectionCard
+        title="Report Card Comments"
+        subtitle="Optional school-wide comments. Leave a field blank to keep EduTrack's automatic performance-based comment."
+      >
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <label className="block text-sm font-medium text-slate-200">
+            Class teacher comment
+            <textarea
+              value={form.reportCardComments.teacher}
+              onChange={(event) => setForm((current) => ({ ...current, reportCardComments: { ...current.reportCardComments, teacher: event.target.value } }))}
+              maxLength={500}
+              rows={5}
+              placeholder="Enter the comment to use on every student's report card..."
+              className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white outline-none focus:border-cyan-500"
+            />
+            <span className="mt-1 block text-xs text-slate-400">Up to 500 characters. This replaces the automatic teacher comment.</span>
+          </label>
+          <label className="block text-sm font-medium text-slate-200">
+            Principal comment
+            <textarea
+              value={form.reportCardComments.principal}
+              onChange={(event) => setForm((current) => ({ ...current, reportCardComments: { ...current.reportCardComments, principal: event.target.value } }))}
+              maxLength={500}
+              rows={5}
+              placeholder="Enter the official principal comment for report cards..."
+              className="mt-2 w-full rounded-xl border border-white/10 bg-white/5 p-3 text-sm text-white outline-none focus:border-cyan-500"
+            />
+            <span className="mt-1 block text-xs text-slate-400">Up to 500 characters. This replaces the automatic principal comment.</span>
+          </label>
+        </div>
+      </SectionCard>
+
       {/* School profile and branding */}
       <SectionCard
         title="School Profile Settings"
