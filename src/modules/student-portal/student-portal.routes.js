@@ -6,6 +6,7 @@ import { asyncHandler } from "../../utils/asyncHandler.js";
 import {
   getMyStudentProfileHandler,
   getStudentAcademicContextHandler,
+  getMyStudentClassesHandler,
 } from "./student-portal.controller.js";
 
 const router = express.Router();
@@ -24,3 +25,8 @@ router.get(
 );
 
 export default router;
+
+router.get(
+  "/classes",
+  asyncHandler(getMyStudentClassesHandler)
+);
