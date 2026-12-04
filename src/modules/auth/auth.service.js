@@ -171,6 +171,7 @@ export async function changeUserPassword({
   newPassword,
 }) {
   const allowedRoles = [
+    "super_admin",
     "school_admin",
     "teacher",
     "parent",
@@ -183,18 +184,22 @@ export async function changeUserPassword({
     );
   }
 
-  if (!authenticatedUser.schoolId) {
+  if (authenticatedUser.role !== "super_admin" && !authenticatedUser.schoolId) {
     throw new ApiError(
       403,
       "School account context is missing"
     );
   }
 
-  const user = await User.findOne({
+  const accountQuery = {
     _id: authenticatedUser._id,
-    schoolId: authenticatedUser.schoolId,
     role: authenticatedUser.role,
-  });
+  };
+  if (authenticatedUser.role !== "super_admin") {
+    accountQuery.schoolId = authenticatedUser.schoolId;
+  }
+
+  const user = await User.findOne(accountQuery);
 
   if (!user) {
     throw new ApiError(404, "Account not found");
