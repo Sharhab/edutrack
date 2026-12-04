@@ -6,7 +6,7 @@ import { ApiError } from "../../utils/apiError.js";
 function normalizeSubjectName(value) {
   return String(value || "")
     .trim()
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .split(" ")
     .map((word) =>
       word
