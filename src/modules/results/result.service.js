@@ -1303,10 +1303,16 @@ export async function getStudentResults(
   user
 ) {
   if (user.role === "parent") {
-    await ensureParentOwnsStudent(
-      user,
-      studentId
-    );
+    await ensureParentOwnsStudent(user, studentId);
+  } else if (user.role === "student") {
+    const linkedStudent = await Student.findOne({
+      _id: studentId,
+      userId: user._id,
+      schoolId: user.schoolId,
+    }).select("_id");
+    if (!linkedStudent) {
+      throw new ApiError(404, "Student not found");
+    }
   }
 
   const results =
