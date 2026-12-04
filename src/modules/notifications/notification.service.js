@@ -40,6 +40,14 @@ export async function markAllNotificationsRead(user) {
   return { updated: true };
 }
 
+import { sendPushToUser } from "./push.service.js";
+
 export async function createNotification(payload) {
-  return Notification.create(payload);
+  const notification = await Notification.create(payload);
+
+  // Push delivery is best-effort; preserve the in-app notification even if
+  // the Expo gateway is unavailable or a device token is invalid.
+  void sendPushToUser(notification.userId, notification.toObject()).catch(() => {});
+
+  return notification;
 }
