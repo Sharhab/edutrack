@@ -253,13 +253,6 @@ if (!isAssigned) {
   );
 }
 
-  if (!isAssigned) {
-    throw new ApiError(
-      403,
-      "You are not assigned to this class"
-    );
-  }
-
   /* =========================================
      VALIDATE SESSION
   ========================================= */
@@ -340,6 +333,48 @@ if (!term) {
 ========================================= */
 
 const today = new Date().toISOString().slice(0, 10);
+
+  /* =========================================
+     VALIDATE EACH STUDENT AND STATUS
+  ========================================= */
+
+  const studentIds = attendance.map((item) => item?.studentId);
+
+  if (
+    studentIds.some(
+      (id) => !id || !mongoose.Types.ObjectId.isValid(id)
+    )
+  ) {
+    throw new ApiError(400, "Every attendance row must contain a valid studentId");
+  }
+
+  if (new Set(studentIds.map(String)).size !== studentIds.length) {
+    throw new ApiError(400, "Duplicate students were submitted");
+  }
+
+  const invalidStatus = attendance.some(
+    (item) => !["present", "absent", "late"].includes(item?.status || "present")
+  );
+
+  if (invalidStatus) {
+    throw new ApiError(400, "Attendance status must be present, absent, or late");
+  }
+
+  const validStudents = await Student.find({
+    _id: { $in: studentIds },
+    schoolId: teacher.schoolId,
+    classId,
+    status: "active",
+  })
+    .select("_id")
+    .lean();
+
+  if (validStudents.length !== studentIds.length) {
+    throw new ApiError(
+      403,
+      "One or more students do not belong to this class or are inactive"
+    );
+  }
 
   /* =========================================
      SAVE ATTENDANCE
