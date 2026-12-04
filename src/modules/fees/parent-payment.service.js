@@ -67,7 +67,7 @@ export async function getParentInvoices(
 ) {
   await assertParentOwnsStudent(parent, studentId);
   return Invoice.find({
-    schoolId,
+    schoolId: parent.schoolId,
     studentId,
   }).sort({
     createdAt: -1,
