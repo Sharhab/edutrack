@@ -1305,11 +1305,22 @@ export async function getStudentResults(
   if (user.role === "parent") {
     await ensureParentOwnsStudent(user, studentId);
   } else if (user.role === "student") {
+    // A student may only request results for the student record linked to
+    // their authenticated account. Do not rely on a duplicate _id key in
+    // a MongoDB query object: the later key would silently overwrite the
+    // requested studentId and could allow cross-student result reads.
+    if (
+      !user.studentId ||
+      String(studentId) !== String(user.studentId)
+    ) {
+      throw new ApiError(404, "Student not found");
+    }
+
     const linkedStudent = await Student.findOne({
-      _id: studentId,
       _id: user.studentId,
       schoolId: user.schoolId,
     }).select("_id");
+
     if (!linkedStudent) {
       throw new ApiError(404, "Student not found");
     }
