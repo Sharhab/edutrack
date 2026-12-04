@@ -11,6 +11,7 @@ import {
 import { SubjectModel } from "../subjects/subject.model.js";
 import { ClassModel } from "../classes/class.model.js";
 import { Student } from "../students/student.model.js";
+import { FormMasterAssignment } from "../form-master-assignments/form-master-assignment.model.js";
 
 import {
   calculateDynamicResultFields,
@@ -257,6 +258,7 @@ export async function ensureTeacherCanEnter({
   schoolId,
   classId,
   subjectId,
+  sessionId,
 }) {
   if (!user) {
     throw new ApiError(401, "Unauthorized");
@@ -305,10 +307,24 @@ export async function ensureTeacherCanEnter({
     (id) => String(id) === String(classId)
   );
 
-  if (!teacherHasClass) {
+  // Form Masters may enter results only for classes explicitly
+  // assigned to them for this academic session.
+  const hasFormMasterAssignment =
+    !teacherHasClass &&
+    Boolean(sessionId) &&
+    mongoose.Types.ObjectId.isValid(sessionId) &&
+    await FormMasterAssignment.exists({
+      schoolId,
+      sessionId,
+      classId,
+      teacherId: teacher._id,
+      teacherUserId: userId,
+    });
+
+  if (!teacherHasClass && !hasFormMasterAssignment) {
     throw new ApiError(
       403,
-      "You are not assigned to this class"
+      "You are not assigned to this class for the selected session"
     );
   }
 
@@ -489,6 +505,7 @@ export async function createOrUpdateResult(payload, user) {
     schoolId,
     classId: payload.classId,
     subjectId: payload.subjectId,
+    sessionId: payload.sessionId,
   });
 
   await ensureStudentsBelongToClass({
@@ -598,6 +615,7 @@ export async function bulkUpsertResults({
     schoolId,
     classId,
     subjectId,
+    sessionId,
   });
   
   
