@@ -8,82 +8,90 @@ function hashPayload(payload) {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
-export async function processMobileOperation(user, input) {
-  if (!user?.schoolId || user.role !== "teacher") {
-    throw new ApiError(403, "Only authenticated school teachers can sync attendance registers");
-  }
+export function createMobileOperationProcessor({
+  startSession = () => mongoose.startSession(),
+  OperationModel = MobileSyncOperation,
+  submitAttendance = submitTeacherAttendance,
+} = {}) {
+  return async function processMobileOperation(user, input) {
+    if (!user?.schoolId || user.role !== "teacher") {
+      throw new ApiError(403, "Only authenticated school teachers can sync attendance registers");
+    }
 
-  const payloadHash = hashPayload({
-    feature: input.feature,
-    operation: input.operation,
-    payload: input.payload,
-  });
-
-  const session = await mongoose.startSession();
-  let result;
-
-  try {
-    await session.withTransaction(async () => {
-      const [operation] = await MobileSyncOperation.create(
-        [{
-          schoolId: user.schoolId,
-          userId: user._id,
-          operationId: input.operationId,
-          payloadHash,
-          feature: input.feature,
-          operation: input.operation,
-          status: "processing",
-        }],
-        { session }
-      );
-
-      result = await submitTeacherAttendance(
-        String(user._id),
-        input.payload,
-        { session }
-      );
-
-      operation.status = "completed";
-      operation.result = result;
-      operation.completedAt = new Date();
-      operation.lastError = "";
-      await operation.save({ session });
+    const payloadHash = hashPayload({
+      feature: input.feature,
+      operation: input.operation,
+      payload: input.payload,
     });
 
-    return {
-      operationId: input.operationId,
-      status: "synced",
-      result,
-      duplicate: false,
-    };
-  } catch (error) {
-    if (error?.code !== 11000) throw error;
+    const session = await startSession();
+    let result;
 
-    const existing = await MobileSyncOperation.findOne({
-      schoolId: user.schoolId,
-      userId: user._id,
-      operationId: input.operationId,
-    }).select("+payloadHash");
+    try {
+      await session.withTransaction(async () => {
+        const [operation] = await OperationModel.create(
+          [{
+            schoolId: user.schoolId,
+            userId: user._id,
+            operationId: input.operationId,
+            payloadHash,
+            feature: input.feature,
+            operation: input.operation,
+            status: "processing",
+          }],
+          { session }
+        );
 
-    if (!existing) {
-      throw new ApiError(409, "The sync operation is already being processed");
-    }
+        result = await submitAttendance(
+          String(user._id),
+          input.payload,
+          { session }
+        );
 
-    if (existing.payloadHash !== payloadHash) {
-      throw new ApiError(409, "This operation ID was already used with different data");
-    }
+        operation.status = "completed";
+        operation.result = result;
+        operation.completedAt = new Date();
+        operation.lastError = "";
+        await operation.save({ session });
+      });
 
-    if (existing.status === "completed") {
       return {
-        operationId: existing.operationId,
+        operationId: input.operationId,
         status: "synced",
-        result: existing.result,
-        duplicate: true,
+        result,
+        duplicate: false,
       };
-    }
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
 
-    throw new ApiError(409, "This sync operation is already being processed");
-  } finally {
-    await session.endSession();
-  }
+      const existing = await OperationModel.findOne({
+        schoolId: user.schoolId,
+        userId: user._id,
+        operationId: input.operationId,
+      }).select("+payloadHash");
+
+      if (!existing) {
+        throw new ApiError(409, "The sync operation is already being processed");
+      }
+
+      if (existing.payloadHash !== payloadHash) {
+        throw new ApiError(409, "This operation ID was already used with different data");
+      }
+
+      if (existing.status === "completed") {
+        return {
+          operationId: existing.operationId,
+          status: "synced",
+          result: existing.result,
+          duplicate: true,
+        };
+      }
+
+      throw new ApiError(409, "This sync operation is already being processed");
+    } finally {
+      await session.endSession();
+    }
+  };
 }
+
+export const processMobileOperation = createMobileOperationProcessor();
