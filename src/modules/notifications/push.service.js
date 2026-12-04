@@ -69,7 +69,6 @@ export async function sendPushToUser(userId, notification) {
     title: String(notification.title || "EduTrack"),
     body: String(notification.message || ""),
     data: {
-      ...(notification.meta && typeof notification.meta === "object" ? notification.meta : {}),
       notificationId: String(notification._id || ""),
       type: String(notification.type || "general"),
     },
