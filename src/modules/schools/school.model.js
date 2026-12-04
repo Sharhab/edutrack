@@ -307,6 +307,10 @@ schoolStamp: {
     // =========================
 
     settings: {
+      reportCardComments: {
+        teacher: { type: String, default: "", trim: true, maxlength: 500 },
+        principal: { type: String, default: "", trim: true, maxlength: 500 },
+      },
       allowStudentLogin: {
         type: Boolean,
         default: true,
