@@ -339,6 +339,25 @@ export async function verifyParentPayment(reference, parent) {
     throw new ApiError(404, "Invoice not found for this payment");
   }
 
+  const intentFee = await StudentFee.findOne({
+    _id: intent.studentFeeId,
+    schoolId: parent.schoolId,
+    studentId: metadata.studentId,
+  }).select("feePlanId sessionId termId");
+
+  if (
+    !intentFee ||
+    String(invoice.feeStructureId) !== String(intentFee.feePlanId) ||
+    (intentFee.sessionId
+      ? String(invoice.sessionId || "") !== String(intentFee.sessionId)
+      : Boolean(invoice.sessionId)) ||
+    (intentFee.termId
+      ? String(invoice.termId || "") !== String(intentFee.termId)
+      : Boolean(invoice.termId))
+  ) {
+    throw new ApiError(409, "Invoice does not match the fee account saved for this payment");
+  }
+
   if (
     verified.currency !== intent.currency ||
     Math.abs(Number(verified.amount) - Number(intent.expectedAmount)) > MONEY_TOLERANCE
