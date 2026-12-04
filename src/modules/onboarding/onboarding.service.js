@@ -442,6 +442,8 @@ const domain = `${slug}.edutrack.cloud`;
 
       phone: payload.phone || "",
       address: payload.address || "",
+      principalName: payload.principalName || "",
+      themeColor: payload.themeColor || "#06b6d4",
 
       plan: selectedPlan,
 
