@@ -336,6 +336,29 @@ if (!term) {
     );
   }
 
+  const studentIds = attendance.map((item) => String(item.studentId));
+  const uniqueStudentIds = new Set(studentIds);
+
+  if (uniqueStudentIds.size !== studentIds.length) {
+    throw new ApiError(400, "Attendance contains duplicate student records");
+  }
+
+  let studentQuery = Student.countDocuments({
+    _id: { $in: studentIds },
+    schoolId: teacher.schoolId,
+    classId,
+  });
+
+  if (dbSession) {
+    studentQuery = studentQuery.session(dbSession);
+  }
+
+  const validStudentCount = await studentQuery;
+
+  if (validStudentCount !== uniqueStudentIds.size) {
+    throw new ApiError(400, "One or more students do not belong to this school and class");
+  }
+
   /* =========================================
    TODAY — YYYY-MM-DD
 ========================================= */
