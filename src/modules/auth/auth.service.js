@@ -171,10 +171,11 @@ export async function changeUserPassword({
   newPassword,
 }) {
   const allowedRoles = [
-    "super_admin",
     "school_admin",
     "teacher",
+    "student",
     "parent",
+    "super_admin",
   ];
 
   if (!allowedRoles.includes(authenticatedUser.role)) {
@@ -191,15 +192,15 @@ export async function changeUserPassword({
     );
   }
 
-  const accountQuery = {
+  const userQuery = {
     _id: authenticatedUser._id,
     role: authenticatedUser.role,
   };
-  if (authenticatedUser.role !== "super_admin") {
-    accountQuery.schoolId = authenticatedUser.schoolId;
+  if (authenticatedUser.schoolId) {
+    userQuery.schoolId = authenticatedUser.schoolId;
   }
 
-  const user = await User.findOne(accountQuery);
+  const user = await User.findOne(userQuery);
 
   if (!user) {
     throw new ApiError(404, "Account not found");
