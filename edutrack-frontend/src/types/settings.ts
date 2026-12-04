@@ -21,6 +21,7 @@ export interface SchoolProfile {
   motto?: string;
   principalSignature?: string;
   schoolStamp?: string;
+  reportCardComments?: { teacher: string; principal: string };
 
   currentSession: string;
   currentTerm: string;
@@ -65,6 +66,7 @@ export interface SchoolProfileFormValues {
 
   principalSignatureFile?: File;
   schoolStampFile?: File;
+  reportCardComments: { teacher: string; principal: string };
 
   themeColor: string;
   brandColors: SchoolBrandColors;
