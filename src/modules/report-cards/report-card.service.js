@@ -651,6 +651,10 @@ export async function generateStudentReportCard({
     throw new ApiError(404, "Student not found");
   }
 
+  if (user.role === "student" && String(student.userId) !== String(user._id)) {
+    throw new ApiError(404, "Student not found");
+  }
+
   if (!student.classId) {
     throw new ApiError(
       400,
