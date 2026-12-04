@@ -168,6 +168,11 @@ function mapProfile(
 
     schoolStamp: school.schoolStamp || "",
 
+    reportCardComments: {
+      teacher: school.settings?.reportCardComments?.teacher || "",
+      principal: school.settings?.reportCardComments?.principal || "",
+    },
+
     currentSession:
       currentSession?.name || "",
 
@@ -441,6 +446,14 @@ export async function updateSchoolProfile(
     school.motto = String(
       payload.motto ?? ""
     ).trim();
+  }
+
+  if (payload.reportCardComments !== undefined) {
+    school.settings = school.settings || {};
+    school.settings.reportCardComments = {
+      teacher: String(payload.reportCardComments.teacher ?? "").trim(),
+      principal: String(payload.reportCardComments.principal ?? "").trim(),
+    };
   }
 
   if (payload.domain !== undefined) {
