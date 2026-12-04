@@ -5,6 +5,7 @@ import mongoose from "mongoose";
 import { Exam } from "./exam.model.js";
 import { ExamAttempt } from "./attempt.model.js";
 import { Student } from "../students/student.model.js";
+import { Result } from "../results/result.model.js";
 
 const validId = (id) =>
   typeof id === "string" &&
@@ -1067,6 +1068,8 @@ export async function listExamResultsHandler(req, res, next) {
         status: attempt.status,
         score,
         totalMarks,
+        isManuallyAdjusted: Boolean(attempt.scoreAdjustments?.length),
+        scoreAdjustments: attempt.scoreAdjustments ?? [],
 
         percentage:
           score !== null && totalMarks > 0
@@ -1320,6 +1323,8 @@ export async function reviewExamAttemptHandler(req, res, next) {
           submittedAt: attempt.submittedAt,
           score,
           totalMarks,
+          isManuallyAdjusted: Boolean(attempt.scoreAdjustments?.length),
+          scoreAdjustments: attempt.scoreAdjustments ?? [],
 
           percentage:
             totalMarks > 0
@@ -1337,6 +1342,126 @@ export async function reviewExamAttemptHandler(req, res, next) {
         },
 
         questions,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+
+/* =========================================================
+   ADMIN MANUAL SCORE ADJUSTMENT
+   PATCH /:examId/attempts/:attemptId/score
+========================================================= */
+
+export async function adjustExamAttemptScoreHandler(req, res, next) {
+  try {
+    const { examId, attemptId } = req.params;
+    const schoolId = req.user?.schoolId;
+    const userId = req.user?._id || req.user?.id;
+
+    if (!validId(examId) || !validId(attemptId)) {
+      return res.status(400).json({ success: false, message: "Invalid exam or attempt ID." });
+    }
+    if (!schoolId || !userId) {
+      return res.status(401).json({ success: false, message: "Authenticated school administrator is required." });
+    }
+
+    const exam = await Exam.findOne({ _id: examId, schoolId })
+      .select("_id title classId subjectId sessionId termId");
+    if (!exam) {
+      return res.status(404).json({ success: false, message: "Exam not found." });
+    }
+
+    const attempt = await ExamAttempt.findOne({
+      _id: attemptId,
+      examId,
+      schoolId,
+      status: "submitted",
+      score: { $ne: null },
+    }).select("_id score totalMarks studentId scoreAdjustments");
+
+    if (!attempt) {
+      return res.status(404).json({ success: false, message: "Submitted exam attempt not found." });
+    }
+
+    const requestedScore = Number(req.body?.score);
+    const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+    if (!Number.isFinite(requestedScore) || requestedScore < 0) {
+      return res.status(400).json({ success: false, message: "Adjusted score must be a valid non-negative number." });
+    }
+    if (reason.length < 10 || reason.length > 1000) {
+      return res.status(400).json({ success: false, message: "Provide an adjustment reason between 10 and 1000 characters." });
+    }
+
+    const adjustedScore = Math.round(requestedScore * 100) / 100;
+    const totalMarks = Number(attempt.totalMarks || 0);
+    if (totalMarks <= 0 || adjustedScore > totalMarks) {
+      return res.status(400).json({
+        success: false,
+        message: `Adjusted score must be between 0 and ${totalMarks}.`,
+      });
+    }
+
+    const linkedResult = await Result.findOne({
+      schoolId,
+      studentId: attempt.studentId,
+      classId: exam.classId,
+      subjectId: exam.subjectId,
+      sessionId: exam.sessionId,
+      termId: exam.termId,
+      status: { $in: ["published", "locked"] },
+    }).select("_id status");
+
+    if (linkedResult) {
+      return res.status(409).json({
+        success: false,
+        message: `The student's linked result is ${linkedResult.status}. Unlock or unpublish it through the authorized result workflow before adjusting the CBT score.`,
+      });
+    }
+
+    const previousScore = Number(attempt.score);
+    const updated = await ExamAttempt.findOneAndUpdate(
+      {
+        _id: attempt._id,
+        examId,
+        schoolId,
+        status: "submitted",
+        score: previousScore,
+      },
+      {
+        $set: { score: adjustedScore },
+        $push: {
+          scoreAdjustments: {
+            previousScore,
+            adjustedScore,
+            reason,
+            adjustedBy: userId,
+            adjustedAt: new Date(),
+          },
+        },
+      },
+      { new: true, runValidators: true },
+    ).select("_id score totalMarks scoreAdjustments");
+
+    if (!updated) {
+      return res.status(409).json({
+        success: false,
+        message: "This attempt score changed while you were editing it. Refresh and try again.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Exam score adjusted. The adjustment has been recorded in the audit history.",
+      data: {
+        attemptId: updated._id,
+        previousScore,
+        score: updated.score,
+        totalMarks: updated.totalMarks,
+        percentage: Math.round((updated.score / updated.totalMarks) * 10000) / 100,
+        scoreAdjustments: updated.scoreAdjustments,
       },
     });
   } catch (error) {

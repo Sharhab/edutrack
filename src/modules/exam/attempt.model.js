@@ -49,6 +49,18 @@ const attemptSchema = new mongoose.Schema(
       min: 0,
     },
 
+    // Append-only audit trail for school-admin score overrides.
+    scoreAdjustments: {
+      type: [{
+        previousScore: { type: Number, required: true, min: 0 },
+        adjustedScore: { type: Number, required: true, min: 0 },
+        reason: { type: String, required: true, trim: true, maxlength: 1000 },
+        adjustedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+        adjustedAt: { type: Date, required: true, default: Date.now },
+      }],
+      default: [],
+    },
+
     totalMarks: {
       type: Number,
       default: 0,

@@ -19,6 +19,7 @@ import {
   submitExamHandler,
   listExamResultsHandler,
   reviewExamAttemptHandler,
+  adjustExamAttemptScoreHandler,
 } from "./attempt.controller.js";
 
 import {
@@ -78,6 +79,12 @@ router.get(
   "/:examId/attempts/:attemptId/review",
   authorize("school_admin"),
   reviewExamAttemptHandler
+);
+
+router.patch(
+  "/:examId/attempts/:attemptId/score",
+  authorize("school_admin"),
+  adjustExamAttemptScoreHandler
 );
 
 router.patch(
