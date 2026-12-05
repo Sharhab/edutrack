@@ -25,9 +25,9 @@ function getStudentName(student: any) {
   if (!student) return "Unknown Student";
 
   if (typeof student === "object") {
-    return `${student.firstName || ""} ${
-      student.lastName || ""
-    }`.trim();
+    return [student.firstName, student.middleName, student.lastName]
+      .filter(Boolean)
+      .join(" ");
   }
 
   return String(student);
