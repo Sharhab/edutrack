@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   calculateAverage,
+  buildClassRankingCandidates,
   rankStudentsByAverage,
 } from "../src/modules/report-cards/report-card-calculations.js";
 
@@ -34,4 +35,93 @@ test("class ranking uses competition ranks for tied averages", () => {
     ranked.map((item) => item.position),
     [1, 1, 3],
   );
+});
+
+
+test("students with incomplete class-subject results are not ranked", () => {
+  const students = [
+    { _id: "student-a", firstName: "A" },
+    { _id: "student-b", firstName: "B" },
+  ];
+  const candidates = buildClassRankingCandidates({
+    students,
+    subjectIds: ["math", "english", "science"],
+    results: [
+      { studentId: "student-a", subjectId: "math", total: 100 },
+      { studentId: "student-a", subjectId: "english", total: 100 },
+      { studentId: "student-b", subjectId: "math", total: 90 },
+      { studentId: "student-b", subjectId: "english", total: 90 },
+      { studentId: "student-b", subjectId: "science", total: 90 },
+    ],
+  });
+
+  const ranked = rankStudentsByAverage(candidates);
+  assert.equal(ranked.find((item) => item.studentId === "student-a").averageScore, 100);
+  assert.equal(ranked.find((item) => item.studentId === "student-a").position, null);
+  assert.equal(ranked.find((item) => item.studentId === "student-a").positionLabel, "Not ranked");
+  assert.equal(ranked.find((item) => item.studentId === "student-b").position, 1);
+});
+
+test("complete students are ranked using the same subject denominator", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "a" }, { _id: "b" }, { _id: "c" }],
+    subjectIds: ["math", "english"],
+    results: [
+      { studentId: "a", subjectId: "math", total: 100 },
+      { studentId: "a", subjectId: "english", total: 80 },
+      { studentId: "b", subjectId: "math", total: 90 },
+      { studentId: "b", subjectId: "english", total: 90 },
+      { studentId: "c", subjectId: "math", total: 90 },
+      { studentId: "c", subjectId: "english", total: 90 },
+    ],
+  });
+
+  const ranked = rankStudentsByAverage(candidates);
+  assert.deepEqual(
+    ranked.map((item) => [item.studentId, item.averageScore, item.position]),
+    [["a", 90, 1], ["b", 90, 1], ["c", 90, 1]],
+  );
+});
+
+test("an explicitly entered zero is a valid completed subject score", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "a" }],
+    subjectIds: ["math", "english"],
+    results: [
+      { studentId: "a", subjectId: "math", total: 0 },
+      { studentId: "a", subjectId: "english", total: 80 },
+    ],
+  });
+
+  assert.equal(candidates[0].subjectsCount, 2);
+  assert.equal(candidates[0].averageScore, 40);
+  assert.equal(candidates[0].eligible, true);
+});
+
+test("a subject contributes only once to a student's class average", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "a" }],
+    subjectIds: ["math", "english"],
+    results: [
+      { studentId: "a", subjectId: "math", total: 80 },
+      { studentId: "a", subjectId: "math", total: 100 },
+      { studentId: "a", subjectId: "english", total: 60 },
+    ],
+  });
+
+  assert.equal(candidates[0].subjectsCount, 2);
+  assert.equal(candidates[0].totalScore, 160);
+  assert.equal(candidates[0].averageScore, 80);
+  assert.equal(candidates[0].eligible, true);
+});
+
+test("classes without assigned subjects do not produce ranked students", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "a" }],
+    subjectIds: [],
+    results: [{ studentId: "a", subjectId: "math", total: 100 }],
+  });
+
+  assert.equal(candidates[0].eligible, false);
+  assert.equal(rankStudentsByAverage(candidates)[0].position, null);
 });
