@@ -910,6 +910,86 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     padding: 1mm !important;
   }
 
+  /* Keep summary and attendance compact so comments and approvals have room. */
+  .horizontal-section-row {
+    align-items: stretch !important;
+    gap: 1mm !important;
+    margin-bottom: 1mm !important;
+  }
+
+  .summary-box,
+  .attendance-box {
+    height: auto !important;
+    min-height: 0 !important;
+    align-self: start !important;
+  }
+
+  .summary-box .report-box-body,
+  .attendance-box .report-box-body {
+    padding: 0.8mm !important;
+  }
+
+  .summary-box .grid {
+    gap: 0.8mm !important;
+  }
+
+  .summary-box .grid > div {
+    padding: 1mm !important;
+    border-radius: 1mm !important;
+  }
+
+  .summary-box .grid p {
+    font-size: 5.5px !important;
+    line-height: 1.05 !important;
+  }
+
+  .summary-box .grid p.text-lg {
+    margin-top: 0.4mm !important;
+    font-size: 9px !important;
+    line-height: 1 !important;
+  }
+
+  .attendance-box > .report-box-body > div {
+    border-radius: 1mm !important;
+  }
+
+  .attendance-box h3 {
+    font-size: 7px !important;
+    line-height: 1.1 !important;
+  }
+
+  .attendance-box p {
+    line-height: 1.1 !important;
+  }
+
+  .attendance-box .px-4.py-3 {
+    padding: 1.2mm 1.5mm !important;
+  }
+
+  .attendance-box .grid > div {
+    min-height: 0 !important;
+    padding: 1mm 1.5mm !important;
+  }
+
+  .attendance-box .grid > div p:last-child {
+    margin-top: 0.3mm !important;
+    font-size: 9px !important;
+    line-height: 1 !important;
+  }
+
+  .attendance-box .border-t.px-4.py-4 {
+    padding: 1.2mm 1.5mm !important;
+  }
+
+  .attendance-box .h-2\\.5 {
+    height: 1.5mm !important;
+  }
+
+  .attendance-box .mt-2.flex.justify-between {
+    margin-top: 0.5mm !important;
+    font-size: 5px !important;
+  }
+
   .comments-row {
     gap: 1.5mm !important;
     margin-bottom: 1.5mm !important;
@@ -992,8 +1072,18 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .report-card-dense .comments-row,
   .report-card-dense .bottom-grid { gap: 0.8mm !important; margin-bottom: 0.8mm !important; }
   .report-card-dense .report-box-title { min-height: 3.5mm !important; font-size: 5.4px !important; }
-  .report-card-dense .report-box-body { padding: 0.6mm !important; }
-  .report-card-dense .comment-box { height: 13mm !important; }
+  .report-card-dense .report-box-body { padding: 0.45mm !important; }
+  .report-card-dense .horizontal-section-row { gap: 0.6mm !important; margin-bottom: 0.6mm !important; }
+  .report-card-dense .summary-box .grid { gap: 0.45mm !important; }
+  .report-card-dense .summary-box .grid > div { padding: 0.55mm !important; }
+  .report-card-dense .summary-box .grid p { font-size: 4.8px !important; }
+  .report-card-dense .summary-box .grid p.text-lg { font-size: 7.5px !important; }
+  .report-card-dense .attendance-box .px-4.py-3 { padding: 0.8mm 1mm !important; }
+  .report-card-dense .attendance-box .grid > div { min-height: 0 !important; padding: 0.6mm 1mm !important; }
+  .report-card-dense .attendance-box .grid > div p:last-child { font-size: 7.5px !important; }
+  .report-card-dense .attendance-box .border-t.px-4.py-4 { padding: 0.8mm 1mm !important; }
+  .report-card-dense .attendance-box .mt-2.flex.justify-between { display: none !important; }
+  .report-card-dense .comment-box { height: 16mm !important; min-height: 16mm !important; }
   .report-card-dense .comment-content { padding: 0.6mm 1mm !important; }
   .report-card-dense .comment-label { margin-bottom: 0.5mm !important; font-size: 5px !important; }
   .report-card-dense .comment-text { font-size: 5.4px !important; line-height: 1.05 !important; }
