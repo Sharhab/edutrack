@@ -40,7 +40,7 @@ test("class ranking uses competition ranks for tied averages", () => {
 });
 
 
-test("students with incomplete class-subject results are not ranked", () => {
+test("ranking uses subjects completed by all students with result data and ignores uncompleted subjects", () => {
   const students = [
     { _id: "student-a", firstName: "A" },
     { _id: "student-b", firstName: "B" },
@@ -59,9 +59,10 @@ test("students with incomplete class-subject results are not ranked", () => {
 
   const ranked = rankStudentsByAverage(candidates);
   assert.equal(ranked.find((item) => item.studentId === "student-a").averageScore, 100);
-  assert.equal(ranked.find((item) => item.studentId === "student-a").position, null);
-  assert.equal(ranked.find((item) => item.studentId === "student-a").positionLabel, "Not ranked");
-  assert.equal(ranked.find((item) => item.studentId === "student-b").position, 1);
+  assert.equal(ranked.find((item) => item.studentId === "student-a").position, 1);
+  assert.equal(ranked.find((item) => item.studentId === "student-b").averageScore, 90);
+  assert.equal(ranked.find((item) => item.studentId === "student-b").position, 2);
+  assert.equal(ranked.find((item) => item.studentId === "student-a").rankingSubjects, 2);
 });
 
 test("complete students are ranked using the same subject denominator", () => {
@@ -128,7 +129,7 @@ test("classes without assigned subjects do not produce ranked students", () => {
   assert.equal(rankStudentsByAverage(candidates)[0].position, null);
 });
 
-test("class snapshot statistics include partial averages but count only complete students as ranked", () => {
+test("class statistics use the shared completed-subject comparison set", () => {
   const candidates = buildClassRankingCandidates({
     students: [
       { _id: "partial-a", firstName: "A" },
@@ -149,10 +150,10 @@ test("class snapshot statistics include partial averages but count only complete
   const stats = calculateClassAverageStatistics(candidates);
 
   assert.equal(stats.studentsWithScores, 3);
-  assert.equal(stats.eligibleStudents, 1);
+  assert.equal(stats.eligibleStudents, 3);
   assert.equal(stats.highestAverage, 80);
-  assert.equal(stats.lowestAverage, 30);
-  assert.equal(stats.classAverage, 56.7);
+  assert.equal(stats.lowestAverage, 40);
+  assert.equal(stats.classAverage, 60);
 });
 
 test("generated report cards sort from highest to lowest average and leave missing scores last", () => {
@@ -180,4 +181,18 @@ test("report ordering uses alphabetical order only to break equal averages", () 
     ordered.map((item) => item.student.firstName),
     ["Amina", "Zara"],
   );
+});
+
+test("students without completed final subject totals remain unranked", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "a" }, { _id: "b" }],
+    subjectIds: ["math", "english"],
+    results: [
+      { studentId: "a", subjectId: "math", total: 75 },
+    ],
+  });
+
+  const ranked = rankStudentsByAverage(candidates);
+  assert.equal(ranked.find((item) => item.studentId === "a").position, 1);
+  assert.equal(ranked.find((item) => item.studentId === "b").position, null);
 });
