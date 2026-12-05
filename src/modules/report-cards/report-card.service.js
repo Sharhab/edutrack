@@ -6,6 +6,7 @@ import {
   buildClassRankingCandidates,
   isValidScore,
   rankStudentsByAverage,
+  sortReportCardsByAverageDescending,
 } from "./report-card-calculations.js";
 import { Student } from "../students/student.model.js";
 import { School } from "../schools/school.model.js";
@@ -1035,17 +1036,7 @@ export async function generateClassReportSheet({
     };
   });
 
-  finalStudents.sort((a, b) => {
-    if (a.position === null && b.position !== null) return 1;
-    if (a.position !== null && b.position === null) return -1;
-    if (a.position !== b.position) {
-      return (a.position ?? Infinity) - (b.position ?? Infinity);
-    }
-
-    return `${a.lastName} ${a.firstName}`.localeCompare(
-      `${b.lastName} ${b.firstName}`
-    );
-  });
+  const orderedStudents = sortReportCardsByAverageDescending(finalStudents);
 
   return {
     classReport: {
@@ -1063,7 +1054,7 @@ export async function generateClassReportSheet({
         name: term.name,
       },
       totalStudents: finalStudents.length,
-      students: finalStudents,
+      students: orderedStudents,
       gradeBands,
     },
   };
@@ -1228,6 +1219,10 @@ export async function generateClassReportCardsBundle({
     }
   }
 
+  // Present the generated report cards from highest average to lowest.
+  // Failed reports and reports without an average remain at the end.
+  const orderedReports = sortReportCardsByAverageDescending(reports);
+
   /* -------------------------------------------------------
      RESPONSE
   ------------------------------------------------------- */
@@ -1246,6 +1241,6 @@ export async function generateClassReportCardsBundle({
 
     generatedAt: new Date(),
 
-    reports,
+    reports: orderedReports,
   };
 }
