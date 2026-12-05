@@ -90,7 +90,7 @@ export async function listInvoices(
   })
     .populate(
       "studentId",
-      "firstName lastName admissionNumber"
+      "firstName middleName lastName admissionNumber"
     )
     .populate(
       "feeStructureId",
