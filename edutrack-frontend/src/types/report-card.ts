@@ -36,6 +36,7 @@ total: number | null;
 
 export type ReportCardSummary = {
   subjectsCount: number;
+  subjectsOffered?: number;
   totalScore: number | null;
   averageScore: number | null;
   position: number | null;
