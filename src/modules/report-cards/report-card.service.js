@@ -841,6 +841,13 @@ export async function generateStudentReportCard({
         nextTermResumptionDate: nextTerm?.startDate || null,
       },
 
+      gradingScale: (gradeBands || []).map((band) => ({
+        grade: band.grade,
+        minScore: band.minScore,
+        maxScore: band.maxScore,
+        remark: band.remark,
+      })),
+
       results: classSubjects.map((subject) => {
         const result = results.find(
           (item) => String(item.subjectId?._id || item.subjectId) === String(subject._id)
