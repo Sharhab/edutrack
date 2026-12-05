@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   calculateAverage,
+  calculateClassAverageStatistics,
   buildClassRankingCandidates,
   rankStudentsByAverage,
 } from "../src/modules/report-cards/report-card-calculations.js";
@@ -124,4 +125,31 @@ test("classes without assigned subjects do not produce ranked students", () => {
 
   assert.equal(candidates[0].eligible, false);
   assert.equal(rankStudentsByAverage(candidates)[0].position, null);
+});
+
+test("class snapshot statistics include partial averages but count only complete students as ranked", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [
+      { _id: "partial-a", firstName: "A" },
+      { _id: "complete-b", firstName: "B" },
+      { _id: "partial-c", firstName: "C" },
+    ],
+    subjectIds: ["math", "english", "science"],
+    results: [
+      { studentId: "partial-a", subjectId: "math", total: 40 },
+      { studentId: "partial-a", subjectId: "english", total: 20 },
+      { studentId: "complete-b", subjectId: "math", total: 80 },
+      { studentId: "complete-b", subjectId: "english", total: 70 },
+      { studentId: "complete-b", subjectId: "science", total: 90 },
+      { studentId: "partial-c", subjectId: "math", total: 60 },
+    ],
+  });
+
+  const stats = calculateClassAverageStatistics(candidates);
+
+  assert.equal(stats.studentsWithScores, 3);
+  assert.equal(stats.eligibleStudents, 1);
+  assert.equal(stats.highestAverage, 80);
+  assert.equal(stats.lowestAverage, 30);
+  assert.equal(stats.classAverage, 63.3);
 });
