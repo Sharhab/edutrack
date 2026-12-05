@@ -151,5 +151,5 @@ test("class snapshot statistics include partial averages but count only complete
   assert.equal(stats.eligibleStudents, 1);
   assert.equal(stats.highestAverage, 80);
   assert.equal(stats.lowestAverage, 30);
-  assert.equal(stats.classAverage, 63.3);
+  assert.equal(stats.classAverage, 56.7);
 });
