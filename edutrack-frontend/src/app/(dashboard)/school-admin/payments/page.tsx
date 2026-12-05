@@ -975,14 +975,11 @@ export default function PaymentsPage() {
                   </span>
 
                   <span>
-                    {
-                      receiptData.student
-                        ?.firstName
-                    }{" "}
-                    {
-                      receiptData.student
-                        ?.lastName
-                    }
+                    {[
+                      receiptData.student?.firstName,
+                      receiptData.student?.middleName,
+                      receiptData.student?.lastName,
+                    ].filter(Boolean).join(" ")}
                   </span>
                 </div>
 
