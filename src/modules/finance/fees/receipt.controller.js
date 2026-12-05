@@ -202,7 +202,7 @@ export async function listReceiptsHandler(req, res) {
       .populate({
         path: "studentId",
         select:
-          "firstName lastName admissionNumber",
+          "firstName middleName lastName admissionNumber",
       })
       .sort({
         issuedAt: -1,
@@ -264,7 +264,7 @@ export async function getReceiptByPaymentHandler(
       .populate({
         path: "studentId",
         select:
-          "firstName lastName admissionNumber",
+          "firstName middleName lastName admissionNumber",
       })
       .populate({
         path: "paymentId",
@@ -401,9 +401,7 @@ async function buildReceiptHtml(
     "#06b6d4";
 
   const studentName =
-    `${student.firstName || ""} ${
-      student.lastName || ""
-    }`.trim();
+    [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ");
 
   const amountPaid =
     Number(
@@ -1010,7 +1008,7 @@ export async function downloadReceiptHandler(
     }).populate({
       path: "studentId",
       select:
-        "firstName lastName admissionNumber",
+        "firstName middleName lastName admissionNumber",
     });
 
     if (!receipt) {
