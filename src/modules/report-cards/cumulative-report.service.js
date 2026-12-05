@@ -584,9 +584,7 @@ export async function generateCumulativeStudentReport({
   const positionLabel =
     currentStudentRanking?.positionLabel || "Not ranked";
 
-  const classStatistics = calculateClassAverageStatistics(
-    rankingCandidates.filter((candidate) => candidate.eligible)
-  );
+  const classStatistics = calculateClassAverageStatistics(rankingCandidates);
 
   /* =========================================
      FINAL REPORT RESPONSE
