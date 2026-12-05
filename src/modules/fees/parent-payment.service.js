@@ -174,7 +174,7 @@ export async function getParentChildren(parentUserId, schoolId) {
     schoolId,
     status: "active",
   })
-    .select("firstName lastName admissionNumber classId")
+    .select("firstName middleName lastName admissionNumber classId")
     .populate("classId", "name");
 }
 
