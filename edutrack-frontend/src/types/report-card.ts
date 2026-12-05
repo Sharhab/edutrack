@@ -116,6 +116,13 @@ export type StudentReportCard = {
 
   results: ReportCardSubject[];
 
+  gradingScale?: Array<{
+    grade: string;
+    minScore: number;
+    maxScore: number;
+    remark: string;
+  }>;
+
   summary: ReportCardSummary;
 
   attendance: AttendanceSummary;
