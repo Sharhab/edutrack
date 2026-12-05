@@ -49,25 +49,25 @@ const resultSchema = new mongoose.Schema(
 ca1: {
   type: Number,
   min: 0,
-  max: 10,
+  max: 100,
 },
 
 ca2: {
   type: Number,
   min: 0,
-  max: 10,
+  max: 100,
 },
 
 assignment: {
   type: Number,
   min: 0,
-  max: 10,
+  max: 100,
 },
 
 exam: {
   type: Number,
   min: 0,
-  max: 70,
+  max: 100,
 },
 
 /* =========================================
