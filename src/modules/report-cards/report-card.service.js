@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import {
   calculateAverage,
   calculateClassAverageStatistics,
+  buildClassRankingCandidates,
   isValidScore,
   rankStudentsByAverage,
 } from "./report-card-calculations.js";
@@ -766,42 +767,20 @@ export async function generateStudentReportCard({
     studentId: { $in: classmateIds },
     sessionId: sessionObjectId,
     termId: termObjectId,
-  }).select("studentId total ca1 ca2 assignment exam scores");
+  }).select("studentId subjectId total ca1 ca2 assignment exam scores");
 
-  const scoresByStudent = new Map();
+  const rankingResults = classResults
+    .map((result) => ({
+      studentId: result.studentId,
+      subjectId: result.subjectId,
+      total: getRecordedScore(result),
+    }))
+    .filter((result) => result.total !== null);
 
-  for (const result of classResults) {
-    if (!hasEnteredMarks(result)) {
-      continue;
-    }
-
-    const score = getRecordedScore(result);
-
-    if (score === null) {
-      continue;
-    }
-
-    const key = String(result.studentId);
-
-    if (!scoresByStudent.has(key)) {
-      scoresByStudent.set(key, []);
-    }
-
-    scoresByStudent.get(key).push(score);
-  }
-
-  const candidates = classmateIds.map((id) => {
-    const scores = scoresByStudent.get(String(id)) || [];
-
-    const studentAverage = scores.length
-      ? calculateAverage(scores).average
-      : null;
-
-    return {
-      studentId: id,
-      averageScore: studentAverage,
-      eligible: studentAverage !== null,
-    };
+  const candidates = buildClassRankingCandidates({
+    students: classmates,
+    results: rankingResults,
+    subjectIds: [...classSubjectIds],
   });
 
   const ranked = rankStudentsByAverage(candidates);
@@ -1027,19 +1006,19 @@ export async function generateClassReportSheet({
     }
   }
 
-  const candidates = Array.from(rows.values()).map((row) => ({
-    studentId: row.studentId,
-    studentName: `${row.firstName} ${row.lastName}`.trim(),
-    averageScore:
-      row.subjectCount > 0
-        ? calculateAverage(
-            row.subjects
-              .map((subject) => subject.total)
-              .filter((score) => score !== null)
-          ).average
-        : null,
-    eligible: row.subjectCount > 0,
-  }));
+  const rankingResults = results
+    .map((result) => ({
+      studentId: result.studentId,
+      subjectId: result.subjectId?._id || result.subjectId,
+      total: getRecordedScore(result),
+    }))
+    .filter((result) => result.total !== null);
+
+  const candidates = buildClassRankingCandidates({
+    students,
+    results: rankingResults,
+    subjectIds: [...classSubjectIds],
+  });
 
   const ranked = rankStudentsByAverage(candidates);
   const rankedById = new Map(
