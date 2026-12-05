@@ -82,10 +82,12 @@ export function calculateClassAverageStatistics(students = []) {
   // students are not yet eligible for final ranking. Ranking eligibility
   // remains a separate policy and is counted independently below.
   const studentsWithScores = students
-    .filter((student) => isValidScore(student.averageScore))
+    .filter((student) =>
+      isValidScore(student.partialAverageScore ?? student.averageScore)
+    )
     .map((student) => ({
       ...student,
-      averageScore: Number(student.averageScore),
+      averageScore: Number(student.partialAverageScore ?? student.averageScore),
     }));
 
   const eligibleStudents = studentsWithScores.filter(
