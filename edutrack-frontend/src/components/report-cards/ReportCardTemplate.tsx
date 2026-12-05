@@ -78,6 +78,7 @@ export default function ReportCardTemplate({
     session,
     term,
     results,
+    gradingScale = [],
     summary,
     attendance,
     comments,
@@ -99,6 +100,8 @@ export default function ReportCardTemplate({
       year: "numeric",
     })
   : null;
+  const subjectCount = Array.isArray(results) ? results.length : 0;
+  const isDenseReport = subjectCount > 18;
   const averageScore = Number(summary?.averageScore || 0);
   const performance = getPerformanceRemark(averageScore);
 
@@ -969,7 +972,42 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   overflow-wrap: anywhere;
 }
   
-.report-footer {
+/* Compact print mode for long subject lists: keep the full report on one A4 sheet. */
+  .report-card-dense .report-card-header { min-height: 23mm !important; padding: 1mm 2.5mm !important; }
+  .report-card-dense .school-arabic-name { font-size: 8px !important; }
+  .report-card-dense .school-name { font-size: 14px !important; }
+  .report-card-dense .school-motto,
+  .report-card-dense .school-address,
+  .report-card-dense .school-contact { font-size: 6px !important; }
+  .report-card-dense .report-content { padding: 1mm 2.5mm 1mm !important; }
+  .report-card-dense .section-title { margin-bottom: 0.4mm !important; padding-bottom: 0.2mm !important; }
+  .report-card-dense .student-information { margin-bottom: 0.8mm !important; }
+  .report-card-dense .student-info-item { padding: 0.65mm 1mm !important; }
+  .report-card-dense .academic-section { margin-bottom: 0.8mm !important; }
+  .report-card-dense .academic-table-wrapper .report-subject-table th,
+  .report-card-dense .academic-table-wrapper .report-subject-table td {
+    padding: 0.45px 1.2px !important; font-size: 5.2px !important; line-height: 0.95 !important;
+  }
+  .report-card-dense .horizontal-section-row,
+  .report-card-dense .comments-row,
+  .report-card-dense .bottom-grid { gap: 0.8mm !important; margin-bottom: 0.8mm !important; }
+  .report-card-dense .report-box-title { min-height: 3.5mm !important; font-size: 5.4px !important; }
+  .report-card-dense .report-box-body { padding: 0.6mm !important; }
+  .report-card-dense .comment-box { height: 13mm !important; }
+  .report-card-dense .comment-content { padding: 0.6mm 1mm !important; }
+  .report-card-dense .comment-label { margin-bottom: 0.5mm !important; font-size: 5px !important; }
+  .report-card-dense .comment-text { font-size: 5.4px !important; line-height: 1.05 !important; }
+  .report-card-dense .writing-lines { gap: 1mm !important; margin-top: 0.5mm !important; }
+  .report-card-dense .grading-table th,
+  .report-card-dense .grading-table td { padding: 0.35mm 0.4mm !important; font-size: 4.6px !important; line-height: 0.95 !important; }
+  .report-card-dense .approval-area { padding: 0.6mm !important; gap: 0.8mm !important; }
+  .report-card-dense .signature-space,
+  .report-card-dense .principal-signature-space { height: 3.5mm !important; margin-bottom: 0.4mm !important; }
+  .report-card-dense .signature-label,
+  .report-card-dense .approval-date { font-size: 4.8px !important; }
+  .report-card-dense .next-term-resumption { margin-top: 0.5mm !important; padding: 0.5mm !important; font-size: 5.5px !important; }
+
+  .report-footer {
   display: none !important;
 }
 
@@ -1092,7 +1130,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         }
       `}</style>
 
-      <div className="report-card-page">
+      <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
         <div className="report-card-paper">
           {/* HEADER */}
            
@@ -1378,36 +1416,21 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                     </thead>
 
                     <tbody>
-                      <tr>
-                        <td>A</td>
-                        <td>80–100</td>
-                        <td>Excellent</td>
-                      </tr>
-                      <tr>
-                        <td>B</td>
-                        <td>70–79</td>
-                        <td>Very Good</td>
-                      </tr>
-                      <tr>
-                        <td>C</td>
-                        <td>60–69</td>
-                        <td>Good</td>
-                      </tr>
-                      <tr>
-                        <td>D</td>
-                        <td>50–59</td>
-                        <td>Fair</td>
-                      </tr>
-                      <tr>
-                        <td>E</td>
-                        <td>40–49</td>
-                        <td>Pass</td>
-                      </tr>
-                      <tr>
-                        <td>F</td>
-                        <td>0–39</td>
-                        <td>Fail</td>
-                      </tr>
+                      {gradingScale.length > 0 ? (
+                        [...gradingScale]
+                          .sort((a, b) => a.minScore - b.minScore)
+                          .map((band) => (
+                            <tr key={band.grade}>
+                              <td>{band.grade}</td>
+                              <td>{band.minScore}–{band.maxScore}</td>
+                              <td>{band.remark}</td>
+                            </tr>
+                          ))
+                      ) : (
+                        <tr>
+                          <td colSpan={3}>No grading scale configured</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
