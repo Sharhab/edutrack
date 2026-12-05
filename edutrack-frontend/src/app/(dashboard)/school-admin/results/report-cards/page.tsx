@@ -341,8 +341,20 @@ export default function ReportCardsDashboardPage() {
     </p>
 
     <div className="mt-4 space-y-1">
-      {classReportData.reports
-        ?.slice(0, 5)
+      {[...(classReportData.reports || [])]
+        .sort((a: any, b: any) => {
+          const scoreA = Number(a.reportCard?.summary?.averageScore ?? a.summary?.averageScore);
+          const scoreB = Number(b.reportCard?.summary?.averageScore ?? b.summary?.averageScore);
+          const validA = Number.isFinite(scoreA);
+          const validB = Number.isFinite(scoreB);
+          if (validA && !validB) return -1;
+          if (!validA && validB) return 1;
+          if (validA && validB && scoreA !== scoreB) return scoreB - scoreA;
+          const nameA = `${a.reportCard?.student?.lastName || a.student?.lastName || ""} ${a.reportCard?.student?.firstName || a.student?.firstName || ""}`.trim();
+          const nameB = `${b.reportCard?.student?.lastName || b.student?.lastName || ""} ${b.reportCard?.student?.firstName || b.student?.firstName || ""}`.trim();
+          return nameA.localeCompare(nameB);
+        })
+        .slice(0, 5)
         .map((item: any) => (
           <div
             key={item.reportCard.student._id}
@@ -394,8 +406,20 @@ export default function ReportCardsDashboardPage() {
     </p>
 
     <div className="mt-4 space-y-1">
-      {bundleData.reports
-        ?.slice(0, 5)
+      {[...(bundleData.reports || [])]
+        .sort((a: any, b: any) => {
+          const scoreA = Number(a.reportCard?.summary?.averageScore ?? a.summary?.averageScore);
+          const scoreB = Number(b.reportCard?.summary?.averageScore ?? b.summary?.averageScore);
+          const validA = Number.isFinite(scoreA);
+          const validB = Number.isFinite(scoreB);
+          if (validA && !validB) return -1;
+          if (!validA && validB) return 1;
+          if (validA && validB && scoreA !== scoreB) return scoreB - scoreA;
+          const nameA = `${a.reportCard?.student?.lastName || a.student?.lastName || ""} ${a.reportCard?.student?.firstName || a.student?.firstName || ""}`.trim();
+          const nameB = `${b.reportCard?.student?.lastName || b.student?.lastName || ""} ${b.student?.firstName || b.student?.firstName || ""}`.trim();
+          return nameA.localeCompare(nameB);
+        })
+        .slice(0, 5)
         .map((item: any) => (
           <div
             key={item.reportCard.student._id}
