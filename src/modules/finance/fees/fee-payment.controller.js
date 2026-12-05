@@ -28,7 +28,7 @@ export async function getPaymentsHandler(
       })
         .populate(
           "studentId",
-          "firstName lastName"
+          "firstName middleName lastName"
         )
         .populate(
           "studentFeeId"
@@ -246,7 +246,7 @@ export async function getStudentFeesHandler(
       )
         .populate(
           "studentId",
-          "firstName lastName"
+          "firstName middleName lastName"
         )
         .sort({
           createdAt: -1,
@@ -742,7 +742,7 @@ export async function getSchoolInvoices(req, res) {
       })
         .populate(
           "studentId",
-          "firstName lastName"
+          "firstName middleName lastName"
         )
         .sort({
           createdAt: -1,
@@ -778,7 +778,7 @@ export async function getInvoices(req, res) {
     const schoolId = req.user.schoolId;
 
     const invoices = await StudentFee.find({ schoolId })
-      .populate("studentId", "firstName lastName")
+      .populate("studentId", "firstName middleName lastName")
       .sort({ createdAt: -1 });
 
     res.json({
@@ -810,7 +810,7 @@ export async function getInvoiceById(req, res) {
   schoolId,
 }).populate({
   path: "studentId",
-  select: "firstName lastName admissionNumber classId",
+  select: "firstName middleName lastName admissionNumber classId",
   populate: {
     path: "classId",
     select: "name level",
