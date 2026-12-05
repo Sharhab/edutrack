@@ -1619,7 +1619,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 <div className="report-box-body">
                   <ReportCardSummary
                     summary={summary}
-                    subjectsCount={subjectCount}
                     brandColor={brandColor}
                   />
                 </div>

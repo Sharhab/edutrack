@@ -794,9 +794,7 @@ export async function generateStudentReportCard({
   const positionLabel =
     studentRank?.positionLabel || "Not ranked";
 
-  const classStatistics = calculateClassAverageStatistics(
-    candidates.filter((candidate) => candidate.eligible)
-  );
+  const classStatistics = calculateClassAverageStatistics(candidates);
 
   return {
     reportCard: {
@@ -868,6 +866,7 @@ export async function generateStudentReportCard({
 
       summary: {
         subjectsCount: scoreSummary.count,
+        subjectsOffered: classSubjects.length,
         totalScore,
         averageScore,
         position,
