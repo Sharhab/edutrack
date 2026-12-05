@@ -21,25 +21,25 @@ const resultItemSchema = z
     ca1: z
       .number()
       .min(0, "CA1 cannot be negative")
-      .max(10, "CA1 cannot exceed 10")
+      .max(100, "CA1 cannot exceed 100")
       .optional(),
 
     ca2: z
       .number()
       .min(0, "CA2 cannot be negative")
-      .max(10, "CA2 cannot exceed 10")
+      .max(100, "CA2 cannot exceed 100")
       .optional(),
 
     assignment: z
       .number()
       .min(0, "Assignment cannot be negative")
-      .max(10, "Assignment cannot exceed 10")
+      .max(100, "Assignment cannot exceed 100")
       .optional(),
 
     exam: z
       .number()
       .min(0, "Exam cannot be negative")
-      .max(70, "Exam cannot exceed 70")
+      .max(100, "Exam cannot exceed 100")
       .optional(),
 
     /*
