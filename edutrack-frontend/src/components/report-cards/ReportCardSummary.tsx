@@ -9,13 +9,11 @@ import type {
 
 type Props = {
   summary: ReportCardSummaryType;
-  subjectsCount?: number;
   brandColor?: string;
 };
 
 export default function ReportCardSummary({
   summary,
-  subjectsCount,
   brandColor = "#0f766e",
 }: Props) {
   const formatScore = (
@@ -34,8 +32,8 @@ export default function ReportCardSummary({
 
   const cards = [
     {
-      title: "Subjects",
-      value: subjectsCount ?? summary.subjectsCount,
+      title: "Subjects Scored / Offered",
+      value: `${summary.subjectsCount ?? 0} / ${summary.subjectsOffered ?? summary.subjectsCount ?? 0}`,
     },
     {
       title: "Total Score",
@@ -50,15 +48,15 @@ export default function ReportCardSummary({
       value: summary.positionLabel || "Not ranked",
     },
     {
-      title: "Class Average",
+      title: "Current Class Average",
       value: formatScore(summary.classAverage),
     },
     {
-      title: "Highest in Class",
+      title: "Current Highest",
       value: formatScore(summary.highestInClass),
     },
     {
-      title: "Lowest in Class",
+      title: "Current Lowest",
       value: formatScore(summary.lowestInClass),
     },
     {
