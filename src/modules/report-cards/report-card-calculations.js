@@ -108,6 +108,62 @@ export function calculateClassAverageStatistics(students = []) {
   };
 }
 
+
+/**
+ * Build one comparable average for every student in a class.
+ *
+ * A student is rank-eligible only after receiving a valid final
+ * total in every active subject assigned to the class. Partial
+ * averages remain visible, but cannot distort class positions.
+ *
+ * results must contain normalized { studentId, subjectId, total }
+ * entries where total is a valid final score or null.
+ */
+export function buildClassRankingCandidates({
+  students = [],
+  results = [],
+  subjectIds = [],
+} = {}) {
+  const expectedSubjects = new Set(subjectIds.map(String));
+  const scoresByStudent = new Map();
+
+  for (const result of results) {
+    if (!isValidScore(result.total)) continue;
+
+    const studentKey = String(result.studentId);
+    const subjectKey = String(result.subjectId);
+
+    if (!expectedSubjects.has(subjectKey)) continue;
+
+    if (!scoresByStudent.has(studentKey)) {
+      scoresByStudent.set(studentKey, new Map());
+    }
+
+    // A subject contributes once, even if legacy data contains duplicates.
+    scoresByStudent.get(studentKey).set(subjectKey, Number(result.total));
+  }
+
+  return students.map((student) => {
+    const studentId = student._id ?? student.studentId;
+    const subjectScores = scoresByStudent.get(String(studentId)) ?? new Map();
+    const scores = [...subjectScores.values()];
+    const summary = calculateAverage(scores);
+    const complete = expectedSubjects.size > 0 &&
+      subjectScores.size === expectedSubjects.size;
+
+    return {
+      studentId,
+      studentName: [student.firstName, student.lastName].filter(Boolean).join(" "),
+      totalScore: summary.total,
+      subjectsCount: summary.count,
+      averageScore: summary.average,
+      eligible: complete,
+      completedSubjects: summary.count,
+      requiredSubjects: expectedSubjects.size,
+    };
+  });
+}
+
 /**
  * Rank students by average score using competition ranking.
  *
