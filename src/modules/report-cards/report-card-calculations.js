@@ -82,10 +82,12 @@ export function calculateClassAverageStatistics(students = []) {
   // students are not yet eligible for final ranking. Ranking eligibility
   // remains a separate policy and is counted independently below.
   const studentsWithScores = students
-    .filter((student) => isValidScore(student.averageScore))
+    .filter((student) =>
+      isValidScore(student.partialAverageScore ?? student.averageScore)
+    )
     .map((student) => ({
       ...student,
-      averageScore: Number(student.averageScore),
+      averageScore: Number(student.partialAverageScore ?? student.averageScore),
     }));
 
   const eligibleStudents = studentsWithScores.filter(
@@ -133,7 +135,7 @@ export function buildClassRankingCandidates({
   results = [],
   subjectIds = [],
 } = {}) {
-  const expectedSubjects = new Set(subjectIds.map(String));
+  const allowedSubjects = new Set(subjectIds.map(String));
   const scoresByStudent = new Map();
 
   for (const result of results) {
@@ -142,7 +144,7 @@ export function buildClassRankingCandidates({
     const studentKey = String(result.studentId);
     const subjectKey = String(result.subjectId);
 
-    if (!expectedSubjects.has(subjectKey)) continue;
+    if (!allowedSubjects.has(subjectKey)) continue;
 
     if (!scoresByStudent.has(studentKey)) {
       scoresByStudent.set(studentKey, new Map());
@@ -152,23 +154,46 @@ export function buildClassRankingCandidates({
     scoresByStudent.get(studentKey).set(subjectKey, Number(result.total));
   }
 
+  // Build the comparison set from actual completed result data.
+  // A class subject with no completed result is not forced into the
+  // denominator. Only subjects completed by every participating student
+  // are used for ranking, so all ranked students share the same denominator.
+  const participatingStudents = students
+    .map((student) => String(student._id ?? student.studentId))
+    .filter((studentId) => (scoresByStudent.get(studentId)?.size ?? 0) > 0);
+
+  const comparableSubjectIds = subjectIds
+    .map(String)
+    .filter((subjectId) =>
+      participatingStudents.length > 0 &&
+      participatingStudents.every((studentId) =>
+        scoresByStudent.get(studentId)?.has(subjectId)
+      )
+    );
+
   return students.map((student) => {
     const studentId = student._id ?? student.studentId;
     const subjectScores = scoresByStudent.get(String(studentId)) ?? new Map();
-    const scores = [...subjectScores.values()];
-    const summary = calculateAverage(scores);
-    const complete = expectedSubjects.size > 0 &&
-      subjectScores.size === expectedSubjects.size;
+    const completedScores = [...subjectScores.values()];
+    const partialSummary = calculateAverage(completedScores);
+    const comparableScores = comparableSubjectIds
+      .map((subjectId) => subjectScores.get(subjectId))
+      .filter(isValidScore);
+    const rankingSummary = calculateAverage(comparableScores);
+    const eligible = comparableSubjectIds.length > 0 &&
+      comparableScores.length === comparableSubjectIds.length;
 
     return {
       studentId,
       studentName: [student.firstName, student.lastName].filter(Boolean).join(" "),
-      totalScore: summary.total,
-      subjectsCount: summary.count,
-      averageScore: summary.average,
-      eligible: complete,
-      completedSubjects: summary.count,
-      requiredSubjects: expectedSubjects.size,
+      totalScore: eligible ? rankingSummary.total : partialSummary.total,
+      subjectsCount: partialSummary.count,
+      averageScore: eligible ? rankingSummary.average : null,
+      partialAverageScore: partialSummary.average,
+      eligible,
+      completedSubjects: partialSummary.count,
+      rankingSubjects: comparableSubjectIds.length,
+      requiredSubjects: comparableSubjectIds.length,
     };
   });
 }
