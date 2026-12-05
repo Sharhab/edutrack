@@ -9,11 +9,13 @@ import type {
 
 type Props = {
   summary: ReportCardSummaryType;
+  subjectsCount?: number;
   brandColor?: string;
 };
 
 export default function ReportCardSummary({
   summary,
+  subjectsCount,
   brandColor = "#0f766e",
 }: Props) {
   const formatScore = (
@@ -33,7 +35,7 @@ export default function ReportCardSummary({
   const cards = [
     {
       title: "Subjects",
-      value: summary.subjectsCount,
+      value: subjectsCount ?? summary.subjectsCount,
     },
     {
       title: "Total Score",
