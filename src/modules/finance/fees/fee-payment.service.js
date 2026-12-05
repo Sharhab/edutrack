@@ -634,7 +634,7 @@ export async function assignFeeToClass({
   const students = await mongoose.model("Student").find({
     schoolId,
     classId,
-  }).select("_id firstName lastName admissionNumber");
+  }).select("_id firstName middleName lastName admissionNumber");
 
   const results = [];
 
@@ -663,6 +663,7 @@ export async function assignFeeToClass({
         studentId: student._id,
         studentName: [
           student.firstName,
+          student.middleName,
           student.lastName,
         ].filter(Boolean).join(" "),
         admissionNumber: student.admissionNumber || "",
@@ -707,7 +708,7 @@ export async function assignFeeToClass({
 
 export async function listInvoices(schoolId) {
   return Invoice.find({ schoolId })
-    .populate("studentId", "firstName lastName admissionNumber")
+    .populate("studentId", "firstName middleName lastName admissionNumber")
     .populate("sessionId", "name")
     .populate("termId", "name")
     .sort({ createdAt: -1 });
@@ -750,7 +751,7 @@ export async function getSchoolPayments(user) {
   const payments = await Payment.find({ schoolId })
     .populate({
       path: "studentId",
-      select: "firstName lastName admissionNumber classId",
+      select: "firstName middleName lastName admissionNumber classId",
       populate: {
         path: "classId",
         select: "name level",
@@ -788,7 +789,7 @@ export async function getSchoolPayments(user) {
         : null,
 
       studentName: student
-        ? `${student.firstName} ${student.lastName}`
+        ? [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ")
         : "Unknown Student",
 
       studentFeeId: fee
