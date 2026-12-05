@@ -78,23 +78,31 @@ export function calculateAverage(scores = [], decimalPlaces = 1) {
  * Students with null or invalid averages are excluded.
  */
 export function calculateClassAverageStatistics(students = []) {
-  const eligible = students
+  // Partial averages are useful as a live class snapshot even when
+  // students are not yet eligible for final ranking. Ranking eligibility
+  // remains a separate policy and is counted independently below.
+  const studentsWithScores = students
     .filter((student) => isValidScore(student.averageScore))
     .map((student) => ({
       ...student,
       averageScore: Number(student.averageScore),
     }));
 
-  if (eligible.length === 0) {
+  const eligibleStudents = studentsWithScores.filter(
+    (student) => student.eligible !== false
+  ).length;
+
+  if (studentsWithScores.length === 0) {
     return {
       highestAverage: null,
       lowestAverage: null,
       classAverage: null,
-      eligibleStudents: 0,
+      eligibleStudents,
+      studentsWithScores: 0,
     };
   }
 
-  const averages = eligible.map(
+  const averages = studentsWithScores.map(
     (student) => student.averageScore
   );
 
@@ -104,7 +112,8 @@ export function calculateClassAverageStatistics(students = []) {
     highestAverage: roundScore(Math.max(...averages)),
     lowestAverage: roundScore(Math.min(...averages)),
     classAverage: classAverage.average,
-    eligibleStudents: eligible.length,
+    eligibleStudents,
+    studentsWithScores: studentsWithScores.length,
   };
 }
 
