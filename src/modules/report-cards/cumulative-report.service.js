@@ -576,7 +576,7 @@ export async function generateCumulativeStudentReport({
 
   const currentStudentRanking = ranked.find(
     (item) =>
-      item.studentId === String(studentObjectId)
+      String(item.studentId) === String(studentObjectId)
   );
 
   const position = currentStudentRanking?.position ?? null;
