@@ -6,6 +6,7 @@ import {
   calculateClassAverageStatistics,
   buildClassRankingCandidates,
   rankStudentsByAverage,
+  sortReportCardsByAverageDescending,
 } from "../src/modules/report-cards/report-card-calculations.js";
 
 test("report-card average counts only valid final subject totals", () => {
@@ -152,4 +153,31 @@ test("class snapshot statistics include partial averages but count only complete
   assert.equal(stats.highestAverage, 80);
   assert.equal(stats.lowestAverage, 30);
   assert.equal(stats.classAverage, 56.7);
+});
+
+test("generated report cards sort from highest to lowest average and leave missing scores last", () => {
+  const ordered = sortReportCardsByAverageDescending([
+    { student: { firstName: "Low" }, summary: { averageScore: 20 } },
+    { student: { firstName: "No score" }, summary: { averageScore: null } },
+    { student: { firstName: "Top" }, summary: { averageScore: 85 } },
+    { student: { firstName: "Middle" }, averageScore: 50 },
+    { student: { firstName: "Failed" }, error: true },
+  ]);
+
+  assert.deepEqual(
+    ordered.map((item) => item.student.firstName),
+    ["Top", "Middle", "Low", "Failed", "No score"],
+  );
+});
+
+test("report ordering uses alphabetical order only to break equal averages", () => {
+  const ordered = sortReportCardsByAverageDescending([
+    { student: { firstName: "Zara" }, summary: { averageScore: 70 } },
+    { student: { firstName: "Amina" }, summary: { averageScore: 70 } },
+  ]);
+
+  assert.deepEqual(
+    ordered.map((item) => item.student.firstName),
+    ["Amina", "Zara"],
+  );
 });
