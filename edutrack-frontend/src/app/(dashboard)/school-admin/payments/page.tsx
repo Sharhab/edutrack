@@ -929,16 +929,57 @@ export default function PaymentsPage() {
 
             {/* HEADER */}
 
-            <div className="text-center border-b p-4">
+            <div
+              className="border-b p-4"
+              style={{
+                borderTop: `6px solid ${receiptData.school?.themeColor || "#06b6d4"}`,
+              }}
+            >
+              <div className="flex items-center gap-4">
+                {receiptData.school?.logo ? (
+                  <img
+                    src={receiptData.school.logo}
+                    alt={`${receiptData.school?.name || "School"} logo`}
+                    className="h-16 w-16 shrink-0 rounded-lg object-contain"
+                  />
+                ) : (
+                  <div
+                    className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg text-xl font-bold text-white"
+                    style={{
+                      backgroundColor: receiptData.school?.themeColor || "#06b6d4",
+                    }}
+                  >
+                    {(receiptData.school?.name || "S").charAt(0).toUpperCase()}
+                  </div>
+                )}
 
-              <h1 className="text-lg font-bold uppercase tracking-wide">
-                School Payment Receipt
-              </h1>
+                <div className="min-w-0 flex-1 text-center">
+                  <h1
+                    className="text-lg font-bold uppercase tracking-wide"
+                    style={{
+                      color: receiptData.school?.themeColor || "#0f172a",
+                    }}
+                  >
+                    {receiptData.school?.name || "School"}
+                  </h1>
 
-              <p className="text-xs text-gray-500">
-                Official Transaction Record
-              </p>
+                  {receiptData.school?.address ? (
+                    <p className="mt-1 text-xs text-gray-500">
+                      {receiptData.school.address}
+                    </p>
+                  ) : null}
 
+                  <p className="text-xs text-gray-500">
+                    {receiptData.school?.phone || ""}
+                    {receiptData.school?.phone && receiptData.school?.email ? " • " : ""}
+                    {receiptData.school?.email || ""}
+                  </p>
+
+                  <p className="mt-2 text-sm font-bold uppercase tracking-wide text-gray-800">
+                    Official Payment Receipt
+                  </p>
+                </div>
+              </div>
             </div>
 
             {/* RECEIPT BODY */}
