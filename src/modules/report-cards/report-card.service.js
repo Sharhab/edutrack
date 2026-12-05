@@ -715,12 +715,16 @@ export async function generateStudentReportCard({
       }
     : null;
   
-  const recordedResults = results.filter(hasEnteredMarks);
+  // Only subjects with a valid final total count toward the
+  // student's average, subject count, and class ranking.
+  // A partial CA/assignment mark without a valid total must not
+  // inflate the subject count or make the student's average appear
+  // to cover more subjects than were actually included.
+  const recordedResults = results.filter(
+    (result) => getRecordedScore(result) !== null
+  );
 
-  const recordedScores = recordedResults
-    .map(getRecordedScore)
-    .filter((score) => score !== null);
-
+  const recordedScores = recordedResults.map(getRecordedScore);
   const scoreSummary = calculateAverage(recordedScores);
 
   const totalScore = scoreSummary.total;
@@ -884,7 +888,7 @@ export async function generateStudentReportCard({
       }),
 
       summary: {
-        subjectsCount: recordedResults.length,
+        subjectsCount: scoreSummary.count,
         totalScore,
         averageScore,
         position,
