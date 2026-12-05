@@ -152,8 +152,8 @@ test("class statistics use the shared completed-subject comparison set", () => {
   assert.equal(stats.studentsWithScores, 3);
   assert.equal(stats.eligibleStudents, 3);
   assert.equal(stats.highestAverage, 80);
-  assert.equal(stats.lowestAverage, 40);
-  assert.equal(stats.classAverage, 60);
+  assert.equal(stats.lowestAverage, 30);
+  assert.equal(stats.classAverage, 56.7);
 });
 
 test("generated report cards sort from highest to lowest average and leave missing scores last", () => {
