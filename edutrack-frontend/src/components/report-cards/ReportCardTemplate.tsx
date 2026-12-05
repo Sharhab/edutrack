@@ -101,7 +101,7 @@ export default function ReportCardTemplate({
     })
   : null;
   const subjectCount = Array.isArray(results) ? results.length : 0;
-  const isDenseReport = subjectCount > 18;
+  const isDenseReport = subjectCount > 15;
   const averageScore = Number(summary?.averageScore || 0);
   const performance = getPerformanceRemark(averageScore);
 
@@ -1128,6 +1128,165 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           size: A4 portrait;
           margin: 0;
         }
+
+        /* Final print alignment and long-subject safeguards */
+        .report-card-header {
+          grid-template-columns: 24mm minmax(0, 1fr) !important;
+          align-items: center !important;
+          min-height: 30mm !important;
+          padding: 1.5mm 3mm !important;
+          position: relative !important;
+        }
+        .report-card-header .logo-area {
+          width: 19mm !important;
+          height: 19mm !important;
+          min-width: 19mm !important;
+          min-height: 19mm !important;
+          align-self: center !important;
+          justify-self: start !important;
+          margin: 0 !important;
+          position: relative !important;
+          z-index: 1 !important;
+        }
+        .report-card-header .school-heading {
+          align-self: center !important;
+          padding: 0 2mm !important;
+          text-align: center !important;
+        }
+        @media print {
+          .report-card-header {
+            min-height: 28mm !important;
+            padding: 1mm 2.5mm !important;
+          }
+          .report-card-header .logo-area {
+            width: 18mm !important;
+            height: 18mm !important;
+            min-width: 18mm !important;
+            min-height: 18mm !important;
+          }
+          .report-card-dense .report-card-header {
+            min-height: 24mm !important;
+          }
+          .report-card-dense .report-content {
+            padding: 0.8mm 2mm !important;
+            gap: 0 !important;
+          }
+          .report-card-dense .academic-table-wrapper .report-subject-table {
+            border-collapse: collapse !important;
+            table-layout: fixed !important;
+          }
+          .report-card-dense .academic-table-wrapper .report-subject-table thead tr,
+          .report-card-dense .academic-table-wrapper .report-subject-table tbody tr {
+            height: 3.2mm !important;
+            max-height: 3.2mm !important;
+          }
+          .report-card-dense .academic-table-wrapper .report-subject-table th,
+          .report-card-dense .academic-table-wrapper .report-subject-table td {
+            height: 3.2mm !important;
+            max-height: 3.2mm !important;
+            padding: 0.15mm 0.45mm !important;
+            font-size: 5px !important;
+            line-height: 1 !important;
+            vertical-align: middle !important;
+            white-space: nowrap !important;
+            overflow: hidden !important;
+          }
+          .report-card-dense .academic-table-wrapper .report-subject-table td:first-child {
+            white-space: normal !important;
+            overflow-wrap: anywhere !important;
+          }
+          .report-card-dense .academic-section,
+          .report-card-dense .section-title,
+          .report-card-dense .student-information {
+            margin-bottom: 0.5mm !important;
+          }
+          .report-card-dense .section-title {
+            min-height: 2.8mm !important;
+            padding-bottom: 0.15mm !important;
+          }
+          .report-card-dense .section-title-bar {
+            height: 2.5mm !important;
+          }
+          .report-card-dense .student-info-item {
+            padding: 0.45mm 0.7mm !important;
+          }
+          .report-card-dense .student-info-label {
+            font-size: 4.5px !important;
+          }
+          .report-card-dense .student-info-value {
+            font-size: 5.5px !important;
+          }
+          .report-card-dense .horizontal-section-row {
+            gap: 0.7mm !important;
+            margin: 0 0 0.7mm !important;
+          }
+          .report-card-dense .report-box-title {
+            min-height: 2.8mm !important;
+            font-size: 4.8px !important;
+          }
+          .report-card-dense .report-box-body {
+            padding: 0.45mm !important;
+          }
+          .report-card-dense .summary-box .grid {
+            gap: 0.6mm !important;
+          }
+          .report-card-dense .summary-box .grid > div {
+            padding: 0.65mm !important;
+            border-radius: 1mm !important;
+          }
+          .report-card-dense .summary-box .grid p {
+            font-size: 5px !important;
+            line-height: 1 !important;
+          }
+          .report-card-dense .summary-box .grid p.text-lg {
+            font-size: 8px !important;
+            margin-top: 0.3mm !important;
+          }
+          .report-card-dense .comments-row,
+          .report-card-dense .bottom-grid {
+            gap: 0.7mm !important;
+            margin: 0 0 0.7mm !important;
+          }
+          .report-card-dense .comment-box {
+            height: 10mm !important;
+            min-height: 10mm !important;
+          }
+          .report-card-dense .comment-content {
+            padding: 0.45mm 0.7mm !important;
+          }
+          .report-card-dense .comment-text {
+            font-size: 4.8px !important;
+            line-height: 1.05 !important;
+          }
+          .report-card-dense .writing-lines {
+            display: none !important;
+          }
+          .report-card-dense .grading-table th,
+          .report-card-dense .grading-table td {
+            padding: 0.25mm !important;
+            font-size: 4.5px !important;
+            line-height: 1 !important;
+          }
+          .report-card-dense .approval-area {
+            padding: 0.4mm !important;
+            gap: 0.5mm !important;
+          }
+          .report-card-dense .signature-space,
+          .report-card-dense .principal-signature-space {
+            height: 2.5mm !important;
+            margin-bottom: 0.25mm !important;
+          }
+          .report-card-dense .signature-label,
+          .report-card-dense .approval-date {
+            font-size: 4.4px !important;
+          }
+          .report-card-dense .next-term-resumption {
+            margin-top: 0.4mm !important;
+            padding: 0.4mm !important;
+            font-size: 4.8px !important;
+          }
+        }
+
       `}</style>
 
       <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
@@ -1346,6 +1505,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 <div className="report-box-body">
                   <ReportCardSummary
                     summary={summary}
+                    subjectsCount={subjectCount}
                     brandColor={brandColor}
                   />
                 </div>
