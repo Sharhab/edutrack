@@ -251,6 +251,38 @@ export function rankStudentsByAverage(students = []) {
 }
 
 /**
+ * Sort report rows/cards by available average score, highest first.
+ * Rows without a score (including failed report generations) go last.
+ * This changes display order only; it does not assign or alter ranks.
+ */
+export function sortReportCardsByAverageDescending(items = []) {
+  return [...items].sort((a, b) => {
+    const scoreA = a?.summary?.averageScore ?? a?.averageScore;
+    const scoreB = b?.summary?.averageScore ?? b?.averageScore;
+    const validA = isValidScore(scoreA);
+    const validB = isValidScore(scoreB);
+
+    if (validA && !validB) return -1;
+    if (!validA && validB) return 1;
+
+    if (validA && validB && Number(scoreA) !== Number(scoreB)) {
+      return Number(scoreB) - Number(scoreA);
+    }
+
+    const nameA = [
+      a?.student?.lastName ?? a?.lastName,
+      a?.student?.firstName ?? a?.firstName,
+    ].filter(Boolean).join(" ").toLowerCase();
+    const nameB = [
+      b?.student?.lastName ?? b?.lastName,
+      b?.student?.firstName ?? b?.firstName,
+    ].filter(Boolean).join(" ").toLowerCase();
+
+    return nameA.localeCompare(nameB);
+  });
+}
+
+/**
  * Format a competition rank as an ordinal label.
  */
 export function ordinalLabel(position) {
