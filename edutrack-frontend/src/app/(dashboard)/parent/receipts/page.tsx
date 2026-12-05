@@ -7,6 +7,7 @@ import api from "../../../../lib/axios";
 type Student = {
   _id?: string;
   firstName?: string;
+  middleName?: string;
   lastName?: string;
   admissionNumber?: string;
 };
@@ -300,8 +301,7 @@ export default function ParentReceiptsPage() {
 
                     <div>
                       <p className="font-semibold text-white">
-                        {student?.firstName || ""}{" "}
-                        {student?.lastName || ""}
+                        {[student?.firstName, student?.middleName, student?.lastName].filter(Boolean).join(" ")}
                       </p>
 
                       <p className="mt-1 text-sm text-slate-400">
@@ -437,9 +437,7 @@ function ReceiptPreview({
     0;
 
   const studentName =
-    `${student.firstName || ""} ${
-      student.lastName || ""
-    }`.trim();
+    [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ");
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
