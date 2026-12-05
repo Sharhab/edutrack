@@ -1066,7 +1066,31 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .report-card-dense .academic-section { margin-bottom: 0.8mm !important; }
   .report-card-dense .academic-table-wrapper .report-subject-table th,
   .report-card-dense .academic-table-wrapper .report-subject-table td {
-    padding: 0.45px 1.2px !important; font-size: 5.2px !important; line-height: 0.95 !important;
+    padding: 0.6px 1.2px !important;
+    font-size: 5.8px !important;
+    line-height: 1.05 !important;
+  }
+
+  /* Improve readability of marks, grades and remarks on dense reports. */
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:first-child {
+    font-weight: 600 !important;
+  }
+
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(2),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(3),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(4),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(5),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(6),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(8) {
+    font-size: 5.8px !important;
+    font-weight: 600 !important;
+    line-height: 1.05 !important;
+  }
+
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(6),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7) {
+    font-weight: 800 !important;
   }
   .report-card-dense .horizontal-section-row,
   .report-card-dense .comments-row,
