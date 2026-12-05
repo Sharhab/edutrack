@@ -225,7 +225,23 @@ const reports = bundle.reports
       item
     ): item is { reportCard: StudentReportCard } =>
       item !== null
-  );
+  )
+  // Defensive client-side ordering: keep bundle pages correct even when
+  // loaded from an older API response or cached bundle.
+  .sort((a, b) => {
+    const scoreA = Number(a.reportCard.summary?.averageScore);
+    const scoreB = Number(b.reportCard.summary?.averageScore);
+    const validA = Number.isFinite(scoreA);
+    const validB = Number.isFinite(scoreB);
+
+    if (validA && !validB) return -1;
+    if (!validA && validB) return 1;
+    if (validA && validB && scoreA !== scoreB) return scoreB - scoreA;
+
+    const nameA = `${a.reportCard.student?.lastName || ""} ${a.reportCard.student?.firstName || ""}`.trim();
+    const nameB = `${b.reportCard.student?.lastName || ""} ${b.reportCard.student?.firstName || ""}`.trim();
+    return nameA.localeCompare(nameB);
+  });
 
 
   /* =========================================
