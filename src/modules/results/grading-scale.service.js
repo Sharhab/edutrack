@@ -52,35 +52,15 @@ function validateBands(bands) {
 
   normalized.sort((a, b) => a.minScore - b.minScore);
 
-  if (normalized[0].minScore !== 0) {
-    throw new ApiError(
-      400,
-      "The grading scale must start at 0."
-    );
-  }
-
-  if (normalized[normalized.length - 1].maxScore !== 100) {
-    throw new ApiError(
-      400,
-      "The grading scale must end at 100."
-    );
-  }
-
+  // Inclusive score bands may leave gaps, but must never overlap.
   for (let index = 1; index < normalized.length; index++) {
     const previous = normalized[index - 1];
     const current = normalized[index];
 
-    if (current.minScore < previous.maxScore) {
+    if (current.minScore <= previous.maxScore) {
       throw new ApiError(
         400,
-        `The score ranges for ${previous.grade} and ${current.grade} overlap.`
-      );
-    }
-
-    if (current.minScore !== previous.maxScore) {
-      throw new ApiError(
-        400,
-        `There is a gap between ${previous.grade} and ${current.grade}. The next minimum must equal the previous maximum.`
+        `The score ranges for ${previous.grade} and ${current.grade} overlap. Use non-overlapping ranges such as 30–39 and 40–49.`
       );
     }
   }
