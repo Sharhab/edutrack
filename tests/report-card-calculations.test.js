@@ -26,7 +26,7 @@ test("class ranking places a higher average ahead of a lower average", () => {
   assert.equal(ranked.find((item) => item.studentId === "lower").position, 2);
 });
 
-test("class ranking uses competition ranks for tied averages", () => {
+test("class ranking assigns unique sequential positions when averages are tied", () => {
   const ranked = rankStudentsByAverage([
     { studentId: "a", averageScore: 94.3 },
     { studentId: "b", averageScore: 94.3 },
@@ -35,7 +35,7 @@ test("class ranking uses competition ranks for tied averages", () => {
 
   assert.deepEqual(
     ranked.map((item) => item.position),
-    [1, 1, 3],
+    [1, 2, 3],
   );
 });
 
@@ -82,8 +82,32 @@ test("complete students are ranked using the same subject denominator", () => {
   const ranked = rankStudentsByAverage(candidates);
   assert.deepEqual(
     ranked.map((item) => [item.studentId, item.averageScore, item.position]),
-    [["a", 90, 1], ["b", 90, 1], ["c", 90, 1]],
+    [["a", 90, 1], ["b", 90, 2], ["c", 90, 3]],
   );
+});
+
+
+test("different displayed averages always produce different positions", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "student-a" }, { _id: "student-b" }],
+    subjectIds: ["english", "math", "quran"],
+    results: [
+      { studentId: "student-a", subjectId: "english", total: 90 },
+      { studentId: "student-a", subjectId: "math", total: 81 },
+      { studentId: "student-a", subjectId: "quran", total: 85.5 },
+      { studentId: "student-b", subjectId: "english", total: 80 },
+      { studentId: "student-b", subjectId: "math", total: 87.7 },
+    ],
+  });
+
+  const ranked = rankStudentsByAverage(candidates);
+  const first = ranked.find((item) => item.studentId === "student-a");
+  const second = ranked.find((item) => item.studentId === "student-b");
+
+  assert.equal(first.averageScore, 85.5);
+  assert.equal(second.averageScore, 83.85);
+  assert.equal(first.position, 1);
+  assert.equal(second.position, 2);
 });
 
 test("an explicitly entered zero is a valid completed subject score", () => {
