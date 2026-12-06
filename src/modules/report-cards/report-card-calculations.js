@@ -154,23 +154,6 @@ export function buildClassRankingCandidates({
     scoresByStudent.get(studentKey).set(subjectKey, Number(result.total));
   }
 
-  // Build the comparison set from actual completed result data.
-  // A class subject with no completed result is not forced into the
-  // denominator. Only subjects completed by every participating student
-  // are used for ranking, so all ranked students share the same denominator.
-  const participatingStudents = students
-    .map((student) => String(student._id ?? student.studentId))
-    .filter((studentId) => (scoresByStudent.get(studentId)?.size ?? 0) > 0);
-
-  const comparableSubjectIds = subjectIds
-    .map(String)
-    .filter((subjectId) =>
-      participatingStudents.length > 0 &&
-      participatingStudents.every((studentId) =>
-        scoresByStudent.get(studentId)?.has(subjectId)
-      )
-    );
-
   return students.map((student) => {
     const studentId = student._id ?? student.studentId;
     const subjectScores = scoresByStudent.get(String(studentId)) ?? new Map();
