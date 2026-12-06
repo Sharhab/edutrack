@@ -6,7 +6,7 @@
  * - Missing scores are not silently converted to zero.
  * - Explicit zero scores remain valid.
  * - Averages are calculated from valid numeric scores only.
- * - Tied averages receive the same competition rank.
+ * - Every ranked student receives a unique sequential position; ties use a stable alphabetical tie-breaker.
  * - Highest/lowest values ignore students without a valid average.
  *
  * IMPORTANT:
@@ -154,55 +154,35 @@ export function buildClassRankingCandidates({
     scoresByStudent.get(studentKey).set(subjectKey, Number(result.total));
   }
 
-  // Build the comparison set from actual completed result data.
-  // A class subject with no completed result is not forced into the
-  // denominator. Only subjects completed by every participating student
-  // are used for ranking, so all ranked students share the same denominator.
-  const participatingStudents = students
-    .map((student) => String(student._id ?? student.studentId))
-    .filter((studentId) => (scoresByStudent.get(studentId)?.size ?? 0) > 0);
-
-  const comparableSubjectIds = subjectIds
-    .map(String)
-    .filter((subjectId) =>
-      participatingStudents.length > 0 &&
-      participatingStudents.every((studentId) =>
-        scoresByStudent.get(studentId)?.has(subjectId)
-      )
-    );
-
   return students.map((student) => {
     const studentId = student._id ?? student.studentId;
     const subjectScores = scoresByStudent.get(String(studentId)) ?? new Map();
     const completedScores = [...subjectScores.values()];
     const partialSummary = calculateAverage(completedScores);
-    const comparableScores = comparableSubjectIds
-      .map((subjectId) => subjectScores.get(subjectId))
-      .filter(isValidScore);
-    const rankingSummary = calculateAverage(comparableScores);
-    const eligible = comparableSubjectIds.length > 0 &&
-      comparableScores.length === comparableSubjectIds.length;
-
     return {
       studentId,
       studentName: [student.firstName, student.lastName].filter(Boolean).join(" "),
-      totalScore: eligible ? rankingSummary.total : partialSummary.total,
+      // The rank must use the same completed-subject average shown on the
+      // report card, not a different hidden comparison denominator.
+      totalScore: partialSummary.total,
       subjectsCount: partialSummary.count,
-      averageScore: eligible ? rankingSummary.average : null,
+      averageScore: partialSummary.average,
       partialAverageScore: partialSummary.average,
-      eligible,
+      eligible: partialSummary.average !== null,
       completedSubjects: partialSummary.count,
-      rankingSubjects: comparableSubjectIds.length,
-      requiredSubjects: comparableSubjectIds.length,
+      rankingSubjects: partialSummary.count,
+      requiredSubjects: partialSummary.count,
     };
   });
 }
 
 /**
- * Rank students by average score using competition ranking.
+ * Rank students by displayed average, assigning unique sequential positions.
+ * Equal averages are ordered alphabetically (then by student ID) so no two
+ * students receive the same position.
  *
  * Example:
- * 90, 90, 75, 60 => ranks 1, 1, 3, 4.
+ * 90, 90, 75, 60 => ranks 1, 2, 3, 4.
  *
  * Students without a valid average receive null rank.
  * Set eligible=false for incomplete or otherwise unrankable
@@ -252,23 +232,15 @@ export function rankStudentsByAverage(students = []) {
     return nameA.localeCompare(nameB);
   });
 
-  let previousScore = null;
-  let currentRank = 0;
-
+  // Assign unique sequential positions. When averages are equal,
+  // the stable alphabetical tie-breaker above determines the order.
   const ranked = rankedCandidates.map((student, index) => {
-    if (
-      previousScore === null ||
-      student.averageScore !== previousScore
-    ) {
-      currentRank = index + 1;
-    }
-
-    previousScore = student.averageScore;
+    const position = index + 1;
 
     return {
       ...student,
-      position: currentRank,
-      positionLabel: ordinalLabel(currentRank),
+      position,
+      positionLabel: ordinalLabel(position),
     };
   });
 
