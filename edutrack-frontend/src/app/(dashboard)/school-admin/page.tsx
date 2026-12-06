@@ -49,6 +49,13 @@ type SubscriptionData = {
 
   subscriptionStartedAt?: string | null;
   subscriptionExpiresAt?: string | null;
+  studentPlan?: {
+    studentCount: number;
+    currentPlan: string;
+    planLimit: number | null;
+    requiredPlan: string | null;
+    needsPlanUpgrade: boolean;
+  };
 };
 
 
