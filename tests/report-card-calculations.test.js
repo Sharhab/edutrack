@@ -16,7 +16,7 @@ test("report-card average counts only valid final subject totals", () => {
   assert.equal(summary.average, 94.3);
 });
 
-test("class ranking places a higher average ahead of a lower average", () => {
+test("class ranking places a higher accumulated total ahead of a lower total", () => {
   const ranked = rankStudentsByTotal([
     { studentId: "lower", totalScore: 869, subjectsCount: 10 },
     { studentId: "higher", totalScore: 943, subjectsCount: 10 },
@@ -40,7 +40,7 @@ test("class ranking assigns unique sequential positions when averages are tied",
 });
 
 
-test("ranking uses subjects completed by all students with result data and ignores uncompleted subjects", () => {
+test("ranking uses accumulated totals even when students have different subject counts", () => {
   const students = [
     { _id: "student-a", firstName: "A" },
     { _id: "student-b", firstName: "B" },
@@ -59,13 +59,13 @@ test("ranking uses subjects completed by all students with result data and ignor
 
   const ranked = rankStudentsByTotal(candidates);
   assert.equal(ranked.find((item) => item.studentId === "student-a").averageScore, 100);
-  assert.equal(ranked.find((item) => item.studentId === "student-a").position, 1);
+  assert.equal(ranked.find((item) => item.studentId === "student-a").position, 2);
   assert.equal(ranked.find((item) => item.studentId === "student-b").averageScore, 90);
-  assert.equal(ranked.find((item) => item.studentId === "student-b").position, 2);
+  assert.equal(ranked.find((item) => item.studentId === "student-b").position, 1);
   assert.equal(ranked.find((item) => item.studentId === "student-a").rankingSubjects, 2);
 });
 
-test("complete students are ranked using the same subject denominator", () => {
+test("students with equal accumulated totals receive deterministic sequential positions", () => {
   const candidates = buildClassRankingCandidates({
     students: [{ _id: "a" }, { _id: "b" }, { _id: "c" }],
     subjectIds: ["math", "english"],
@@ -180,7 +180,7 @@ test("class statistics use the shared completed-subject comparison set", () => {
   assert.equal(stats.classAverage, 56.7);
 });
 
-test("generated report cards sort from highest to lowest average and leave missing scores last", () => {
+test("generated report cards sort from highest to lowest accumulated total and leave missing scores last", () => {
   const ordered = sortReportCardsByTotalDescending([
     { student: { firstName: "Low" }, summary: { totalScore: 200, averageScore: 20 } },
     { student: { firstName: "No score" }, summary: { averageScore: null } },
@@ -195,7 +195,7 @@ test("generated report cards sort from highest to lowest average and leave missi
   );
 });
 
-test("report ordering uses alphabetical order only to break equal averages", () => {
+test("report ordering uses alphabetical order only to break equal totals", () => {
   const ordered = sortReportCardsByTotalDescending([
     { student: { firstName: "Zara" }, summary: { totalScore: 700, subjectsCount: 10 } },
     { student: { firstName: "Amina" }, summary: { totalScore: 700, subjectsCount: 10 } },
@@ -207,7 +207,7 @@ test("report ordering uses alphabetical order only to break equal averages", () 
   );
 });
 
-test("students without completed final subject totals remain unranked", () => {
+test("students without any final subject totals remain unranked", () => {
   const candidates = buildClassRankingCandidates({
     students: [{ _id: "a" }, { _id: "b" }],
     subjectIds: ["math", "english"],
