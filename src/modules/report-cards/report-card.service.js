@@ -5,8 +5,8 @@ import {
   calculateClassAverageStatistics,
   buildClassRankingCandidates,
   isValidScore,
-  rankStudentsByAverage,
-  sortReportCardsByAverageDescending,
+  rankStudentsByTotal,
+  sortReportCardsByTotalDescending,
 } from "./report-card-calculations.js";
 import { Student } from "../students/student.model.js";
 import { School } from "../schools/school.model.js";
@@ -783,7 +783,7 @@ export async function generateStudentReportCard({
     subjectIds: [...classSubjectIds],
   });
 
-  const ranked = rankStudentsByAverage(candidates);
+  const ranked = rankStudentsByTotal(candidates);
 
   const studentRank = ranked.find(
     (item) =>
@@ -1019,7 +1019,7 @@ export async function generateClassReportSheet({
     subjectIds: [...classSubjectIds],
   });
 
-  const ranked = rankStudentsByAverage(candidates);
+  const ranked = rankStudentsByTotal(candidates);
   const rankedById = new Map(
     ranked.map((item) => [String(item.studentId), item])
   );
@@ -1035,7 +1035,7 @@ export async function generateClassReportSheet({
     };
   });
 
-  const orderedStudents = sortReportCardsByAverageDescending(finalStudents);
+  const orderedStudents = sortReportCardsByTotalDescending(finalStudents);
 
   return {
     classReport: {
@@ -1220,7 +1220,7 @@ export async function generateClassReportCardsBundle({
 
   // Present the generated report cards from highest average to lowest.
   // Failed reports and reports without an average remain at the end.
-  const orderedReports = sortReportCardsByAverageDescending(reports);
+  const orderedReports = sortReportCardsByTotalDescending(reports);
 
   /* -------------------------------------------------------
      RESPONSE
