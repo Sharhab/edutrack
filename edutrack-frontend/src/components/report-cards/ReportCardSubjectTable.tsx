@@ -3,6 +3,7 @@
 
 import React, { useMemo } from "react";
 import type { ReportCardSubject } from "../../types/report-card";
+import { formatSubjectName } from "../../lib/report-card/formatSubjectName";
 
 type Props = {
   subjects?: ReportCardSubject[];
@@ -59,7 +60,7 @@ export default function ReportCardSubjectTable({
               >
                 <td className="p-2 border">
                   <div className="font-medium">
-                    {sub.subjectName}
+                    {formatSubjectName(sub.subjectName)}
                   </div>
                 </td>
 
