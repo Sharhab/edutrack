@@ -186,11 +186,14 @@ export function buildClassRankingCandidates({
     return {
       studentId,
       studentName: [student.firstName, student.lastName].filter(Boolean).join(" "),
-      totalScore: eligible ? rankingSummary.total : partialSummary.total,
+      // The rank must use the same average shown on the report card.
+      // A separate common-subject average can disagree with the displayed
+      // total / scored-subject count and produce apparently incorrect ranks.
+      totalScore: partialSummary.total,
       subjectsCount: partialSummary.count,
-      averageScore: eligible ? rankingSummary.average : null,
+      averageScore: partialSummary.average,
       partialAverageScore: partialSummary.average,
-      eligible,
+      eligible: partialSummary.average !== null,
       completedSubjects: partialSummary.count,
       rankingSubjects: comparableSubjectIds.length,
       requiredSubjects: comparableSubjectIds.length,
@@ -252,23 +255,15 @@ export function rankStudentsByAverage(students = []) {
     return nameA.localeCompare(nameB);
   });
 
-  let previousScore = null;
-  let currentRank = 0;
-
+  // Assign unique sequential positions. When averages are equal,
+  // the stable alphabetical tie-breaker above determines the order.
   const ranked = rankedCandidates.map((student, index) => {
-    if (
-      previousScore === null ||
-      student.averageScore !== previousScore
-    ) {
-      currentRank = index + 1;
-    }
-
-    previousScore = student.averageScore;
+    const position = index + 1;
 
     return {
       ...student,
-      position: currentRank,
-      positionLabel: ordinalLabel(currentRank),
+      position,
+      positionLabel: ordinalLabel(position),
     };
   });
 
