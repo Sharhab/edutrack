@@ -29,11 +29,11 @@ type GradingScaleResponse = {
 };
 
 const DEFAULT_BANDS: GradeBand[] = [
-  { grade: "F", minScore: 0, maxScore: 40, remark: "Fail" },
-  { grade: "E", minScore: 40, maxScore: 45, remark: "Pass" },
-  { grade: "D", minScore: 45, maxScore: 50, remark: "Fair" },
-  { grade: "C", minScore: 50, maxScore: 60, remark: "Good" },
-  { grade: "B", minScore: 60, maxScore: 70, remark: "Very Good" },
+  { grade: "F", minScore: 0, maxScore: 39, remark: "Fail" },
+  { grade: "E", minScore: 40, maxScore: 44, remark: "Pass" },
+  { grade: "D", minScore: 45, maxScore: 49, remark: "Fair" },
+  { grade: "C", minScore: 50, maxScore: 59, remark: "Good" },
+  { grade: "B", minScore: 60, maxScore: 69, remark: "Very Good" },
   { grade: "A", minScore: 70, maxScore: 100, remark: "Excellent" },
 ];
 
@@ -61,12 +61,9 @@ function isValidScale(bands: GradeBand[]) {
     labels.add(label);
   }
 
-  if (sorted[0].minScore !== 0) return false;
-  if (sorted[sorted.length - 1].maxScore !== 100) return false;
-
   return sorted.every(
     (band, index) =>
-      index === 0 || band.minScore === sorted[index - 1].maxScore
+      index === 0 || band.minScore > sorted[index - 1].maxScore
   );
 }
 
@@ -96,17 +93,9 @@ function validateBands(bands: GradeBand[]) {
     }
   }
 
-  if (sorted[0].minScore !== 0) {
-    return "The first score range must start at 0.";
-  }
-
-  if (sorted[sorted.length - 1].maxScore !== 100) {
-    return "The last score range must end at 100.";
-  }
-
   for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].minScore !== sorted[i - 1].maxScore) {
-      return "Score ranges must connect without gaps or overlaps.";
+    if (sorted[i].minScore <= sorted[i - 1].maxScore) {
+      return `Grades ${sorted[i - 1].grade} and ${sorted[i].grade} overlap. Use separate inclusive ranges, for example 30–39 and 40–49.`;
     }
   }
 
@@ -336,7 +325,7 @@ export default function GradingScalePage() {
               Grade bands
             </h2>
             <p className="mt-1 text-sm text-gray-500">
-              Configure each grade from 0 to 100.
+              Choose any non-overlapping score ranges between 0 and 100. Gaps are allowed.
             </p>
           </div>
 
@@ -530,7 +519,7 @@ export default function GradingScalePage() {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm leading-6 text-gray-500">
               {bands.length} grade band{bands.length === 1 ? "" : "s"} ·
-              Score ranges must cover 0–100 without gaps or overlaps.
+              Ranges are inclusive. Gaps are allowed, but ranges must not overlap.
             </p>
 
             <div className="flex flex-col gap-2 sm:flex-row">
