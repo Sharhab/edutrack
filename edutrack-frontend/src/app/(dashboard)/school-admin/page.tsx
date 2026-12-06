@@ -26,6 +26,7 @@ import TenantLiveBrandPanel from "../../../components/tenant/TenantLiveBrandPane
 import TenantLogo from "../../../components/tenant/TenantLogo";
 import { useSchoolAdminDashboard } from "../../../hooks/useSchoolAdminDashboard";
 import SubscriptionBanner from "../../../components/subscription/SubscriptionBanner";
+import StudentPlanReminder from "../../../components/subscription/StudentPlanReminder";
 import { useBilling } from "../../../hooks/useBillingStatus";
 
 
@@ -371,6 +372,15 @@ const {
   trialEndsAt={subscription?.trialEndsAt}
   subscriptionExpiresAt={subscription?.subscriptionExpiresAt}
 />
+
+    {subscription?.studentPlan?.needsPlanUpgrade && (
+      <StudentPlanReminder
+        studentCount={subscription.studentPlan.studentCount}
+        currentPlan={subscription.studentPlan.currentPlan}
+        requiredPlan={subscription.studentPlan.requiredPlan}
+        planLimit={subscription.studentPlan.planLimit}
+      />
+    )}
 
       {/* =========================================
           CORE STATS
