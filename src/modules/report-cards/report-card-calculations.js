@@ -6,7 +6,7 @@
  * - Missing scores are not silently converted to zero.
  * - Explicit zero scores remain valid.
  * - Averages are calculated from valid numeric scores only.
- * - Tied averages receive the same competition rank.
+ * - Every ranked student receives a unique sequential position; ties use a stable alphabetical tie-breaker.
  * - Highest/lowest values ignore students without a valid average.
  *
  * IMPORTANT:
@@ -177,10 +177,12 @@ export function buildClassRankingCandidates({
 }
 
 /**
- * Rank students by average score using competition ranking.
+ * Rank students by displayed average, assigning unique sequential positions.
+ * Equal averages are ordered alphabetically (then by student ID) so no two
+ * students receive the same position.
  *
  * Example:
- * 90, 90, 75, 60 => ranks 1, 1, 3, 4.
+ * 90, 90, 75, 60 => ranks 1, 2, 3, 4.
  *
  * Students without a valid average receive null rank.
  * Set eligible=false for incomplete or otherwise unrankable
