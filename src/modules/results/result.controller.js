@@ -480,7 +480,8 @@ export async function unlockResultsHandler(
 
 export async function bulkUpsertResultsHandler(
   req,
-  res
+  res,
+  next
 ) {
   try {
     console.log("REQ USER:", req.user);
@@ -517,7 +518,10 @@ export async function bulkUpsertResultsHandler(
       error
     );
 
-    throw error;
+    // Express 4 does not automatically forward rejected async handlers.
+    // Pass the error to the centralized handler so the client receives the
+    // actual validation/database message instead of a hanging request.
+    return next(error);
   }
 }
 
