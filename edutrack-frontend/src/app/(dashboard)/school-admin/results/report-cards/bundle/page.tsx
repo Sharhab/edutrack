@@ -233,8 +233,8 @@ const reports = bundle.reports
     const rawB = b.reportCard.summary?.totalScore;
     const scoreA = Number(rawA);
     const scoreB = Number(rawB);
-    const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA);
-    const validB = rawB !== null && rawB !== undefined && Number.isFinite(scoreB);
+    const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA) && (a.reportCard.summary?.subjectsCount ?? 0) > 0;
+    const validB = rawB !== null && rawB !== undefined && Number.isFinite(scoreB) && (b.reportCard.summary?.subjectsCount ?? 0) > 0;
 
     if (validA && !validB) return -1;
     if (!validA && validB) return 1;
