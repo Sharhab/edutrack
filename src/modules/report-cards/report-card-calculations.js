@@ -176,27 +176,19 @@ export function buildClassRankingCandidates({
     const subjectScores = scoresByStudent.get(String(studentId)) ?? new Map();
     const completedScores = [...subjectScores.values()];
     const partialSummary = calculateAverage(completedScores);
-    const comparableScores = comparableSubjectIds
-      .map((subjectId) => subjectScores.get(subjectId))
-      .filter(isValidScore);
-    const rankingSummary = calculateAverage(comparableScores);
-    const eligible = comparableSubjectIds.length > 0 &&
-      comparableScores.length === comparableSubjectIds.length;
-
     return {
       studentId,
       studentName: [student.firstName, student.lastName].filter(Boolean).join(" "),
-      // The rank must use the same average shown on the report card.
-      // A separate common-subject average can disagree with the displayed
-      // total / scored-subject count and produce apparently incorrect ranks.
+      // The rank must use the same completed-subject average shown on the
+      // report card, not a different hidden comparison denominator.
       totalScore: partialSummary.total,
       subjectsCount: partialSummary.count,
       averageScore: partialSummary.average,
       partialAverageScore: partialSummary.average,
       eligible: partialSummary.average !== null,
       completedSubjects: partialSummary.count,
-      rankingSubjects: comparableSubjectIds.length,
-      requiredSubjects: comparableSubjectIds.length,
+      rankingSubjects: partialSummary.count,
+      requiredSubjects: partialSummary.count,
     };
   });
 }
