@@ -2,6 +2,7 @@ import { Subscription } from "./subscription.model.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { SuperInvoice } from "./super-invoice.model.js";
 import { School } from "../schools/school.model.js";
+import { Student } from "../students/student.model.js";
 import { ApiError } from "../../utils/apiError.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -853,6 +854,35 @@ export async function getCurrentBilling(schoolId) {
       )
     : null;
 
+  // Student plan guidance is advisory: existing schools remain active
+  // and retain access while they review the recommended upgrade.
+  const studentCount = await Student.countDocuments({
+    schoolId: syncedSchool._id,
+    status: "active",
+  });
+
+  const currentPlan = String(syncedSchool.plan || "starter").toLowerCase();
+  const planLimits = {
+    starter: 200,
+    growth: 500,
+    premium: null,
+  };
+  const planRank = { starter: 1, growth: 2, premium: 3 };
+  const currentLimit = Object.prototype.hasOwnProperty.call(planLimits, currentPlan)
+    ? planLimits[currentPlan]
+    : planLimits.starter;
+
+  let requiredPlan = null;
+  if (studentCount > 500) {
+    requiredPlan = "premium";
+  } else if (studentCount > 200) {
+    requiredPlan = "growth";
+  }
+
+  const needsPlanUpgrade =
+    Boolean(requiredPlan) &&
+    (planRank[currentPlan] || 0) < planRank[requiredPlan];
+
   return {
     plan: syncedSchool.plan,
     billingCycle: syncedSchool.billingCycle,
@@ -866,6 +896,13 @@ export async function getCurrentBilling(schoolId) {
     daysLeft,
     subscriptionStartedAt: syncedSchool.subscriptionStartedAt,
     subscriptionExpiresAt: syncedSchool.subscriptionExpiresAt,
+    studentPlan: {
+      studentCount,
+      currentPlan,
+      planLimit: currentLimit,
+      requiredPlan: needsPlanUpgrade ? requiredPlan : null,
+      needsPlanUpgrade,
+    },
   };
 }
 
