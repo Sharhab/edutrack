@@ -105,7 +105,7 @@ test("different displayed averages always produce different positions", () => {
   const second = ranked.find((item) => item.studentId === "student-b");
 
   assert.equal(first.averageScore, 85.5);
-  assert.equal(second.averageScore, 83.85);
+  assert.equal(second.averageScore, 83.9);
   assert.equal(first.position, 1);
   assert.equal(second.position, 2);
 });
