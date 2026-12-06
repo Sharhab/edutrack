@@ -438,9 +438,11 @@ async function ensureResultsEditable({
     throw new ApiError(400, "At least one student result is required.");
   }
 
+  // Result uniqueness is scoped by school + student + subject + session + term.
+  // Do not include classId here: a student may have moved classes, while the
+  // unique result record for this academic period still exists under the old class.
   const existing = await Result.find({
     schoolId,
-    classId,
     subjectId,
     sessionId,
     termId,
@@ -666,9 +668,11 @@ export async function bulkUpsertResults({
     operations.push({
       updateOne: {
         filter: {
+          // Match the schema's unique result identity. Class is updated below,
+          // allowing students promoted/transferred within the same academic
+          // period to retain one result record instead of hitting E11000.
           schoolId,
           studentId: row.studentId,
-          classId,
           subjectId,
           sessionId,
           termId,
