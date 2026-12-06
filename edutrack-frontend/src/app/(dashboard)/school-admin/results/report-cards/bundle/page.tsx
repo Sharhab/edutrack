@@ -229,8 +229,8 @@ const reports = bundle.reports
   // Defensive client-side ordering: keep bundle pages correct even when
   // loaded from an older API response or cached bundle.
   .sort((a, b) => {
-    const rawA = a.reportCard.summary?.averageScore;
-    const rawB = b.reportCard.summary?.averageScore;
+    const rawA = a.reportCard.summary?.totalScore;
+    const rawB = b.reportCard.summary?.totalScore;
     const scoreA = Number(rawA);
     const scoreB = Number(rawB);
     const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA);
