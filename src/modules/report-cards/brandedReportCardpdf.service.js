@@ -1,5 +1,25 @@
 import PDFDocument from "pdfkit";
 
+function formatSubjectName(value = "") {
+  const name = String(value ?? "").trim().replace(/\s+/g, " ");
+  if (!name) return "";
+
+  return name.replace(/\b[\p{L}][\p{L}\p{M}'’.-]*/gu, (word) => {
+    const letters = word.replace(/[^\p{L}]/gu, "");
+    const isShortAcronym =
+      letters.length > 0 &&
+      letters.length <= 4 &&
+      letters === letters.toLocaleUpperCase("en");
+
+    if (isShortAcronym) return word;
+
+    return (
+      word.charAt(0).toLocaleUpperCase("en") +
+      word.slice(1).toLocaleLowerCase("en")
+    );
+  });
+}
+
 /* =========================================
    BRANDED REPORT CARD PDF GENERATOR
 ========================================= */
@@ -127,7 +147,7 @@ export function generateBrandedReportCardPDF(reportCard, res, school = {}) {
     doc
       .fillColor("#000")
       .fontSize(9)
-      .text(r.subjectName, col.subject, y)
+      .text(formatSubjectName(r.subjectName), col.subject, y)
       .text(String(r.ca1), col.ca1, y)
       .text(String(r.ca2), col.ca2, y)
       .text(String(r.assignment), col.assign, y)
