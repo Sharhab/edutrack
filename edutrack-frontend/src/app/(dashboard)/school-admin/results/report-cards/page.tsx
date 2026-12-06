@@ -343,12 +343,14 @@ export default function ReportCardsDashboardPage() {
     <div className="mt-4 space-y-1">
       {[...(classReportData.reports || [])]
         .sort((a: any, b: any) => {
-          const rawA = a.reportCard?.summary?.averageScore ?? a.summary?.averageScore;
-          const rawB = b.reportCard?.summary?.averageScore ?? b.summary?.averageScore;
+          const rawA = a.reportCard?.summary?.totalScore ?? a.summary?.totalScore;
+          const rawB = b.reportCard?.summary?.totalScore ?? b.summary?.totalScore;
           const scoreA = Number(rawA);
           const scoreB = Number(rawB);
-          const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA);
-          const validB = rawB !== null && rawB !== undefined && Number.isFinite(scoreB);
+          const countA = a.reportCard?.summary?.subjectsCount ?? a.summary?.subjectsCount ?? 0;
+          const countB = b.reportCard?.summary?.subjectsCount ?? b.summary?.subjectsCount ?? 0;
+          const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA) && countA > 0;
+          const validB = rawB !== null && rawB !== undefined && Number.isFinite(scoreB) && countB > 0;
           if (validA && !validB) return -1;
           if (!validA && validB) return 1;
           if (validA && validB && scoreA !== scoreB) return scoreB - scoreA;
@@ -410,8 +412,8 @@ export default function ReportCardsDashboardPage() {
     <div className="mt-4 space-y-1">
       {[...(bundleData.reports || [])]
         .sort((a: any, b: any) => {
-          const rawA = a.reportCard?.summary?.averageScore ?? a.summary?.averageScore;
-          const rawB = b.reportCard?.summary?.averageScore ?? b.summary?.averageScore;
+          const rawA = a.reportCard?.summary?.totalScore ?? a.summary?.totalScore;
+          const rawB = b.reportCard?.summary?.totalScore ?? b.summary?.totalScore;
           const scoreA = Number(rawA);
           const scoreB = Number(rawB);
           const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA);

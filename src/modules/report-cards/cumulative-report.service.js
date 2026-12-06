@@ -18,7 +18,7 @@ import {
   calculateAverage,
   calculateClassAverageStatistics,
   isValidScore,
-  rankStudentsByAverage,
+  rankStudentsByTotal,
 } from "./report-card-calculations.js";
 
 /* =========================================
@@ -208,6 +208,7 @@ function calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds
   const annualAverage = calculateAverage(subjectAverages);
 
   return {
+    totalScore: annualAverage.total,
     averageScore: annualAverage.average,
     subjectsCount: subjectAverages.length,
     subjectAverages,
@@ -557,14 +558,15 @@ export async function generateCumulativeStudentReport({
       studentId: String(classmate._id),
       studentName:
         `${classmate.firstName || ""} ${classmate.lastName || ""}`.trim(),
+      totalScore: performance.totalScore,
       averageScore: performance.averageScore,
       subjectsCount: performance.subjectsCount,
-      eligible: performance.completeForRanking &&
-        performance.averageScore !== null,
+      // Any completed annual subject average is enough to participate in ranking.
+      eligible: performance.subjectsCount > 0 && isValidScore(performance.totalScore),
     };
   });
 
-  const ranked = rankStudentsByAverage(rankingCandidates);
+  const ranked = rankStudentsByTotal(rankingCandidates);
 
   const currentStudentRanking = ranked.find(
     (item) =>
