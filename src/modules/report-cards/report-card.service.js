@@ -95,9 +95,8 @@ function getGradeForScore(score, gradeBands = []) {
 
   const value = Number(score);
   const sortedBands = [...gradeBands].sort((a, b) => a.minScore - b.minScore);
-  const matchingBand = sortedBands.find((band, index) =>
-    value >= band.minScore &&
-    (value < band.maxScore || (index === sortedBands.length - 1 && value <= band.maxScore))
+  const matchingBand = sortedBands.find(
+    (band) => value >= band.minScore && value <= band.maxScore
   );
 
   return matchingBand
