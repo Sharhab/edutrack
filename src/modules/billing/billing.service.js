@@ -862,9 +862,12 @@ export async function getCurrentBilling(schoolId) {
   });
 
   const currentPlan = String(syncedSchool.plan || "starter").toLowerCase();
+  // Growth is temporarily flexible: schools may keep using it above
+  // 1,000 students while we review the long-term plan limits.
+  // Premium remains available as an optional higher-tier plan.
   const planLimits = {
     starter: 200,
-    growth: 500,
+    growth: null,
     premium: null,
   };
   const planRank = { starter: 1, growth: 2, premium: 3 };
@@ -872,12 +875,9 @@ export async function getCurrentBilling(schoolId) {
     ? planLimits[currentPlan]
     : planLimits.starter;
 
-  let requiredPlan = null;
-  if (studentCount > 500) {
-    requiredPlan = "premium";
-  } else if (studentCount > 200) {
-    requiredPlan = "growth";
-  }
+  // Only Starter schools receive an automatic plan recommendation.
+  // Growth schools are not pushed to Premium based on student count.
+  const requiredPlan = studentCount > 200 ? "growth" : null;
 
   const needsPlanUpgrade =
     Boolean(requiredPlan) &&
