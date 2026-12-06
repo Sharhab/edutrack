@@ -18,8 +18,8 @@ test("report-card average counts only valid final subject totals", () => {
 
 test("class ranking places a higher average ahead of a lower average", () => {
   const ranked = rankStudentsByTotal([
-    { studentId: "lower", averageScore: 86.9 },
-    { studentId: "higher", averageScore: 94.3 },
+    { studentId: "lower", totalScore: 869, subjectsCount: 10 },
+    { studentId: "higher", totalScore: 943, subjectsCount: 10 },
   ]);
 
   assert.equal(ranked.find((item) => item.studentId === "higher").position, 1);
@@ -28,9 +28,9 @@ test("class ranking places a higher average ahead of a lower average", () => {
 
 test("class ranking assigns unique sequential positions when averages are tied", () => {
   const ranked = rankStudentsByTotal([
-    { studentId: "a", averageScore: 94.3 },
-    { studentId: "b", averageScore: 94.3 },
-    { studentId: "c", averageScore: 86.9 },
+    { studentId: "a", totalScore: 943, subjectsCount: 10 },
+    { studentId: "b", totalScore: 943, subjectsCount: 10 },
+    { studentId: "c", totalScore: 869, subjectsCount: 10 },
   ]);
 
   assert.deepEqual(
@@ -182,10 +182,10 @@ test("class statistics use the shared completed-subject comparison set", () => {
 
 test("generated report cards sort from highest to lowest average and leave missing scores last", () => {
   const ordered = sortReportCardsByTotalDescending([
-    { student: { firstName: "Low" }, summary: { averageScore: 20 } },
+    { student: { firstName: "Low" }, summary: { totalScore: 200, averageScore: 20 } },
     { student: { firstName: "No score" }, summary: { averageScore: null } },
-    { student: { firstName: "Top" }, summary: { averageScore: 85 } },
-    { student: { firstName: "Middle" }, averageScore: 50 },
+    { student: { firstName: "Top" }, summary: { totalScore: 850, averageScore: 85 } },
+    { student: { firstName: "Middle" }, totalScore: 500, subjectsCount: 10 },
     { student: { firstName: "Failed" }, error: true },
   ]);
 
@@ -197,8 +197,8 @@ test("generated report cards sort from highest to lowest average and leave missi
 
 test("report ordering uses alphabetical order only to break equal averages", () => {
   const ordered = sortReportCardsByTotalDescending([
-    { student: { firstName: "Zara" }, summary: { averageScore: 70 } },
-    { student: { firstName: "Amina" }, summary: { averageScore: 70 } },
+    { student: { firstName: "Zara" }, summary: { totalScore: 700, subjectsCount: 10 } },
+    { student: { firstName: "Amina" }, summary: { totalScore: 700, subjectsCount: 10 } },
   ]);
 
   assert.deepEqual(
