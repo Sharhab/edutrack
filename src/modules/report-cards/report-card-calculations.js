@@ -168,7 +168,8 @@ export function buildClassRankingCandidates({
       subjectsCount: partialSummary.count,
       averageScore: partialSummary.average,
       partialAverageScore: partialSummary.average,
-      eligible: partialSummary.average !== null,
+      // Any student with at least one valid final subject total participates in ranking.
+      eligible: partialSummary.count > 0,
       completedSubjects: partialSummary.count,
       rankingSubjects: partialSummary.count,
       requiredSubjects: partialSummary.count,
@@ -177,25 +178,25 @@ export function buildClassRankingCandidates({
 }
 
 /**
- * Rank students by displayed average, assigning unique sequential positions.
- * Equal averages are ordered alphabetically (then by student ID) so no two
+ * Rank students by accumulated total score, regardless of subject count, assigning unique sequential positions.
+ * Equal totals are ordered alphabetically (then by student ID) so no two
  * students receive the same position.
  *
  * Example:
  * 90, 90, 75, 60 => ranks 1, 2, 3, 4.
  *
- * Students without a valid average receive null rank.
+ * Students without any valid final subject total receive null rank.
  * Set eligible=false for incomplete or otherwise unrankable
  * students according to the school's approved ranking policy.
  */
-export function rankStudentsByAverage(students = []) {
+export function rankStudentsByTotal(students = []) {
   const rankedCandidates = [];
   const unrankedCandidates = [];
 
   for (const student of students) {
     const eligible =
       student.eligible !== false &&
-      isValidScore(student.averageScore);
+      isValidScore(student.totalScore) && Number(student.subjectsCount ?? 0) > 0;
 
     if (!eligible) {
       unrankedCandidates.push({
@@ -209,12 +210,12 @@ export function rankStudentsByAverage(students = []) {
 
     rankedCandidates.push({
       ...student,
-      averageScore: Number(student.averageScore),
+      totalScore: Number(student.totalScore),
     });
   }
 
   rankedCandidates.sort((a, b) => {
-    const scoreDifference = b.averageScore - a.averageScore;
+    const scoreDifference = b.totalScore - a.totalScore;
 
     if (scoreDifference !== 0) {
       return scoreDifference;
@@ -232,7 +233,7 @@ export function rankStudentsByAverage(students = []) {
     return nameA.localeCompare(nameB);
   });
 
-  // Assign unique sequential positions. When averages are equal,
+  // Assign unique sequential positions. When totals are equal,
   // the stable alphabetical tie-breaker above determines the order.
   const ranked = rankedCandidates.map((student, index) => {
     const position = index + 1;
@@ -248,14 +249,14 @@ export function rankStudentsByAverage(students = []) {
 }
 
 /**
- * Sort report rows/cards by available average score, highest first.
+ * Sort report rows/cards by accumulated total score, highest first.
  * Rows without a score (including failed report generations) go last.
  * This changes display order only; it does not assign or alter ranks.
  */
-export function sortReportCardsByAverageDescending(items = []) {
+export function sortReportCardsByTotalDescending(items = []) {
   return [...items].sort((a, b) => {
-    const scoreA = a?.summary?.averageScore ?? a?.averageScore;
-    const scoreB = b?.summary?.averageScore ?? b?.averageScore;
+    const scoreA = a?.summary?.totalScore ?? a?.totalScore;
+    const scoreB = b?.summary?.totalScore ?? b?.totalScore;
     const validA = isValidScore(scoreA);
     const validB = isValidScore(scoreB);
 
@@ -310,3 +311,7 @@ export function ordinalLabel(position) {
  * Exported for services that need the same validation rule.
  */
 export { isValidScore };
+
+// Backwards-compatible aliases for any external imports.
+export const rankStudentsByAverage = rankStudentsByTotal;
+export const sortReportCardsByAverageDescending = sortReportCardsByTotalDescending;
