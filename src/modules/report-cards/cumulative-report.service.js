@@ -114,19 +114,10 @@ function gradeForAverage(value, bands = []) {
   );
 
   const matchingBand = sortedBands.find(
-    (band, index) =>
-      value >= band.minScore &&
-      (value < band.maxScore ||
-        (index === sortedBands.length - 1 &&
-          value <= band.maxScore))
+    (band) => value >= band.minScore && value <= band.maxScore
   );
 
-  if (!matchingBand) {
-    throw new ApiError(
-      500,
-      `No grading band matches cumulative average ${value}.`
-    );
-  }
+  if (!matchingBand) return { grade: "", remark: "" };
 
   return {
     grade: matchingBand.grade,
