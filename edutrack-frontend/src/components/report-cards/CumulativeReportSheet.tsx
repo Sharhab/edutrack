@@ -3,6 +3,7 @@
 
 import React from "react";
 import type { SchoolProfile } from "../../types/settings";
+import { formatSubjectName } from "../../lib/report-card/formatSubjectName";
 
 type Term = {
   _id: string;
@@ -553,7 +554,7 @@ export default function CumulativeReportSheet({
                 {report.subjects.map((subject, index) => (
                   <tr key={subject.subjectId}>
                     <td>{index + 1}</td>
-                    <td className="subject">{subject.subjectName}</td>
+                    <td className="subject">{formatSubjectName(subject.subjectName)}</td>
 
                     {report.terms.map((term) => {
                       const score = subject.terms[term._id];

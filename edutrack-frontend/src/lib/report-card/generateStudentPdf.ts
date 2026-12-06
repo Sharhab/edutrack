@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { formatSubjectName } from "./formatSubjectName";
 
 import {
   StudentReportCard,
@@ -662,7 +663,7 @@ function renderSubjectTable({
 
     const values = subject
       ? [
-          subject.subjectName || "—",
+          formatSubjectName(subject.subjectName) || "—",
           formatNumber(subject.ca1),
           formatNumber(subject.ca2),
           formatNumber(
