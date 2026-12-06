@@ -257,8 +257,10 @@ export function sortReportCardsByTotalDescending(items = []) {
   return [...items].sort((a, b) => {
     const scoreA = a?.summary?.totalScore ?? a?.totalScore;
     const scoreB = b?.summary?.totalScore ?? b?.totalScore;
-    const validA = isValidScore(scoreA);
-    const validB = isValidScore(scoreB);
+    const countA = a?.summary?.subjectsCount ?? a?.subjectsCount ?? a?.subjectCount;
+    const countB = b?.summary?.subjectsCount ?? b?.subjectsCount ?? b?.subjectCount;
+    const validA = isValidScore(scoreA) && (countA === undefined || Number(countA) > 0);
+    const validB = isValidScore(scoreB) && (countB === undefined || Number(countB) > 0);
 
     if (validA && !validB) return -1;
     if (!validA && validB) return 1;
