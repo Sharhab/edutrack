@@ -343,8 +343,8 @@ export default function ReportCardsDashboardPage() {
     <div className="mt-4 space-y-1">
       {[...(classReportData.reports || [])]
         .sort((a: any, b: any) => {
-          const rawA = a.reportCard?.summary?.averageScore ?? a.summary?.averageScore;
-          const rawB = b.reportCard?.summary?.averageScore ?? b.summary?.averageScore;
+          const rawA = a.reportCard?.summary?.totalScore ?? a.summary?.totalScore;
+          const rawB = b.reportCard?.summary?.totalScore ?? b.summary?.totalScore;
           const scoreA = Number(rawA);
           const scoreB = Number(rawB);
           const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA);
@@ -410,8 +410,8 @@ export default function ReportCardsDashboardPage() {
     <div className="mt-4 space-y-1">
       {[...(bundleData.reports || [])]
         .sort((a: any, b: any) => {
-          const rawA = a.reportCard?.summary?.averageScore ?? a.summary?.averageScore;
-          const rawB = b.reportCard?.summary?.averageScore ?? b.summary?.averageScore;
+          const rawA = a.reportCard?.summary?.totalScore ?? a.summary?.totalScore;
+          const rawB = b.reportCard?.summary?.totalScore ?? b.summary?.totalScore;
           const scoreA = Number(rawA);
           const scoreB = Number(rawB);
           const validA = rawA !== null && rawA !== undefined && Number.isFinite(scoreA);
