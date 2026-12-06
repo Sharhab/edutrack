@@ -5,8 +5,8 @@ import {
   calculateAverage,
   calculateClassAverageStatistics,
   buildClassRankingCandidates,
-  rankStudentsByAverage,
-  sortReportCardsByAverageDescending,
+  rankStudentsByTotal,
+  sortReportCardsByTotalDescending,
 } from "../src/modules/report-cards/report-card-calculations.js";
 
 test("report-card average counts only valid final subject totals", () => {
@@ -17,7 +17,7 @@ test("report-card average counts only valid final subject totals", () => {
 });
 
 test("class ranking places a higher average ahead of a lower average", () => {
-  const ranked = rankStudentsByAverage([
+  const ranked = rankStudentsByTotal([
     { studentId: "lower", averageScore: 86.9 },
     { studentId: "higher", averageScore: 94.3 },
   ]);
@@ -27,7 +27,7 @@ test("class ranking places a higher average ahead of a lower average", () => {
 });
 
 test("class ranking assigns unique sequential positions when averages are tied", () => {
-  const ranked = rankStudentsByAverage([
+  const ranked = rankStudentsByTotal([
     { studentId: "a", averageScore: 94.3 },
     { studentId: "b", averageScore: 94.3 },
     { studentId: "c", averageScore: 86.9 },
@@ -57,7 +57,7 @@ test("ranking uses subjects completed by all students with result data and ignor
     ],
   });
 
-  const ranked = rankStudentsByAverage(candidates);
+  const ranked = rankStudentsByTotal(candidates);
   assert.equal(ranked.find((item) => item.studentId === "student-a").averageScore, 100);
   assert.equal(ranked.find((item) => item.studentId === "student-a").position, 1);
   assert.equal(ranked.find((item) => item.studentId === "student-b").averageScore, 90);
@@ -79,7 +79,7 @@ test("complete students are ranked using the same subject denominator", () => {
     ],
   });
 
-  const ranked = rankStudentsByAverage(candidates);
+  const ranked = rankStudentsByTotal(candidates);
   assert.deepEqual(
     ranked.map((item) => [item.studentId, item.averageScore, item.position]),
     [["a", 90, 1], ["b", 90, 2], ["c", 90, 3]],
@@ -100,7 +100,7 @@ test("different displayed averages always produce different positions", () => {
     ],
   });
 
-  const ranked = rankStudentsByAverage(candidates);
+  const ranked = rankStudentsByTotal(candidates);
   const first = ranked.find((item) => item.studentId === "student-a");
   const second = ranked.find((item) => item.studentId === "student-b");
 
@@ -150,7 +150,7 @@ test("classes without assigned subjects do not produce ranked students", () => {
   });
 
   assert.equal(candidates[0].eligible, false);
-  assert.equal(rankStudentsByAverage(candidates)[0].position, null);
+  assert.equal(rankStudentsByTotal(candidates)[0].position, null);
 });
 
 test("class statistics use the shared completed-subject comparison set", () => {
@@ -181,7 +181,7 @@ test("class statistics use the shared completed-subject comparison set", () => {
 });
 
 test("generated report cards sort from highest to lowest average and leave missing scores last", () => {
-  const ordered = sortReportCardsByAverageDescending([
+  const ordered = sortReportCardsByTotalDescending([
     { student: { firstName: "Low" }, summary: { averageScore: 20 } },
     { student: { firstName: "No score" }, summary: { averageScore: null } },
     { student: { firstName: "Top" }, summary: { averageScore: 85 } },
@@ -196,7 +196,7 @@ test("generated report cards sort from highest to lowest average and leave missi
 });
 
 test("report ordering uses alphabetical order only to break equal averages", () => {
-  const ordered = sortReportCardsByAverageDescending([
+  const ordered = sortReportCardsByTotalDescending([
     { student: { firstName: "Zara" }, summary: { averageScore: 70 } },
     { student: { firstName: "Amina" }, summary: { averageScore: 70 } },
   ]);
@@ -216,7 +216,60 @@ test("students without completed final subject totals remain unranked", () => {
     ],
   });
 
-  const ranked = rankStudentsByAverage(candidates);
+  const ranked = rankStudentsByTotal(candidates);
   assert.equal(ranked.find((item) => item.studentId === "a").position, 1);
   assert.equal(ranked.find((item) => item.studentId === "b").position, null);
+});
+
+
+test("ranking compares accumulated totals regardless of subjects entered", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [
+      { _id: "student-a", firstName: "A" },
+      { _id: "student-b", firstName: "B" },
+    ],
+    subjectIds: ["math", "english", "science", "history"],
+    results: [
+      { studentId: "student-a", subjectId: "math", total: 40 },
+      { studentId: "student-a", subjectId: "english", total: 40 },
+      { studentId: "student-a", subjectId: "science", total: 40 },
+      { studentId: "student-a", subjectId: "history", total: 40 },
+      { studentId: "student-b", subjectId: "math", total: 40 },
+      { studentId: "student-b", subjectId: "english", total: 40 },
+      { studentId: "student-b", subjectId: "science", total: 40 },
+      { studentId: "student-b", subjectId: "history", total: 40 },
+    ],
+  });
+  // Reproduce the screenshot: 240 from six subjects must rank below 348 from nine.
+  candidates[0].totalScore = 240;
+  candidates[0].subjectsCount = 6;
+  candidates[1].totalScore = 348;
+  candidates[1].subjectsCount = 9;
+  const ranked = rankStudentsByTotal(candidates);
+  assert.equal(ranked[0].studentId, "student-b");
+  assert.equal(ranked[0].position, 1);
+  assert.equal(ranked[1].studentId, "student-a");
+  assert.equal(ranked[1].position, 2);
+});
+
+test("students with partial results are ranked; students with no final scores are not", () => {
+  const candidates = buildClassRankingCandidates({
+    students: [{ _id: "partial" }, { _id: "none" }],
+    subjectIds: ["math", "english", "science"],
+    results: [{ studentId: "partial", subjectId: "math", total: 40 }],
+  });
+  const ranked = rankStudentsByTotal(candidates);
+  assert.equal(ranked.find((item) => item.studentId === "partial").position, 1);
+  assert.equal(ranked.find((item) => item.studentId === "none").position, null);
+});
+
+test("report cards sort by accumulated total, not average", () => {
+  const ordered = sortReportCardsByTotalDescending([
+    { student: { firstName: "Six subjects" }, summary: { totalScore: 240, averageScore: 40 } },
+    { student: { firstName: "Nine subjects" }, summary: { totalScore: 348, averageScore: 38.7 } },
+  ]);
+  assert.deepEqual(
+    ordered.map((item) => item.student.firstName),
+    ["Nine subjects", "Six subjects"],
+  );
 });
