@@ -6,7 +6,7 @@
  * - Missing scores are not silently converted to zero.
  * - Explicit zero scores remain valid.
  * - Averages are calculated from valid numeric scores only.
- * - Every ranked student receives a unique sequential position; ties use a stable alphabetical tie-breaker.
+ * - Students with equal accumulated totals share the same competition rank; the next rank accounts for the tied students.
  * - Highest/lowest values ignore students without a valid average.
  *
  * IMPORTANT:
@@ -178,12 +178,12 @@ export function buildClassRankingCandidates({
 }
 
 /**
- * Rank students by accumulated total score, regardless of subject count, assigning unique sequential positions.
- * Equal totals are ordered alphabetically (then by student ID) so no two
- * students receive the same position.
+ * Rank students by accumulated total score, regardless of subject count.
+ * Students with equal totals share the same competition rank. Alphabetical
+ * order is used only to keep tied students in a deterministic display order.
  *
  * Example:
- * 90, 90, 75, 60 => ranks 1, 2, 3, 4.
+ * 90, 90, 75, 60 => ranks 1, 1, 3, 4.
  *
  * Students without any valid final subject total receive null rank.
  * Set eligible=false for incomplete or otherwise unrankable
@@ -233,10 +233,19 @@ export function rankStudentsByTotal(students = []) {
     return nameA.localeCompare(nameB);
   });
 
-  // Assign unique sequential positions. When totals are equal,
-  // the stable alphabetical tie-breaker above determines the order.
+  // Competition ranking: equal totals share a position, and the next
+  // position skips the number of students who share that rank (1, 2, 2, 4).
+  let previousTotal = null;
+  let previousPosition = null;
+
   const ranked = rankedCandidates.map((student, index) => {
-    const position = index + 1;
+    const position =
+      index > 0 && student.totalScore === previousTotal
+        ? previousPosition
+        : index + 1;
+
+    previousTotal = student.totalScore;
+    previousPosition = position;
 
     return {
       ...student,
