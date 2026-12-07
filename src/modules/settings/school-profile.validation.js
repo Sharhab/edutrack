@@ -29,6 +29,8 @@ export const updateSchoolProfileSchema = z.object({
   currentSession: z.string().optional(),
   currentTerm: z.string().optional(),
 
+  reportCardPositionDisplay: z.enum(["all", "top5", "top10", "none"]).optional(),
+
   themeColor: hexColorSchema.optional(),
   brandColors: brandColorsSchema.optional(),
 
