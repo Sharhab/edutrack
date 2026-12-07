@@ -21,6 +21,7 @@ type Option = {
 type Student = {
   _id: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   admissionNumber?: string;
 };
