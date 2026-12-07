@@ -168,6 +168,8 @@ function mapProfile(
 
     schoolStamp: school.schoolStamp || "",
 
+    reportCardPositionDisplay: school.settings?.reportCardPositionDisplay || "all",
+
     reportCardComments: {
       teacher: school.settings?.reportCardComments?.teacher || "",
       principal: school.settings?.reportCardComments?.principal || "",
@@ -446,6 +448,15 @@ export async function updateSchoolProfile(
     school.motto = String(
       payload.motto ?? ""
     ).trim();
+  }
+
+  if (payload.reportCardPositionDisplay !== undefined) {
+    const allowedPositionDisplays = ["all", "top5", "top10", "none"];
+    if (!allowedPositionDisplays.includes(payload.reportCardPositionDisplay)) {
+      throw new ApiError(400, "Choose a valid report-card position display option");
+    }
+    school.settings = school.settings || {};
+    school.settings.reportCardPositionDisplay = payload.reportCardPositionDisplay;
   }
 
   if (payload.reportCardComments !== undefined) {
