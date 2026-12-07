@@ -36,7 +36,6 @@ export default function AcademicPeriodsPage() {
   const [termName, setTermName] = useState("First Term");
   const [termStart, setTermStart] = useState("");
   const [termEnd, setTermEnd] = useState("");
-  const [termOrder, setTermOrder] = useState("1");
   const [termCurrent, setTermCurrent] = useState(false);
 
   const [loading, setLoading] = useState(true);
@@ -140,7 +139,6 @@ export default function AcademicPeriodsPage() {
         name: termName.trim(),
         startDate: termStart,
         endDate: termEnd,
-        order: Number(termOrder),
         isCurrent: termCurrent,
       });
 
@@ -378,18 +376,6 @@ export default function AcademicPeriodsPage() {
               value={termName}
               onChange={(e) => setTermName(e.target.value)}
               placeholder="First Term"
-              className="mt-2 w-full rounded-xl border border-white/10 bg-slate-900 p-3 text-white"
-            />
-          </label>
-
-          <label className="text-sm text-slate-300">
-            Order
-            <input
-              required
-              type="number"
-              min="1"
-              value={termOrder}
-              onChange={(e) => setTermOrder(e.target.value)}
               className="mt-2 w-full rounded-xl border border-white/10 bg-slate-900 p-3 text-white"
             />
           </label>
