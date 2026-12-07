@@ -28,6 +28,7 @@ type OptionItem = {
 type Student = {
   _id: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   admissionNumber: string;
 };
@@ -143,7 +144,7 @@ export default function ReportCardsDashboardPage() {
     if (!search.trim()) return students;
 
     return students.filter((s) => {
-      const fullName = `${s.firstName} ${s.lastName}`.toLowerCase();
+      const fullName = [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" ").toLowerCase();
 
       return (
         fullName.includes(search.toLowerCase()) ||
@@ -303,7 +304,7 @@ export default function ReportCardsDashboardPage() {
         <div className="rounded-2xl border p-4">
           <h2>Student Preview</h2>
           <p>
-            {studentReport.student.firstName} {studentReport.student.lastName}
+            {[studentReport.student.firstName, studentReport.student.middleName, studentReport.student.lastName].filter(Boolean).join(" ")}
           </p>
           <button onClick={() => openStudent(studentReport.student._id)}>
             Open Full Report
@@ -365,8 +366,7 @@ export default function ReportCardsDashboardPage() {
             className="text-sm text-slate-300"
           >
             •{" "}
-            {item.reportCard.student.firstName}{" "}
-            {item.reportCard.student.lastName}
+            {[item.reportCard.student.firstName, item.reportCard.student.middleName, item.reportCard.student.lastName].filter(Boolean).join(" ")}
             {" — "}
             {item.reportCard.summary.positionLabel}
           </div>
@@ -432,8 +432,7 @@ export default function ReportCardsDashboardPage() {
             className="text-sm text-slate-300"
           >
             •{" "}
-            {item.reportCard.student.firstName}{" "}
-            {item.reportCard.student.lastName}
+            {[item.reportCard.student.firstName, item.reportCard.student.middleName, item.reportCard.student.lastName].filter(Boolean).join(" ")}
             {" ("}
             {item.reportCard.summary.positionLabel}
             {")"}

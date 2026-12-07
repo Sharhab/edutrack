@@ -380,8 +380,7 @@ export default function ClassReportsPage() {
                   </div>
 
                   <h3 className="text-lg font-bold text-white">
-                    {student.firstName}{" "}
-                    {student.lastName}
+                    {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ")}
                   </h3>
 
                   <p className="mt-1 text-sm text-slate-300">
