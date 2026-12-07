@@ -67,6 +67,7 @@ const initialForm: SchoolProfileFormValues = {
   principalSignature: "",
   schoolStamp: "",
   reportCardComments: { teacher: "", principal: "" },
+  reportCardPositionDisplay: "all",
   currentSession: "",
   currentTerm: "",
   logoFile: undefined,
@@ -130,6 +131,7 @@ export default function SchoolAdminSettingsPage() {
         principalSignature: profile.principalSignature || "",
         schoolStamp: profile.schoolStamp || "",
         reportCardComments: profile.reportCardComments || { teacher: "", principal: "" },
+        reportCardPositionDisplay: profile.reportCardPositionDisplay || "all",
         principalSignatureFile: undefined,
         schoolStampFile: undefined,
       });
@@ -426,6 +428,7 @@ export default function SchoolAdminSettingsPage() {
         principalSignature: updated.principalSignature || "",
         schoolStamp: updated.schoolStamp || "",
         reportCardComments: updated.reportCardComments || { teacher: "", principal: "" },
+        reportCardPositionDisplay: updated.reportCardPositionDisplay || "all",
         principalSignatureFile: undefined,
         schoolStampFile: undefined,
       };
@@ -467,6 +470,27 @@ export default function SchoolAdminSettingsPage() {
 
   return (
   <div className="mx-auto box-border flex w-full min-w-0 max-w-full flex-col gap-6 overflow-x-clip">
+      <SectionCard
+        title="Report Card Display"
+        subtitle="Choose which students receive a class position on their report cards. Students outside the selected range will see their average instead."
+      >
+        <div className="max-w-xl space-y-3">
+          <label htmlFor="report-card-position-display" className="block text-sm font-medium text-slate-200">Class position visibility</label>
+          <select
+            id="report-card-position-display"
+            value={form.reportCardPositionDisplay}
+            onChange={(event) => updateForm("reportCardPositionDisplay", event.target.value as SchoolProfileFormValues["reportCardPositionDisplay"])}
+            className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 text-sm text-white outline-none focus:border-cyan-500"
+          >
+            <option value="all">Show positions for all students</option>
+            <option value="top5">Show positions for top 5 only</option>
+            <option value="top10">Show positions for top 10 only</option>
+            <option value="none">Hide all positions</option>
+          </select>
+          <p className="text-xs text-slate-400">Equal scores share the same position. Ties at the cutoff are included, so more than five students may show a position when there is a tie for 5th place.</p>
+        </div>
+      </SectionCard>
+
       <SectionCard
         title="Report Card Comments"
         subtitle="Optional school-wide comments. Leave a field blank to keep EduTrack's automatic performance-based comment."

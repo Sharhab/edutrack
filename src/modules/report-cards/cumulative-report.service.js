@@ -2,6 +2,7 @@
 import mongoose from "mongoose";
 
 import { Student } from "../students/student.model.js";
+import { School } from "../schools/school.model.js";
 import { Result } from "../results/result.model.js";
 import { Attendance } from "../attendance/attendance.model.js";
 import { Session } from "../sessions/session.model.js";
@@ -252,7 +253,7 @@ export async function generateCumulativeStudentReport({
 
   const gradeBands = await getSchoolGradeBands(schoolId);
 
-  const [student, session] = await Promise.all([
+  const [student, session, school] = await Promise.all([
     Student.findOne({
       _id: studentObjectId,
       schoolId,
@@ -262,7 +263,11 @@ export async function generateCumulativeStudentReport({
       _id: sessionObjectId,
       schoolId,
     }),
+
+    School.findById(schoolId).select("settings.reportCardPositionDisplay").lean(),
   ]);
+  const positionDisplay = school?.settings?.reportCardPositionDisplay || "all";
+  const positionLimit = positionDisplay === "top5" ? 5 : positionDisplay === "top10" ? 10 : null;
 
   if (!student) {
     throw new ApiError(404, "Student not found");
@@ -573,9 +578,14 @@ export async function generateCumulativeStudentReport({
       item.studentId === String(studentObjectId)
   );
 
-  const position = currentStudentRanking?.position ?? null;
-  const positionLabel =
-    currentStudentRanking?.positionLabel || "Not ranked";
+  const rawPosition = currentStudentRanking?.position ?? null;
+  const showPosition = positionDisplay !== "none" &&
+    rawPosition !== null &&
+    (positionLimit === null || rawPosition <= positionLimit);
+  const position = showPosition ? rawPosition : null;
+  const positionLabel = showPosition
+    ? (currentStudentRanking?.positionLabel || "Not ranked")
+    : (cumulativeAverage !== null && cumulativeAverage !== undefined ? `Average: ${cumulativeAverage}` : "Average: —");
 
   const classStatistics = calculateClassAverageStatistics(rankingCandidates);
 
@@ -622,6 +632,7 @@ export async function generateCumulativeStudentReport({
         remark: cumulativeGrade.remark,
         position,
         positionLabel,
+        positionDisplay,
         classSize: classmates.length,
         subjectsCount: subjects.filter(
           (subject) => subject.termsWithResults > 0
