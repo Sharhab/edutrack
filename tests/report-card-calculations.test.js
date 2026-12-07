@@ -26,7 +26,7 @@ test("class ranking places a higher accumulated total ahead of a lower total", (
   assert.equal(ranked.find((item) => item.studentId === "lower").position, 2);
 });
 
-test("class ranking assigns unique sequential positions when averages are tied", () => {
+test("students with equal totals share competition positions", () => {
   const ranked = rankStudentsByTotal([
     { studentId: "a", totalScore: 943, subjectsCount: 10 },
     { studentId: "b", totalScore: 943, subjectsCount: 10 },
@@ -35,7 +35,7 @@ test("class ranking assigns unique sequential positions when averages are tied",
 
   assert.deepEqual(
     ranked.map((item) => item.position),
-    [1, 2, 3],
+    [1, 1, 3],
   );
 });
 
@@ -65,7 +65,7 @@ test("ranking uses accumulated totals even when students have different subject 
   assert.equal(ranked.find((item) => item.studentId === "student-a").rankingSubjects, 2);
 });
 
-test("students with equal accumulated totals receive deterministic sequential positions", () => {
+test("students with equal accumulated totals share the same position", () => {
   const candidates = buildClassRankingCandidates({
     students: [{ _id: "a" }, { _id: "b" }, { _id: "c" }],
     subjectIds: ["math", "english"],
@@ -82,7 +82,7 @@ test("students with equal accumulated totals receive deterministic sequential po
   const ranked = rankStudentsByTotal(candidates);
   assert.deepEqual(
     ranked.map((item) => [item.studentId, item.averageScore, item.position]),
-    [["a", 90, 1], ["b", 90, 2], ["c", 90, 3]],
+    [["a", 90, 1], ["b", 90, 1], ["c", 90, 1]],
   );
 });
 
@@ -271,5 +271,25 @@ test("report cards sort by accumulated total, not average", () => {
   assert.deepEqual(
     ordered.map((item) => item.student.firstName),
     ["Nine subjects", "Six subjects"],
+  );
+});
+
+
+test("competition ranking skips positions after a tie", () => {
+  const ranked = rankStudentsByTotal([
+    { studentId: "top", studentName: "Top", totalScore: 950, subjectsCount: 10 },
+    { studentId: "tie-a", studentName: "Amina", totalScore: 900, subjectsCount: 10 },
+    { studentId: "tie-b", studentName: "Bala", totalScore: 900, subjectsCount: 10 },
+    { studentId: "next", studentName: "Zara", totalScore: 850, subjectsCount: 10 },
+  ]);
+
+  assert.deepEqual(
+    ranked.map((student) => [student.studentId, student.position, student.positionLabel]),
+    [
+      ["top", 1, "1st"],
+      ["tie-a", 2, "2nd"],
+      ["tie-b", 2, "2nd"],
+      ["next", 4, "4th"],
+    ],
   );
 });
