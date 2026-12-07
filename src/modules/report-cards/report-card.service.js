@@ -918,7 +918,12 @@ export async function generateClassReportSheet({
   const classObjectId = new mongoose.Types.ObjectId(classId);
   const sessionObjectId = new mongoose.Types.ObjectId(sessionId);
   const termObjectId = new mongoose.Types.ObjectId(termId);
-  const gradeBands = await getSchoolGradeBands(schoolId);
+  const [gradeBands, school] = await Promise.all([
+    getSchoolGradeBands(schoolId),
+    School.findById(schoolId).select("settings.reportCardPositionDisplay").lean(),
+  ]);
+  const positionDisplay = school?.settings?.reportCardPositionDisplay || "all";
+  const positionLimit = positionDisplay === "top5" ? 5 : positionDisplay === "top10" ? 10 : null;
 
   const classDoc = await ClassModel.findOne({
     _id: classObjectId,
@@ -1038,8 +1043,12 @@ export async function generateClassReportSheet({
     return {
       ...row,
       averageScore: ranking?.averageScore ?? null,
-      position: ranking?.position ?? null,
-      positionLabel: ranking?.positionLabel || "Not ranked",
+      position: positionDisplay !== "none" && ranking?.position !== null && ranking?.position !== undefined && (positionLimit === null || ranking.position.position <= positionLimit)
+        ? ranking.position.position
+        : null,
+      positionLabel: positionDisplay !== "none" && ranking?.position !== null && ranking?.position !== undefined && (positionLimit === null || ranking.position <= positionLimit)
+        ? (ranking?.positionLabel || "Not ranked")
+        : (ranking?.averageScore !== null && ranking?.averageScore !== undefined ? `Average: ${ranking.averageScore}` : "Average: —"),
     };
   });
 
