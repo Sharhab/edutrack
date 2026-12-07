@@ -113,7 +113,7 @@ export default function ReportCardHeader({
             </p>
 
             <p className="mt-1 font-semibold">
-              {student.firstName} {student.lastName}
+              {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ")}
             </p>
           </div>
 
