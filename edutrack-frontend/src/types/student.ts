@@ -2,6 +2,7 @@ export interface Student {
   status: string;
   _id: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   fullName?: string;
   admissionNumber: string;
