@@ -15,12 +15,10 @@ export function computeGrade(total, bands = []) {
     (a, b) => a.minScore - b.minScore
   );
 
+  // Grading-scale validation treats both ends of each band as inclusive.
+  // Keep calculation consistent so scores such as 59 match a 50–59 band.
   const matchingBand = sortedBands.find(
-    (band, index) =>
-      total >= band.minScore &&
-      (total < band.maxScore ||
-        (index === sortedBands.length - 1 &&
-          total <= band.maxScore))
+    (band) => total >= band.minScore && total <= band.maxScore
   );
 
   if (!matchingBand) {
