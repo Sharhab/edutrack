@@ -16,15 +16,13 @@ export type AttendanceSummary = {
 
 export type ReportCardSubject = {
   _id?: string;
-
   subjectName: string;
   subjectCode: string;
-
   ca1: number | null;
-ca2: number | null;
-assignment: number | null;
-exam: number | null;
-total: number | null;
+  ca2: number | null;
+  assignment: number | null;
+  exam: number | null;
+  total: number | null;
   grade: string;
   remark: string;
 };
@@ -32,7 +30,6 @@ total: number | null;
 /* =========================================
    SUMMARY
 ========================================= */
-
 
 export type ReportCardSummary = {
   subjectsCount: number;
@@ -56,6 +53,7 @@ export type ReportCardComments = {
   classTeacher?: string;
   principal?: string;
 };
+
 /* =========================================
    STUDENT
 ========================================= */
@@ -69,8 +67,7 @@ export type ReportCardStudent = {
   gender?: string;
   className: string;
   classLevel?: string;
-
-  positionLabel?: string; // 👈 ADD THIS
+  positionLabel?: string;
 };
 
 /* =========================================
@@ -90,8 +87,6 @@ export type TermInfo = {
   nextTermResumptionDate?: string | null;
 };
 
-
-
 export type TraitRating = {
   traitKey: string;
   traitName: string;
@@ -109,31 +104,22 @@ export type TraitAssessmentSummary = {
 ========================================= */
 
 export type StudentReportCard = {
-
   student: ReportCardStudent;
-
   session: SessionInfo;
-
   term: TermInfo;
-
   results: ReportCardSubject[];
-
   gradingScale?: Array<{
     grade: string;
     minScore: number;
     maxScore: number;
     remark: string;
   }>;
-
   summary: ReportCardSummary;
-
   attendance: AttendanceSummary;
-
   comments?: ReportCardComments;
- traitAssessment?: TraitAssessmentSummary | null;
- 
-
+  traitAssessment?: TraitAssessmentSummary | null;
 };
+
 /* =========================================
    API RESPONSE WRAPPER
 ========================================= */
@@ -150,6 +136,7 @@ export type RankingStudent = {
   studentId: string;
   admissionNumber: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   totalScore: number;
   averageScore: number | null;
@@ -158,30 +145,25 @@ export type RankingStudent = {
   subjects: ReportCardSubject[];
 };
 
-
 export type ClassReport = {
   class: {
     _id: string;
     name: string;
     level?: string;
   };
-
   totalStudents: number;
-
   sessionId: string;
   termId: string;
-
   students: RankingStudent[];
   gradeBands?: Array<{ grade: string; minScore: number; maxScore: number; remark: string }>;
-
   reports?: Array<{
     reportCard: StudentReportCard;
   }>;
-
   generatedAt?: string;
 };
+
 /* =========================================
-   CLASS RESPONSE WRAPPER (FIXED)
+   CLASS RESPONSE WRAPPER
 ========================================= */
 
 export type ClassReportResponse = {
@@ -195,10 +177,8 @@ export type ClassReportResponse = {
 export type SchoolBranding = {
   schoolName?: string;
   schoolLogo?: string;
-
   primaryColor?: string;
   secondaryColor?: string;
-
   principalSignature?: string;
   schoolStamp?: string;
 };
@@ -210,14 +190,11 @@ export type SchoolBranding = {
 export type ResultSummaryItem = {
   classId: string;
   className: string;
-
   draft: number;
   generated: number;
   published: number;
   locked: number;
-
   totalResults: number;
-
   progress: number;
 };
 
