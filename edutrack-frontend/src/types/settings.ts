@@ -22,6 +22,7 @@ export interface SchoolProfile {
   principalSignature?: string;
   schoolStamp?: string;
   reportCardComments?: { teacher: string; principal: string };
+  reportCardPositionDisplay?: "all" | "top5" | "top10" | "none";
 
   currentSession: string;
   currentTerm: string;
@@ -67,6 +68,7 @@ export interface SchoolProfileFormValues {
   principalSignatureFile?: File;
   schoolStampFile?: File;
   reportCardComments: { teacher: string; principal: string };
+  reportCardPositionDisplay: "all" | "top5" | "top10" | "none";
 
   themeColor: string;
   brandColors: SchoolBrandColors;
