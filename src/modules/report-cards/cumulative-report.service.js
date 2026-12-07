@@ -520,7 +520,7 @@ export async function generateCumulativeStudentReport({
     classId: student.classId._id,
     status: "active",
   })
-    .select("_id firstName lastName admissionNumber")
+    .select("_id firstName middleName lastName admissionNumber")
     .lean();
 
   const classStudentIds = classmates.map(
@@ -562,7 +562,7 @@ export async function generateCumulativeStudentReport({
     return {
       studentId: String(classmate._id),
       studentName:
-        `${classmate.firstName || ""} ${classmate.lastName || ""}`.trim(),
+        [classmate.firstName, classmate.middleName, classmate.lastName].filter(Boolean).join(" "),
       totalScore: performance.totalScore,
       averageScore: performance.averageScore,
       subjectsCount: performance.subjectsCount,
@@ -599,6 +599,7 @@ export async function generateCumulativeStudentReport({
         _id: String(student._id),
         admissionNumber: student.admissionNumber || "",
         firstName: student.firstName || "",
+        middleName: student.middleName || "",
         lastName: student.lastName || "",
         gender: student.gender || "",
         className: student.classId.name || "",
@@ -721,6 +722,7 @@ export async function generateCumulativeClassReport({
         student: {
           _id: String(student._id),
           firstName: student.firstName || "",
+          middleName: student.middleName || "",
           lastName: student.lastName || "",
           admissionNumber: student.admissionNumber || "",
           className: classDoc.name,
