@@ -137,7 +137,8 @@ async function getValidatedAcademicPeriod({
   }
 
    
-  // Prefer the next term in this academic session.
+  // Prefer the next term by configured order. Some older school records
+  // may have duplicate/default order values, so fall back to calendar dates.
   let nextTerm = await Term.findOne({
     schoolId,
     sessionId: session._id,
@@ -145,10 +146,26 @@ async function getValidatedAcademicPeriod({
   }).sort({
     order: 1,
     startDate: 1,
+    createdAt: 1,
   });
 
-  // The final term has no later term in its session. In that case,
-  // resolve the first term in the next configured academic session.
+  if (!nextTerm) {
+    const currentTermBoundary = term.endDate || term.startDate;
+    if (currentTermBoundary) {
+      nextTerm = await Term.findOne({
+        schoolId,
+        sessionId: session._id,
+        startDate: { $gt: currentTermBoundary },
+      }).sort({
+        startDate: 1,
+        order: 1,
+        createdAt: 1,
+      });
+    }
+  }
+
+  // If this is the final term, resolve the first term in the next
+  // configured academic session.
   if (!nextTerm) {
     const sessionBoundary = session.endDate || session.startDate;
     if (sessionBoundary) {
