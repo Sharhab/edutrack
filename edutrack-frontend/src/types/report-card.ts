@@ -64,6 +64,7 @@ export type ReportCardStudent = {
   _id: string;
   admissionNumber: string;
   firstName: string;
+  middleName?: string;
   lastName: string;
   gender?: string;
   className: string;
