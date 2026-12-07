@@ -740,7 +740,7 @@ export async function generateStudentReportCard({
   });
 
   const school = await School.findById(schoolId)
-    .select("settings.reportCardComments")
+    .select("settings.reportCardComments settings.reportCardPositionDisplay")
     .lean();
   const customComments = school?.settings?.reportCardComments || {};
   if (String(customComments.teacher || "").trim()) {
@@ -790,9 +790,16 @@ export async function generateStudentReportCard({
       String(item.studentId) === String(studentObjectId)
   );
 
-  const position = studentRank?.position ?? null;
-  const positionLabel =
-    studentRank?.positionLabel || "Not ranked";
+  const rawPosition = studentRank?.position ?? null;
+  const positionDisplay = school?.settings?.reportCardPositionDisplay || "all";
+  const positionLimit = positionDisplay === "top5" ? 5 : positionDisplay === "top10" ? 10 : null;
+  const showPosition = positionDisplay !== "none" &&
+    rawPosition !== null &&
+    (positionLimit === null || rawPosition <= positionLimit);
+  const position = showPosition ? rawPosition : null;
+  const positionLabel = showPosition
+    ? (studentRank?.positionLabel || "Not ranked")
+    : (averageScore !== null && averageScore !== undefined ? `Average: ${averageScore}` : "Average: —");
 
   const classStatistics = calculateClassAverageStatistics(candidates);
 
@@ -871,6 +878,7 @@ export async function generateStudentReportCard({
         averageScore,
         position,
         positionLabel,
+        positionDisplay,
         classAverage: classStatistics.classAverage,
         highestInClass: classStatistics.highestAverage,
         lowestInClass: classStatistics.lowestAverage,
