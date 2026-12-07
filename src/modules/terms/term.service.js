@@ -12,6 +12,33 @@ const STANDARD_TERM_ORDER = {
   "3rd term": 3,
 };
 
+async function normalizeStandardTermOrders(schoolId, sessionId) {
+  const terms = await Term.find({ schoolId, sessionId })
+    .select("_id name order")
+    .lean();
+
+  const operations = terms
+    .map((term) => ({
+      term,
+      expectedOrder:
+        STANDARD_TERM_ORDER[String(term.name || "").trim().toLowerCase()],
+    }))
+    .filter(
+      ({ term, expectedOrder }) =>
+        expectedOrder && term.order !== expectedOrder
+    )
+    .map(({ term, expectedOrder }) => ({
+      updateOne: {
+        filter: { _id: term._id, schoolId, sessionId },
+        update: { $set: { order: expectedOrder } },
+      },
+    }));
+
+  if (operations.length) {
+    await Term.bulkWrite(operations, { ordered: true });
+  }
+}
+
 async function resolveTermOrder(payload, schoolId) {
   const standardOrder =
     STANDARD_TERM_ORDER[payload.name.trim().toLowerCase()];
@@ -91,6 +118,8 @@ export async function createTerm(payload, schoolId) {
     isCurrent: payload.isCurrent,
   });
 
+  await normalizeStandardTermOrders(schoolId, session._id);
+
   if (payload.isCurrent) {
     await School.findByIdAndUpdate(schoolId, {
       $set: {
@@ -120,6 +149,15 @@ export async function listTerms(schoolId, sessionId) {
     }
 
     filter.sessionId = session._id;
+  }
+
+  if (filter.sessionId) {
+    await normalizeStandardTermOrders(schoolId, filter.sessionId);
+  } else {
+    const sessionIds = await Term.distinct("sessionId", { schoolId });
+    for (const sessionId of sessionIds) {
+      await normalizeStandardTermOrders(schoolId, sessionId);
+    }
   }
 
   return Term.find(filter)
