@@ -13,15 +13,16 @@ const STANDARD_TERM_ORDER = {
 };
 
 async function resolveTermOrder(payload, schoolId) {
-  if (payload.order) {
-    return payload.order;
-  }
-
   const standardOrder =
     STANDARD_TERM_ORDER[payload.name.trim().toLowerCase()];
 
+  // Canonical standard-term ordering must override stale/default form values.
   if (standardOrder) {
     return standardOrder;
+  }
+
+  if (payload.order) {
+    return payload.order;
   }
 
   const lastTerm = await Term.findOne({
