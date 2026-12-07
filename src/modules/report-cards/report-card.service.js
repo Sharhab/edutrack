@@ -853,6 +853,7 @@ export async function generateStudentReportCard({
         _id: student._id,
         admissionNumber: student.admissionNumber,
         firstName: student.firstName,
+        middleName: student.middleName || "",
         lastName: student.lastName,
         gender: student.gender,
         photo: student.photo || "",
@@ -990,7 +991,7 @@ export async function generateClassReportSheet({
     schoolId,
     classId: classObjectId,
     status: "active",
-  }).select("_id firstName lastName admissionNumber");
+  }).select("_id firstName middleName lastName admissionNumber");
 
   const studentIds = students.map((student) => student._id);
 
@@ -1022,6 +1023,7 @@ export async function generateClassReportSheet({
       studentId: student._id,
       admissionNumber: student.admissionNumber || "",
       firstName: student.firstName || "",
+      middleName: student.middleName || "",
       lastName: student.lastName || "",
       subjects: [],
       totalScore: 0,
@@ -1267,6 +1269,7 @@ export async function generateClassReportCardsBundle({
         student: {
           _id: student._id,
           firstName: student.firstName,
+          middleName: student.middleName || "",
           lastName: student.lastName,
           admissionNumber: student.admissionNumber,
         },

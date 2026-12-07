@@ -53,6 +53,7 @@ type TermSummary = {
 type Report = {
   student: {
     firstName: string;
+    middleName?: string;
     lastName: string;
     admissionNumber?: string;
     gender?: string;
@@ -133,6 +134,7 @@ export default function CumulativeReportSheet({
 
   const studentName = [
     report.student.firstName,
+    report.student.middleName,
     report.student.lastName,
   ]
     .filter(Boolean)
