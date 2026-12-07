@@ -271,7 +271,7 @@ export default function CumulativeReportPage() {
 
             {students.map((item) => (
               <option key={item._id} value={item._id}>
-                {item.firstName} {item.lastName}
+                {[item.firstName, item.middleName, item.lastName].filter(Boolean).join(" ")}
                 {item.admissionNumber
                   ? ` (${item.admissionNumber})`
                   : ""}
