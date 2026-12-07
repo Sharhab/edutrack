@@ -1043,8 +1043,8 @@ export async function generateClassReportSheet({
     return {
       ...row,
       averageScore: ranking?.averageScore ?? null,
-      position: positionDisplay !== "none" && ranking?.position !== null && ranking?.position !== undefined && (positionLimit === null || ranking.position.position <= positionLimit)
-        ? ranking.position.position
+      position: positionDisplay !== "none" && ranking?.position !== null && ranking?.position !== undefined && (positionLimit === null || ranking.position <= positionLimit)
+        ? ranking.position
         : null,
       positionLabel: positionDisplay !== "none" && ranking?.position !== null && ranking?.position !== undefined && (positionLimit === null || ranking.position <= positionLimit)
         ? (ranking?.positionLabel || "Not ranked")
