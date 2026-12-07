@@ -428,6 +428,7 @@ export default function SchoolAdminSettingsPage() {
         principalSignature: updated.principalSignature || "",
         schoolStamp: updated.schoolStamp || "",
         reportCardComments: updated.reportCardComments || { teacher: "", principal: "" },
+        reportCardPositionDisplay: updated.reportCardPositionDisplay || "all",
         principalSignatureFile: undefined,
         schoolStampFile: undefined,
       };
