@@ -1762,12 +1762,10 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
            {/* NEXT TERM RESUMPTION */}
 
-{nextTermResumptionDate && (
-  <div className="next-term-resumption">
-    <strong>Next Term Begins:</strong>{" "}
-    {nextTermResumptionDate}
-  </div>
-)}
+<div className="next-term-resumption">
+  <strong>Next Term Begins:</strong>{" "}
+  {nextTermResumptionDate || "Not yet announced"}
+</div>
 
 {/* FOOTER */}
 
