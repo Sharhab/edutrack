@@ -93,13 +93,22 @@ export default function ReportCardTemplate({
   const gender = student?.gender || "—";
   const sessionName = session?.name || "—";
   const termName = term?.name || "—";
-  const nextTermResumptionDate = term?.nextTermResumptionDate
-  ? new Date(term.nextTermResumptionDate).toLocaleDateString("en-GB", {
+  const nextTermResumptionDate = (() => {
+    const value = term?.nextTermResumptionDate;
+    if (!value) return null;
+
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) return null;
+
+    // Academic dates are calendar dates; format in UTC to prevent
+    // timezone conversion from displaying the previous/next day.
+    return new Intl.DateTimeFormat("en-GB", {
       day: "numeric",
       month: "long",
       year: "numeric",
-    })
-  : null;
+      timeZone: "UTC",
+    }).format(parsedDate);
+  })();
   const subjectCount = Array.isArray(results) ? results.length : 0;
   const isDenseReport = subjectCount > 15;
   const averageScore = Number(summary?.averageScore || 0);
