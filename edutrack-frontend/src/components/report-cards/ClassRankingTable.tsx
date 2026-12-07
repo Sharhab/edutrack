@@ -67,7 +67,7 @@ export default function ClassRankingTable({
 
                 {/* NAME */}
                 <td className="p-3 border border-white/10 font-medium text-white">
-                  {student.firstName} {student.lastName}
+                  {[student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ")}
                 </td>
 
                 {/* ADMISSION */}
