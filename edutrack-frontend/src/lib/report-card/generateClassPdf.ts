@@ -275,7 +275,7 @@ function renderStudentsTable({
   (student: RankingStudent) => [
     student.positionLabel,
     student.admissionNumber,
-    `${student.firstName} ${student.lastName}`,
+    [student.firstName, student.middleName, student.lastName].filter(Boolean).join(" "),
     student.subjects.length,
     student.totalScore ?? "—",
     student.averageScore ?? "—",
