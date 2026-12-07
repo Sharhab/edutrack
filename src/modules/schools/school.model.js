@@ -307,6 +307,11 @@ schoolStamp: {
     // =========================
 
     settings: {
+      reportCardPositionDisplay: {
+        type: String,
+        enum: ["all", "top5", "top10", "none"],
+        default: "all",
+      },
       reportCardComments: {
         teacher: { type: String, default: "", trim: true, maxlength: 500 },
         principal: { type: String, default: "", trim: true, maxlength: 500 },
