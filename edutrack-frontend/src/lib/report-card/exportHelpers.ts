@@ -25,7 +25,7 @@ export function formatStudentReportForPdf(
   report: StudentReportCard
 ) {
   return {
-    studentName: `${report.student.firstName} ${report.student.lastName}`,
+    studentName: [report.student.firstName, report.student.middleName, report.student.lastName].filter(Boolean).join(" "),
     admissionNumber: report.student.admissionNumber,
 
     class: report.student.className,
@@ -71,7 +71,7 @@ export function formatClassReportForPdf(
     totalStudents: report.totalStudents,
 
     students: report.students.map((s) => ({
-      name: `${s.firstName} ${s.lastName}`,
+      name: [s.firstName, s.middleName, s.lastName].filter(Boolean).join(" "),
       admissionNumber: s.admissionNumber,
 
       totalScore: s.totalScore,
