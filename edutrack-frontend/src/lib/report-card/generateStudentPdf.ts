@@ -411,9 +411,9 @@ function renderStudentInfo({
     {
       label: "Student Name",
       value:
-        `${student.firstName || ""} ${
-          student.lastName || ""
-        }`.trim() || "—",
+        [student.firstName, student.middleName, student.lastName]
+          .filter(Boolean)
+          .join(" ") || "—",
       width: 49,
     },
     {
