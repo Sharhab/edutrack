@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo } from "react";
@@ -13,85 +12,111 @@ type Props = {
 const formatMark = (
   value: number | string | null | undefined
 ): number | string => {
-  if (value === null || value === undefined || value === "") {
+  if (value === null || value === undefined) {
     return "—";
   }
 
+  if (typeof value === "string") {
+    const normalized = value.trim();
+    return normalized === "" ? "—" : normalized;
+  }
+
+  // Do not use a truthy check here: a recorded score of 0 is valid.
   return value;
+};
+
+const formatText = (value: string | null | undefined): string => {
+  if (typeof value !== "string" || value.trim() === "") {
+    return "—";
+  }
+
+  return value.trim();
 };
 
 export default function ReportCardSubjectTable({
   subjects = [],
   brandColor = "#06b6d4",
 }: Props) {
-  const safeSubjects = useMemo(() => {
-    return (subjects ?? []).map((sub) => ({
-      ...sub,
-      grade: sub.grade || "—",
-      remark: sub.remark || "—",
-    }));
-  }, [subjects]);
+  const safeSubjects = useMemo(
+    () =>
+      (subjects ?? []).map((subject) => ({
+        ...subject,
+        grade: formatText(subject.grade),
+        remark: formatText(subject.remark),
+      })),
+    [subjects]
+  );
 
   return (
-    <div className="w-full overflow-x-auto border rounded-md print:border-black">
-      <table className="w-full text-sm border-collapse report-subject-table">
+    <div className="w-full min-w-0 overflow-x-auto border rounded-md print:border-black">
+      <table className="w-full min-w-full text-sm border-collapse report-subject-table">
+        <colgroup>
+          <col style={{ width: "23%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "12%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "20%" }} />
+        </colgroup>
         <thead
           className="text-white"
           style={{ backgroundColor: brandColor }}
         >
           <tr>
-            <th className="p-2 border">Subject</th>
-            <th className="p-2 border text-center">CA1</th>
-            <th className="p-2 border text-center">CA2</th>
-            <th className="p-2 border text-center">Assignment</th>
-            <th className="p-2 border text-center">Exam</th>
-            <th className="p-2 border text-center">Total</th>
-            <th className="p-2 border text-center">Grade</th>
-            <th className="p-2 border">Remark</th>
+            <th scope="col" className="p-2 border text-left">Subject</th>
+            <th scope="col" className="p-2 border text-center">CA1</th>
+            <th scope="col" className="p-2 border text-center">CA2</th>
+            <th scope="col" className="p-2 border text-center">Assignment</th>
+            <th scope="col" className="p-2 border text-center">Exam</th>
+            <th scope="col" className="p-2 border text-center">Total</th>
+            <th scope="col" className="p-2 border text-center">Grade</th>
+            <th scope="col" className="p-2 border text-left">Remark</th>
           </tr>
         </thead>
 
         <tbody>
           {safeSubjects.length > 0 ? (
-            safeSubjects.map((sub, index) => (
+            safeSubjects.map((subject, index) => (
               <tr
-                key={sub._id || index}
+                key={subject._id || index}
                 className="border-b hover:bg-gray-50 print:hover:bg-transparent"
               >
-                <td className="p-2 border">
+                <td className="p-2 border text-left [overflow-wrap:anywhere]">
                   <div className="font-medium">
-                    {formatSubjectName(sub.subjectName)}
+                    {formatSubjectName(subject.subjectName)}
                   </div>
                 </td>
 
-                <td className="p-2 border text-center">
-                  {formatMark(sub.ca1)}
+                <td className="p-2 border text-center tabular-nums whitespace-nowrap">
+                  {formatMark(subject.ca1)}
                 </td>
 
-                <td className="p-2 border text-center">
-                  {formatMark(sub.ca2)}
+                <td className="p-2 border text-center tabular-nums whitespace-nowrap">
+                  {formatMark(subject.ca2)}
                 </td>
 
-                <td className="p-2 border text-center">
-                  {formatMark(sub.assignment)}
+                <td className="p-2 border text-center tabular-nums whitespace-nowrap">
+                  {formatMark(subject.assignment)}
                 </td>
 
-                <td className="p-2 border text-center font-semibold">
-                  {formatMark(sub.exam)}
+                <td className="p-2 border text-center font-semibold tabular-nums whitespace-nowrap">
+                  {formatMark(subject.exam)}
                 </td>
 
-                <td className="p-2 border text-center font-bold">
-                  {formatMark(sub.total)}
+                <td className="p-2 border text-center font-bold tabular-nums whitespace-nowrap">
+                  {formatMark(subject.total)}
                 </td>
 
-                <td className="p-2 border text-center">
+                <td className="p-2 border text-center whitespace-nowrap">
                   <span className="inline-flex min-w-8 justify-center rounded border border-current/20 px-2 py-1 text-xs font-semibold">
-                    {sub.grade}
+                    {subject.grade}
                   </span>
                 </td>
 
-                <td className="p-2 border text-sm">
-                  {sub.remark}
+                <td className="p-2 border text-left text-sm [overflow-wrap:anywhere]">
+                  {subject.remark}
                 </td>
               </tr>
             ))
