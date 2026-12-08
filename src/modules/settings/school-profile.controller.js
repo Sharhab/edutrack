@@ -1,6 +1,7 @@
 import { updateSchoolProfileSchema } from "./school-profile.validation.js";
 import {
   deleteSchoolLogo,
+  deleteSchoolBrandingImage,
   getSchoolProfile,
   updateSchoolProfile,
   uploadSchoolLogo,
@@ -132,4 +133,14 @@ export async function deleteSchoolLogoHandler(
       "School logo deleted successfully",
     data,
   });
+}
+
+export async function deletePrincipalSignatureHandler(req, res) {
+  const data = await deleteSchoolBrandingImage(req.user, "signature");
+  res.json({ success: true, message: "Principal signature removed successfully", data });
+}
+
+export async function deleteSchoolStampHandler(req, res) {
+  const data = await deleteSchoolBrandingImage(req.user, "stamp");
+  res.json({ success: true, message: "School stamp removed successfully", data });
 }

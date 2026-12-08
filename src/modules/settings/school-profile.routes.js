@@ -6,6 +6,8 @@ import { uploadLogo } from "../../utils/upload.js";
 
 import {
   deleteSchoolLogoHandler,
+  deletePrincipalSignatureHandler,
+  deleteSchoolStampHandler,
   getSchoolProfileHandler,
   updateSchoolProfileHandler,
   uploadSchoolLogoHandler,
@@ -93,3 +95,6 @@ router.delete(
 );
 
 export default router;
+
+router.delete("/principal-signature", asyncHandler(deletePrincipalSignatureHandler));
+router.delete("/stamp", asyncHandler(deleteSchoolStampHandler));

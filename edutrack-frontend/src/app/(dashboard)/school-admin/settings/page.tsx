@@ -17,6 +17,8 @@ import {
   uploadSchoolLogo,
   uploadPrincipalSignature,
   uploadSchoolStamp,
+  deletePrincipalSignature,
+  deleteSchoolStamp,
 } from "../../../../lib/settings";
 
 import type {
@@ -339,6 +341,28 @@ export default function SchoolAdminSettingsPage() {
     }));
   }
 
+  async function handleRemoveSignature() {
+    try {
+      setSubmitting(true);
+      await deletePrincipalSignature();
+      setForm((current) => ({ ...current, principalSignature: "", principalSignatureFile: undefined }));
+      setActionMessage("Principal signature removed. Newly generated report cards will no longer show it.");
+    } catch (err: unknown) {
+      setActionMessage(axios.isAxiosError(err) ? err.response?.data?.message || "Could not remove principal signature." : "Could not remove principal signature.");
+    } finally { setSubmitting(false); }
+  }
+
+  async function handleRemoveStamp() {
+    try {
+      setSubmitting(true);
+      await deleteSchoolStamp();
+      setForm((current) => ({ ...current, schoolStamp: "", schoolStampFile: undefined }));
+      setActionMessage("School stamp removed. Newly generated report cards will no longer show it.");
+    } catch (err: unknown) {
+      setActionMessage(axios.isAxiosError(err) ? err.response?.data?.message || "Could not remove school stamp." : "Could not remove school stamp.");
+    } finally { setSubmitting(false); }
+  }
+
   // Validate required fields
   function validateForm(): string {
     if (!form.schoolName.trim()) {
@@ -543,6 +567,8 @@ export default function SchoolAdminSettingsPage() {
             onChange={updateForm}
             onSubmit={handleSaveProfile}
             submitting={submitting}
+            onRemoveSignature={handleRemoveSignature}
+            onRemoveStamp={handleRemoveStamp}
           />
 
           {/* School profile preview */}

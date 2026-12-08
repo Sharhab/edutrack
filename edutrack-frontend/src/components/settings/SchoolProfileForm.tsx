@@ -21,6 +21,8 @@ type SchoolProfileFormProps = {
   ) => void;
   onSubmit: () => void;
   submitting?: boolean;
+  onRemoveSignature?: () => void;
+  onRemoveStamp?: () => void;
 };
 
 type SessionOption = {
@@ -180,6 +182,8 @@ export default function SchoolProfileForm({
   onChange,
   onSubmit,
   submitting = false,
+  onRemoveSignature,
+  onRemoveStamp,
 }: SchoolProfileFormProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const signatureInputRef = useRef<HTMLInputElement | null>(null);
@@ -660,6 +664,17 @@ export default function SchoolProfileForm({
             </button>
           </div>
 
+          {(signaturePreview || values.principalSignatureFile) && (
+            <button
+              type="button"
+              onClick={() => values.principalSignatureFile ? onChange("principalSignatureFile", undefined) : onRemoveSignature?.()}
+              disabled={submitting}
+              className="mt-3 text-sm text-red-300 hover:text-red-200 disabled:opacity-50"
+            >
+              Remove signature
+            </button>
+          )}
+
           <input
             ref={signatureInputRef}
             type="file"
@@ -700,6 +715,17 @@ export default function SchoolProfileForm({
               Upload stamp
             </button>
           </div>
+
+          {(stampPreview || values.schoolStampFile) && (
+            <button
+              type="button"
+              onClick={() => values.schoolStampFile ? onChange("schoolStampFile", undefined) : onRemoveStamp?.()}
+              disabled={submitting}
+              className="mt-3 text-sm text-red-300 hover:text-red-200 disabled:opacity-50"
+            >
+              Remove stamp
+            </button>
+          )}
 
           <input
             ref={stampInputRef}

@@ -133,3 +133,11 @@ export async function uploadSchoolStamp(
   return data.data;
 }
 
+
+export async function deletePrincipalSignature(): Promise<void> {
+  await api.delete("/settings/school-profile/principal-signature");
+}
+
+export async function deleteSchoolStamp(): Promise<void> {
+  await api.delete("/settings/school-profile/stamp");
+}

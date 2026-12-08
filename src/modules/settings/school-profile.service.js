@@ -859,3 +859,27 @@ export async function deleteSchoolLogo(user) {
     logoUrl: "",
   };
 }
+
+
+export async function deleteSchoolBrandingImage(user, type) {
+  if (!user?.schoolId) throw new ApiError(403, "User is not linked to a school");
+  const configs = {
+    signature: { field: "principalSignature", publicId: "edutrack/school-signatures/school-" + user.schoolId + "-principal-signature", label: "principal signature" },
+    stamp: { field: "schoolStamp", publicId: "edutrack/school-stamps/school-" + user.schoolId + "-stamp", label: "school stamp" },
+  };
+  const config = configs[type];
+  if (!config) throw new ApiError(400, "Invalid branding image type");
+  const school = await School.findById(user.schoolId);
+  if (!school) throw new ApiError(404, "School profile not found");
+  if (school[config.field] && school[config.field].includes("res.cloudinary.com")) {
+    try {
+      await cloudinary.uploader.destroy(config.publicId, { resource_type: "image", invalidate: true });
+    } catch (error) {
+      console.error("[SCHOOL BRANDING IMAGE DELETE]", error?.message || error);
+      throw new ApiError(500, "Failed to remove " + config.label);
+    }
+  }
+  school[config.field] = "";
+  await school.save();
+  return { [config.field]: "", profile: await getSchoolProfile(user) };
+}
