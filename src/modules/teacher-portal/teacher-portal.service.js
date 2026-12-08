@@ -353,10 +353,19 @@ if (!term) {
   }
 
   /* =========================================
-   TODAY — YYYY-MM-DD
-========================================= */
+     ATTENDANCE DATE — YYYY-MM-DD
+     Web and mobile registers must save the date
+     explicitly selected by the Form Master.
+  ========================================= */
 
-const today = new Date().toISOString().slice(0, 10);
+  const attendanceDate = payload.date || new Date().toISOString().slice(0, 10);
+  const validDate = /^\\d{4}-\\d{2}-\\d{2}$/.test(attendanceDate)
+    && !Number.isNaN(Date.parse(`${attendanceDate}T00:00:00.000Z`))
+    && new Date(`${attendanceDate}T00:00:00.000Z`).toISOString().slice(0, 10) === attendanceDate;
+
+  if (!validDate) {
+    throw new ApiError(400, "Attendance date must be a valid YYYY-MM-DD date.");
+  }
 
   /* =========================================
      VALIDATE EACH STUDENT AND STATUS
@@ -419,7 +428,7 @@ const today = new Date().toISOString().slice(0, 10);
 
         termId,
 
-        date: today,
+        date: attendanceDate,
       },
 
       {
