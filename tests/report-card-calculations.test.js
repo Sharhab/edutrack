@@ -26,7 +26,7 @@ test("class ranking places a higher accumulated total ahead of a lower total", (
   assert.equal(ranked.find((item) => item.studentId === "lower").position, 2);
 });
 
-test("students with equal totals share competition positions", () => {
+test("students with equal totals share dense positions without gaps", () => {
   const ranked = rankStudentsByTotal([
     { studentId: "a", totalScore: 943, subjectsCount: 10 },
     { studentId: "b", totalScore: 943, subjectsCount: 10 },
@@ -35,7 +35,7 @@ test("students with equal totals share competition positions", () => {
 
   assert.deepEqual(
     ranked.map((item) => item.position),
-    [1, 1, 3],
+    [1, 1, 2],
   );
 });
 
@@ -275,7 +275,7 @@ test("report cards sort by accumulated total, not average", () => {
 });
 
 
-test("competition ranking skips positions after a tie", () => {
+test("dense ranking keeps tied students together and assigns the next distinct score the next position", () => {
   const ranked = rankStudentsByTotal([
     { studentId: "top", studentName: "Top", totalScore: 950, subjectsCount: 10 },
     { studentId: "tie-a", studentName: "Amina", totalScore: 900, subjectsCount: 10 },
@@ -289,7 +289,7 @@ test("competition ranking skips positions after a tie", () => {
       ["top", 1, "1st"],
       ["tie-a", 2, "2nd"],
       ["tie-b", 2, "2nd"],
-      ["next", 4, "4th"],
+      ["next", 3, "3rd"],
     ],
   );
 });
