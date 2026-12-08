@@ -508,8 +508,7 @@ if (!validSession || !validTerm) {
   }
 
   if (
-    student.classId &&
-    String(student.classId) !== String(feePlan.classId?._id || feePlan.classId)
+    String(student.classId || "") !== String(feePlan.classId?._id || feePlan.classId)
   ) {
     throw new ApiError(
       400,
