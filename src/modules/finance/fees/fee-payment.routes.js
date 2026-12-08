@@ -81,11 +81,13 @@ router.patch(
 
 router.post(
   "/assign-student",
+  authorize("school_admin", "super_admin"),
   asyncHandler(assignFeeToStudentHandler)
 );
 
 router.post(
   "/assign-class",
+  authorize("school_admin", "super_admin"),
   asyncHandler(assignFeeToClassHandler)
 );
 
