@@ -50,7 +50,8 @@ export async function getTeacherResultContextHandler(
 
     const classIds = classes.map((item) => item._id);
 
-    // All active subjects assigned to those classes.
+    // Teachers may enter results for subjects belonging to their assigned
+    // classes. Subject-level assignment filtering is intentionally not enforced.
     const subjects = classIds.length
       ? await SubjectModel.find({
           schoolId: req.user.schoolId,
