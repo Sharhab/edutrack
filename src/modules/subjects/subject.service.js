@@ -309,18 +309,22 @@ export async function updateSubject(
     );
   }
 
-  if (
-    payload.name !== undefined &&
-    normalizeSubjectName(payload.name) !== data.name
-  ) {
+  if (payload.name !== undefined) {
     const normalizedName = normalizeSubjectName(payload.name);
-    const exists = await findSubjectByName(schoolId, normalizedName, id);
+    const currentNameKey = String(data.name || "").trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+    const nextNameKey = normalizedName.toLocaleLowerCase();
 
-    if (exists) {
-      throw new ApiError(
-        400,
-        "Another subject with this name already exists"
-      );
+    // Class-only edits must not be blocked by legacy case-variant records.
+    // Run duplicate validation only when the subject is genuinely renamed.
+    if (nextNameKey !== currentNameKey) {
+      const exists = await findSubjectByName(schoolId, normalizedName, id);
+
+      if (exists) {
+        throw new ApiError(
+          400,
+          "Another subject with this name already exists"
+        );
+      }
     }
   }
 
