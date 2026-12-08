@@ -782,6 +782,7 @@ export async function getSchoolPayments(user) {
         ? {
             _id: student._id,
             firstName: student.firstName,
+            middleName: student.middleName,
             lastName: student.lastName,
             admissionNumber: student.admissionNumber,
             classId: student.classId || null,
