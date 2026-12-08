@@ -85,8 +85,13 @@ export default function ReportCardTemplate({
     traitAssessment,
   } = data;
 
+  // Keep the printed A4 name consistent with the bundle viewer:
+  // include first, middle, and last names, omitting only empty values.
   const studentName =
-    `${student?.firstName || ""} ${student?.lastName || ""}`.trim() || "—";
+    [student?.firstName, student?.middleName, student?.lastName]
+      .map((name) => name?.trim())
+      .filter(Boolean)
+      .join(" ") || "—";
 
   const admissionNumber = student?.admissionNumber || "—";
   const className = student?.className || "—";
@@ -336,7 +341,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .student-information {
           width: 100%;
           display: grid;
-          grid-template-columns: 1.55fr 1.15fr 0.85fr 0.75fr 1.05fr 1.05fr;
+          grid-template-columns: 2.2fr 1.15fr 0.85fr 0.75fr 1.05fr 1.05fr;
           margin-bottom: 3.5mm;
           border: 1px solid #cbd5e1;
           box-sizing: border-box;
@@ -373,6 +378,14 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
+        }
+
+        /* Give the full student name enough room on the A4 information row. */
+        .student-name-item .student-info-value {
+          white-space: normal;
+          overflow: visible;
+          text-overflow: clip;
+          overflow-wrap: anywhere;
         }
 
         .academic-section {
@@ -749,6 +762,11 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
           .student-information {
             grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+          }
+
+          /* Keep long first + middle + last names on their own full-width row. */
+          .student-name-item {
+            grid-column: 1 / -1 !important;
           }
 
           .student-info-item {
@@ -1490,7 +1508,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
             </div>
 
             <div className="student-information">
-              <div className="student-info-item">
+              <div className="student-info-item student-name-item">
                 <span className="student-info-label">Student Name</span>
                 <span className="student-info-value">{studentName}</span>
               </div>
