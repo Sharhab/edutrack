@@ -85,8 +85,13 @@ export default function ReportCardTemplate({
     traitAssessment,
   } = data;
 
+  // Keep the printed A4 name consistent with the bundle viewer:
+  // include first, middle, and last names, omitting only empty values.
   const studentName =
-    `${student?.firstName || ""} ${student?.lastName || ""}`.trim() || "—";
+    [student?.firstName, student?.middleName, student?.lastName]
+      .map((name) => name?.trim())
+      .filter(Boolean)
+      .join(" ") || "—";
 
   const admissionNumber = student?.admissionNumber || "—";
   const className = student?.className || "—";
