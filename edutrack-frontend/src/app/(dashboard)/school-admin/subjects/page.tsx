@@ -693,8 +693,12 @@ export default function SubjectsPage() {
       setSavingEdit(true);
       clearFeedback();
 
+      const currentSubject = subjects.find((subject) => subject._id === subjectId);
+      const currentName = currentSubject?.name || "";
+      const nameChanged = name.trim().toLocaleLowerCase() !== currentName.trim().replace(/\\s+/g, " ").toLocaleLowerCase();
+
       await api.put(`/subjects/${subjectId}`, {
-        name,
+        ...(nameChanged ? { name } : {}),
         classIds: editingClassIds,
       });
 
