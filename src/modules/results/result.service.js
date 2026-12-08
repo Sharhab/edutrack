@@ -339,25 +339,6 @@ export async function ensureTeacherCanEnter({
     );
   }
 
-  // A subject being available to a class does not mean every teacher
-  // assigned to that class may enter its results. Require an explicit
-  // teacher subject assignment, either through the legacy subjectIds
-  // field or a class/subject assignment pair.
-  const teacherHasSubject = (teacher.subjectIds || []).some(
-    (id) => String(id) === String(subjectId)
-  ) || (teacher.assignments || []).some(
-    (assignment) =>
-      String(assignment.classId) === String(classId) &&
-      String(assignment.subjectId) === String(subjectId)
-  );
-
-  if (!teacherHasSubject) {
-    throw new ApiError(
-      403,
-      "You are not assigned to teach this subject in the selected class"
-    );
-  }
-
   return true;
 }
 
