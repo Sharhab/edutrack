@@ -1174,6 +1174,10 @@ export async function generateClassReportCardsBundle({
     throw new ApiError(404, "Class not found");
   }
 
+  // Class report bundles must enforce the same teacher-class
+  // authorization as individual and class-sheet report cards.
+  await assertTeacherCanAccessClass(user, classObjectId);
+
   /* -------------------------------------------------------
      VALIDATE ACADEMIC PERIOD
      A term must belong to the selected session and school.
