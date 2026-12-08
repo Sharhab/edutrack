@@ -53,6 +53,18 @@ export async function adjustStock(payload, business, userId) {
   let result;
   try {
     await session.withTransaction(async () => {
+      // Opening stock is a one-time baseline and must be the first movement.
+      // Keep this check inside the transaction so concurrent stock operations
+      // serialize through the inventory balance write and cannot create two openings.
+      if (payload.type === "opening") {
+        const priorMovement = await StockMovement.exists({
+          schoolId: business.schoolId, businessId: business._id, productId: product._id,
+        }).session(session);
+        if (priorMovement) {
+          throw new ApiError(400, "Opening stock can only be recorded once, before any other stock movement");
+        }
+      }
+
       const balance = await InventoryBalance.findOne({
         schoolId: business.schoolId, businessId: business._id, productId: product._id,
       }).session(session);
