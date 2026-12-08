@@ -4,13 +4,18 @@ import { apiResponse } from "../../utils/apiResponse.js";
 import { createMobileSession } from "./mobile-session.service.js";
 
 const studentLoginSchema = z.object({
-  tenantSlug: z.string().trim().min(1),
+  // Web login can continue sending a portal slug. Mobile can omit it and
+  // resolve an admission number only when it is unique across active schools.
+  tenantSlug: z.string().trim().min(1).max(100).optional(),
   admissionNumber: z.string().trim().min(1).max(64),
   password: z.string().min(1).max(128),
 });
 
 export async function studentLogin(req, res) {
   const input = studentLoginSchema.parse(req.body);
+  if (!input.tenantSlug && String(req.headers["x-client-type"] || "").toLowerCase() !== "mobile") {
+    return res.status(400).json({ success: false, message: "School portal address is required" });
+  }
   const data = await loginStudent(input);
 
   if (String(req.headers["x-client-type"] || "").toLowerCase() === "mobile") {
