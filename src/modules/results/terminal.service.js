@@ -1,5 +1,6 @@
 import { Result } from "./result.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { rankStudentsByTotal } from "../report-cards/report-card-calculations.js";
 
 /**
  * Generate terminal results for a class
@@ -67,13 +68,17 @@ export async function generateTerminalResults({
       : 0,
   }));
 
-  // 5. Sort for ranking (DESC)
-  terminalResults.sort((a, b) => b.totalScore - a.totalScore);
-
-  // 6. Assign positions
-  terminalResults = terminalResults.map((s, index) => ({
-    ...s,
-    position: index + 1,
+  // 5. Apply the shared dense-ranking policy used by report cards.
+  // Equal totals share a position; the next distinct total advances by one.
+  terminalResults = rankStudentsByTotal(
+    terminalResults.map((student) => ({
+      ...student,
+      subjectsCount: student.subjectCount,
+    }))
+  ).map(({ position, positionLabel, ...student }) => ({
+    ...student,
+    position,
+    positionLabel,
   }));
 
   return {
