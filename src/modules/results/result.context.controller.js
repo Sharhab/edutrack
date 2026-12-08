@@ -50,9 +50,16 @@ export async function getTeacherResultContextHandler(
 
     const classIds = classes.map((item) => item._id);
 
-    // All active subjects assigned to those classes.
-    const subjects = classIds.length
+    // Expose only subjects explicitly assigned to this teacher.
+    // A class assignment alone must not reveal every subject in that class.
+    const assignedSubjectIds = [...new Set([
+      ...(teacher.subjectIds || []).map((id) => String(id)),
+      ...(teacher.assignments || []).map((item) => String(item.subjectId)),
+    ])];
+
+    const subjects = classIds.length && assignedSubjectIds.length
       ? await SubjectModel.find({
+          _id: { $in: assignedSubjectIds },
           schoolId: req.user.schoolId,
           classIds: { $in: classIds },
           isActive: true,
