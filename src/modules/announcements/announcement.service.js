@@ -44,36 +44,42 @@ export async function createAnnouncement(payload, user) {
   // Only notify parent accounts in this school, and only when the
   // announcement is intended for parents or the whole school.
   if (["all", "parents"].includes(announcement.audience)) {
-    const parents = await Parent.find({
-      schoolId: user.schoolId,
-    }).select("userId").lean();
+    try {
+      const parents = await Parent.find({
+        schoolId: user.schoolId,
+      }).select("userId").lean();
 
-    const parentUserIds = [
-      ...new Set(
-        parents
-          .map((parent) => String(parent.userId || ""))
-          .filter(Boolean)
-      ),
-    ];
+      const parentUserIds = [
+        ...new Set(
+          parents
+            .map((parent) => String(parent.userId || ""))
+            .filter(Boolean)
+        ),
+      ];
 
-    const message = String(announcement.message || "").trim();
-    const preview =
-      message.length > 180 ? `${message.slice(0, 177)}...` : message;
+      const message = String(announcement.message || "").trim();
+      const preview =
+        message.length > 180 ? `${message.slice(0, 177)}...` : message;
 
-    await Promise.allSettled(
-      parentUserIds.map((userId) =>
-        createNotification({
-          schoolId: user.schoolId,
-          userId,
-          title: announcement.title,
-          message: preview || "A new school announcement is available.",
-          type: "announcement",
-          meta: {
-            announcementId: String(announcement._id),
-          },
-        })
-      )
-    );
+      await Promise.allSettled(
+        parentUserIds.map((userId) =>
+          createNotification({
+            schoolId: user.schoolId,
+            userId,
+            title: announcement.title,
+            message: preview || "A new school announcement is available.",
+            type: "announcement",
+            meta: {
+              announcementId: String(announcement._id),
+            },
+          })
+        )
+      );
+    } catch (notificationError) {
+      // Announcement creation is already persisted; notification failures
+      // must not make the publisher think the announcement was rejected.
+      console.error("PARENT ANNOUNCEMENT NOTIFICATION ERROR:", notificationError);
+    }
   }
 
   return announcement;
