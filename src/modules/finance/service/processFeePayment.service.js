@@ -9,6 +9,8 @@ import { FeeStructure } from "../models/feeStructure.model.js";
 import { ApiError } from "../../../utils/apiError.js";
 import { PaymentIntent } from "../models/paymentIntent.model.js";
 import { PaymentReconciliation } from "../models/paymentReconciliation.model.js";
+import { Parent } from "../../parents/parent.model.js";
+import { createNotification } from "../../notifications/notification.service.js";
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
 const RETRY_DELAY_MS = 150;
@@ -543,6 +545,51 @@ async function processFeePaymentAttempt({
     }
 
     await session.commitTransaction();
+
+    // Notify only after the payment transaction is committed. The
+    // existing-reference idempotency path above intentionally returns
+    // without sending a second notification.
+    try {
+      const parents = await Parent.find({
+        schoolId,
+        studentIds: studentId,
+      }).select("userId").lean();
+
+      const parentUserIds = [
+        ...new Set(
+          parents
+            .map((parent) => String(parent.userId || ""))
+            .filter(Boolean)
+        ),
+      ];
+
+      const amountLabel = new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN",
+        maximumFractionDigits: 2,
+      }).format(paymentAmount);
+
+      await Promise.allSettled(
+        parentUserIds.map((userId) =>
+          createNotification({
+            schoolId,
+            userId,
+            title: "School fee payment confirmed",
+            message: `${amountLabel} has been received for ${studentFee.title || "your child's school fees"}.`,
+            type: "payment",
+            meta: {
+              paymentId: String(payment._id),
+              studentId: String(studentId),
+              receiptId: String(receipt._id),
+            },
+          })
+        )
+      );
+    } catch (notificationError) {
+      // Notification delivery must never roll back or fail a confirmed
+      // payment. The payment and receipt are already safely committed.
+      console.error("PARENT PAYMENT NOTIFICATION ERROR:", notificationError);
+    }
 
     return {
       alreadyProcessed: false,
