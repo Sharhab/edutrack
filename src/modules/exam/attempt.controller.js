@@ -468,6 +468,7 @@ export async function startExamHandler(req, res, next) {
           deadline,
           exam: studentSafeExam(exam, attempt._id),
           answers: answersForStudent(exam, attempt),
+          updatedAt: attempt.updatedAt,
         },
       });
     }
