@@ -686,8 +686,6 @@ export async function generateStudentReportCard({
   const sessionObjectId = new mongoose.Types.ObjectId(sessionId);
   const termObjectId = new mongoose.Types.ObjectId(termId);
 
-  const gradeBands = await getSchoolGradeBands(schoolId);
-
   const student = await Student.findOne({
     _id: studentObjectId,
     schoolId,
@@ -709,6 +707,7 @@ export async function generateStudentReportCard({
   }
 
   await assertTeacherCanAccessClass(user, student.classId._id);
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId: student.classId._id });
 
   const { session, term, nextTerm } =
     await getValidatedAcademicPeriod({
@@ -963,10 +962,7 @@ export async function generateClassReportSheet({
   const classObjectId = new mongoose.Types.ObjectId(classId);
   const sessionObjectId = new mongoose.Types.ObjectId(sessionId);
   const termObjectId = new mongoose.Types.ObjectId(termId);
-  const [gradeBands, school] = await Promise.all([
-    getSchoolGradeBands(schoolId),
-    School.findById(schoolId).select("settings.reportCardPositionDisplay").lean(),
-  ]);
+  const school = await School.findById(schoolId).select("settings.reportCardPositionDisplay").lean();
   const positionDisplay = school?.settings?.reportCardPositionDisplay || "all";
   const positionLimit = positionDisplay === "top5" ? 5 : positionDisplay === "top10" ? 10 : null;
 
@@ -978,6 +974,7 @@ export async function generateClassReportSheet({
   if (!classDoc) {
     throw new ApiError(404, "Class not found");
   }
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId: classObjectId });
 
   await assertTeacherCanAccessClass(user, classObjectId);
 

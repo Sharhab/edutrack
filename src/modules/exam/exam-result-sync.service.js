@@ -249,7 +249,7 @@ if (!matchingExams.length) {
     );
   }
 
-  const gradeBands = await getSchoolGradeBands(schoolId);
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId: exam.classId });
 
   // Group submitted attempts by student.
   const attemptsByStudent = new Map();

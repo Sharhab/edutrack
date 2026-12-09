@@ -226,8 +226,6 @@ export async function generateCumulativeStudentReport({
   const studentObjectId = new mongoose.Types.ObjectId(studentId);
   const sessionObjectId = new mongoose.Types.ObjectId(sessionId);
 
-  const gradeBands = await getSchoolGradeBands(schoolId);
-
   const [student, session, school] = await Promise.all([
     Student.findOne({
       _id: studentObjectId,
@@ -257,6 +255,7 @@ export async function generateCumulativeStudentReport({
   }
 
   await assertTeacherCanAccessClass(user, student.classId._id);
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId: student.classId._id });
 
   if (!session) {
     throw new ApiError(404, "Session not found");
