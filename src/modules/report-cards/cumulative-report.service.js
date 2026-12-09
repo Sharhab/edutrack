@@ -18,8 +18,9 @@ import { getSchoolGradeBands } from "../results/grading-scale.service.js";
 import {
   calculateAverage,
   calculateClassAverageStatistics,
+  buildClassRankingCandidates,
   isValidScore,
-  rankStudentsByTotal,
+  rankStudentsByAverage,
 } from "./report-card-calculations.js";
 
 /* =========================================
@@ -68,28 +69,6 @@ function hasEnteredMarks(result = {}) {
       : [];
 
   return [...legacyMarks, ...dynamicScores].some(isValidScore);
-}
-
-/**
- * Determine whether the annual record has at least one valid
- * result in every configured term.
- *
- * This is a minimum completeness check, not a substitute for
- * verifying every required subject against the school's curriculum.
- */
-function hasCompleteSubjectCoverage(subjectScores, terms, requiredSubjectIds = []) {
-  if (!terms.length || !requiredSubjectIds.length) return false;
-
-  return requiredSubjectIds.every((subjectId) => {
-    const scoresByTerm = subjectScores.get(String(subjectId));
-
-    return Boolean(
-      scoresByTerm &&
-      terms.every((term) =>
-        isValidScore(scoresByTerm.get(String(term._id)))
-      )
-    );
-  });
 }
 
 /**
@@ -195,14 +174,14 @@ function calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds
   }
 
   const subjectAverages = [];
+  const subjectAveragesById = [];
 
-  for (const scoresByTerm of subjectScores.values()) {
-    const average = calculateAverage(
-      [...scoresByTerm.values()]
-    );
+  for (const [subjectId, scoresByTerm] of subjectScores.entries()) {
+    const average = calculateAverage([...scoresByTerm.values()]);
 
     if (average.average !== null) {
       subjectAverages.push(average.average);
+      subjectAveragesById.push({ subjectId, total: average.average });
     }
   }
 
@@ -213,12 +192,8 @@ function calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds
     averageScore: annualAverage.average,
     subjectsCount: subjectAverages.length,
     subjectAverages,
+    subjectAveragesById,
     termScores,
-    completeForRanking: hasCompleteSubjectCoverage(
-      subjectScores,
-      terms,
-      requiredSubjectIds
-    ),
   };
 }
 
@@ -508,9 +483,6 @@ export async function generateCumulativeStudentReport({
     gradeBands
   );
 
-  const currentStudentPerformance =
-    calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds);
-
   /* =========================================
      LOAD CLASSMATES AND THEIR ANNUAL RESULTS
   ========================================= */
@@ -549,29 +521,48 @@ export async function generateCumulativeStudentReport({
     resultsByStudent.get(key).push(result);
   }
 
-  const rankingCandidates = classmates.map((classmate) => {
+  const annualPerformances = classmates.map((classmate) => {
     const studentResults =
       resultsByStudent.get(String(classmate._id)) || [];
 
-    const performance = calculateStudentAnnualPerformance(
-      studentResults,
-      terms,
-      requiredSubjectIds
-    );
-
     return {
-      studentId: String(classmate._id),
-      studentName:
-        [classmate.firstName, classmate.middleName, classmate.lastName].filter(Boolean).join(" "),
-      totalScore: performance.totalScore,
-      averageScore: performance.averageScore,
-      subjectsCount: performance.subjectsCount,
-      // Any completed annual subject average is enough to participate in ranking.
-      eligible: performance.subjectsCount > 0 && isValidScore(performance.totalScore),
+      student: classmate,
+      performance: calculateStudentAnnualPerformance(
+        studentResults,
+        terms,
+        requiredSubjectIds
+      ),
     };
   });
 
-  const ranked = rankStudentsByTotal(rankingCandidates);
+  // Use the same completed-subject ranking policy as term reports.
+  // Each subject contributes its average across terms with a valid final result.
+  const annualRankingResults = annualPerformances.flatMap(
+    ({ student, performance }) =>
+      performance.subjectAveragesById.map((subjectResult) => ({
+        studentId: String(student._id),
+        subjectId: subjectResult.subjectId,
+        total: subjectResult.total,
+      }))
+  );
+
+  const rankingCandidates = buildClassRankingCandidates({
+    students: annualPerformances.map(({ student }) => student),
+    results: annualRankingResults,
+    subjectIds: requiredSubjectIds,
+  }).map((candidate) => {
+    const performance = annualPerformances.find(
+      ({ student }) => String(student._id) === String(candidate.studentId)
+    )?.performance;
+
+    return {
+      ...candidate,
+      partialAverageScore: performance?.averageScore ?? null,
+      subjectsCount: performance?.subjectsCount ?? 0,
+    };
+  });
+
+  const ranked = rankStudentsByAverage(rankingCandidates);
 
   const currentStudentRanking = ranked.find(
     (item) =>
@@ -643,7 +634,7 @@ export async function generateCumulativeStudentReport({
         classAverage: classStatistics.classAverage,
         eligibleStudents: classStatistics.eligibleStudents,
         completeForRanking:
-          currentStudentPerformance.completeForRanking,
+          currentStudentRanking?.eligible === true,
       },
 
       attendance: summarizeAttendance(attendanceDocs),
