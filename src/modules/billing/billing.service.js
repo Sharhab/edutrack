@@ -307,6 +307,46 @@ if (action === "upgrade") {
   }
 }
 
+  // Reuse an existing Paystack checkout for the same plan and cycle.
+  // This prevents repeated taps/retries from creating duplicate payment records.
+  if (action === "renewal") {
+    const existingCheckout = await SubPayment.findOne({
+      schoolId: school._id,
+      status: { $in: ["pending", "processing"] },
+      "metadata.purpose": "edutrack_subscription",
+      "metadata.action": "renewal",
+    }).sort({ createdAt: -1 });
+
+    if (existingCheckout) {
+      const sameSelection =
+        String(existingCheckout.metadata?.plan) === plan &&
+        String(existingCheckout.metadata?.billingCycle) === billingCycle;
+
+      const existingUrl =
+        existingCheckout.gatewayResponse?.authorizationUrl;
+
+      if (sameSelection && existingCheckout.status === "pending" && existingUrl) {
+        return {
+          authorizationUrl: existingUrl,
+          reference: existingCheckout.reference,
+          paymentId: existingCheckout._id,
+          subscriptionId: existingCheckout.subscriptionId,
+          amount: existingCheckout.amount,
+          currency: existingCheckout.currency || "NGN",
+          plan,
+          billingCycle,
+          action,
+          reused: true,
+        };
+      }
+
+      throw new ApiError(
+        409,
+        "A previous subscription checkout is still awaiting confirmation. Return to that checkout or verify its payment before starting another."
+      );
+    }
+  }
+
   // Do not deactivate or modify an existing active subscription
   // before the new payment has been verified.
   let paymentSubscription;
