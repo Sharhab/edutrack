@@ -217,6 +217,8 @@ export default function GradingScalePage() {
 
   async function saveScale() {
     const validationError = validateBands(bands);
+    if (scope === "class" && !selectedClassId) { setError("Select a class."); return; }
+    if (scope === "level" && !selectedLevel) { setError("Select an academic level."); return; }
 
     if (validationError) {
       setError(validationError);
@@ -224,6 +226,7 @@ export default function GradingScalePage() {
       return;
     }
 
+    const saveScope = scope; const saveClassId = selectedClassId; const saveLevel = selectedLevel;
     setSaving(true);
     setError("");
     setSuccess("");
@@ -234,6 +237,7 @@ export default function GradingScalePage() {
       if (scope === "level") payload.level = selectedLevel;
       const response = await api.put("/grading-scale", payload);
 
+      if (saveScope !== scope || saveClassId !== selectedClassId || saveLevel !== selectedLevel) return;
       const data: GradingScaleResponse =
         response.data?.data ?? response.data;
 
