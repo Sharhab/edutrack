@@ -13,6 +13,8 @@ import { StudentFee } from "./studentFee.model.js";
 import { Ledger } from "../models/ledger.model.js";
 import { FeeStructure } from "../models/feeStructure.model.js";
 import { ApiError } from "../../../utils/apiError.js";
+import { Parent } from "../../parents/parent.model.js";
+import { createNotification } from "../../notifications/notification.service.js";
 
 /* =========================================
    VALIDATION HELPERS
@@ -1163,6 +1165,48 @@ export async function recordManualPayment({
     studentFee.amountPaid = newAmountPaid;
     studentFee.balance = newBalance;
     studentFee.status = newStatus;
+
+    // Manual payments are confirmed by the school at this point. Notify
+    // linked parent accounts only after the transaction commits.
+    try {
+      const parents = await Parent.find({
+        schoolId,
+        studentIds: studentId,
+      }).select("userId").lean();
+
+      const parentUserIds = [
+        ...new Set(
+          parents
+            .map((parent) => String(parent.userId || ""))
+            .filter(Boolean)
+        ),
+      ];
+
+      const amountLabel = new Intl.NumberFormat("en-NG", {
+        style: "currency",
+        currency: "NGN",
+        maximumFractionDigits: 2,
+      }).format(paymentAmount);
+
+      await Promise.allSettled(
+        parentUserIds.map((userId) =>
+          createNotification({
+            schoolId,
+            userId,
+            title: "School fee payment confirmed",
+            message: `${amountLabel} has been received for ${studentFee.title || "your child's school fees"}.`,
+            type: "payment",
+            meta: {
+              paymentId: String(payment._id),
+              studentId: String(studentId),
+              receiptId: String(receipt._id),
+            },
+          })
+        )
+      );
+    } catch (notificationError) {
+      console.error("PARENT PAYMENT NOTIFICATION ERROR:", notificationError);
+    }
 
     return {
       payment,
