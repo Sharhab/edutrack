@@ -9,6 +9,7 @@ import {
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/apiError.js";
+import { SubPayment } from "./sub-payment.model.js";
 
 import {
   createInvoiceSchema,
@@ -65,6 +66,23 @@ export async function verifyPaystackHandler(req, res) {
 
   if (!reference) {
     throw new ApiError(400, "Payment reference is required");
+  }
+
+  const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+  if (!schoolId) {
+    throw new ApiError(403, "School context is required to verify this subscription payment");
+  }
+
+  // A payment reference alone must not let another school verify or
+  // inspect a subscription transaction. The Paystack webhook remains public.
+  const paymentRecord = await SubPayment.findOne({
+    reference,
+    schoolId,
+    "metadata.purpose": "edutrack_subscription",
+  }).select("_id");
+
+  if (!paymentRecord) {
+    throw new ApiError(404, "Subscription payment was not found for this school");
   }
 
   const verification = await verifyPaystackPayment(reference);
