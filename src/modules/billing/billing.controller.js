@@ -104,20 +104,25 @@ export async function verifyPaystackHandler(req, res) {
   if (["failed", "abandoned"].includes(String(transaction?.status || "").toLowerCase())) {
     const finalStatus = String(transaction.status).toLowerCase();
 
-    if (paymentRecord.status !== "success" || paymentRecord.reconciled !== true) {
-      paymentRecord.status = finalStatus;
-      paymentRecord.failedAt = new Date();
-      paymentRecord.gatewayResponse = {
-        ...(paymentRecord.gatewayResponse || {}),
-        stage: "verification",
-        status: finalStatus,
-        reference,
-        amount: transaction.amount,
-        currency: transaction.currency,
-        gatewayStatus: transaction.status,
-      };
-      await paymentRecord.save();
+    if (paymentRecord.status === "success") {
+      throw new ApiError(
+        409,
+        "EduTrack has already recorded this payment as successful. Refresh billing or contact support for reconciliation."
+      );
     }
+
+    paymentRecord.status = finalStatus;
+    paymentRecord.failedAt = new Date();
+    paymentRecord.gatewayResponse = {
+      ...(paymentRecord.gatewayResponse || {}),
+      stage: "verification",
+      status: finalStatus,
+      reference,
+      amount: transaction.amount,
+      currency: transaction.currency,
+      gatewayStatus: transaction.status,
+    };
+    await paymentRecord.save();
 
     throw new ApiError(
       409,
