@@ -483,9 +483,6 @@ export async function generateCumulativeStudentReport({
     gradeBands
   );
 
-  const currentStudentPerformance =
-    calculateStudentAnnualPerformance(resultDocs, terms, requiredSubjectIds);
-
   /* =========================================
      LOAD CLASSMATES AND THEIR ANNUAL RESULTS
   ========================================= */
