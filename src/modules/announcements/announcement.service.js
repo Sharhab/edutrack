@@ -1,6 +1,8 @@
 
 import { Announcement } from "./announcement.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { Parent } from "../parents/parent.model.js";
+import { createNotification } from "../notifications/notification.service.js";
 
 function getAnnouncementFilter(user) {
   const filter = {
@@ -31,13 +33,50 @@ function getAnnouncementFilter(user) {
 }
 
 export async function createAnnouncement(payload, user) {
-  return Announcement.create({
+  const announcement = await Announcement.create({
     schoolId: user.schoolId,
     title: payload.title,
     message: payload.message,
     audience: payload.audience,
     createdBy: user._id,
   });
+
+  // Only notify parent accounts in this school, and only when the
+  // announcement is intended for parents or the whole school.
+  if (["all", "parents"].includes(announcement.audience)) {
+    const parents = await Parent.find({
+      schoolId: user.schoolId,
+    }).select("userId").lean();
+
+    const parentUserIds = [
+      ...new Set(
+        parents
+          .map((parent) => String(parent.userId || ""))
+          .filter(Boolean)
+      ),
+    ];
+
+    const message = String(announcement.message || "").trim();
+    const preview =
+      message.length > 180 ? `${message.slice(0, 177)}...` : message;
+
+    await Promise.allSettled(
+      parentUserIds.map((userId) =>
+        createNotification({
+          schoolId: user.schoolId,
+          userId,
+          title: announcement.title,
+          message: preview || "A new school announcement is available.",
+          type: "announcement",
+          meta: {
+            announcementId: String(announcement._id),
+          },
+        })
+      )
+    );
+  }
+
+  return announcement;
 }
 
 export async function listAnnouncements(user) {
