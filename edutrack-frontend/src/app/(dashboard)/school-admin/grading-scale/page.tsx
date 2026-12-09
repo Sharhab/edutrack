@@ -229,9 +229,10 @@ export default function GradingScalePage() {
     setSuccess("");
 
     try {
-      const response = await api.put("/grading-scale", {
-        bands: [...bands].sort((a, b) => a.minScore - b.minScore),
-      });
+      const payload: Record<string, unknown> = { scope, bands: [...bands].sort((a, b) => a.minScore - b.minScore) };
+      if (scope === "class") payload.classId = selectedClassId;
+      if (scope === "level") payload.level = selectedLevel;
+      const response = await api.put("/grading-scale", payload);
 
       const data: GradingScaleResponse =
         response.data?.data ?? response.data;
@@ -318,6 +319,18 @@ export default function GradingScalePage() {
           {success}
         </div>
       )}
+
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-gray-900">Apply grading scale to</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setScope("school")} className="rounded-lg border px-4 py-2">Whole school</button>
+          <button type="button" onClick={() => setScope("level")} className="rounded-lg border px-4 py-2">Academic level</button>
+          <button type="button" onClick={() => setScope("class")} className="rounded-lg border px-4 py-2">Class</button>
+        </div>
+        {scope === "level" && <select value={selectedLevel} onChange={(e) => setSelectedLevel(e.target.value)} className="mt-3 w-full max-w-md rounded-lg border p-3"><option value="">Select academic level</option>{levels.map((level) => <option key={level} value={level}>{level}</option>)}</select>}
+        {scope === "class" && <select value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)} className="mt-3 w-full max-w-md rounded-lg border p-3"><option value="">Select class</option>{classes.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}</select>}
+        {inherited && <p className="mt-2 text-sm text-sky-800">Using an inherited scale. Saving creates an override.</p>}
+      </section>
 
       {needsReview && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">
