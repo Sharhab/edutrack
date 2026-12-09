@@ -426,6 +426,7 @@ const childCurrentTermOutstanding =
 return {
   _id: student._id,
   firstName: student.firstName,
+  middleName: student.middleName,
   lastName: student.lastName,
   admissionNumber: student.admissionNumber,
   className: student.classId?.name || "No Class",
@@ -535,6 +536,7 @@ schoolId,
 })
 .populate("classId", "name")
 .select(`       firstName
+      middleName
       lastName
       admissionNumber
       classId
