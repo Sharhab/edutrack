@@ -7,6 +7,8 @@ import { ApiError } from "../../utils/apiError.js";
 import { randomUUID } from "node:crypto";
 import {
   initializePaystackPayment,
+  verifyPaystackPayment,
+  handlePaystackWebhook,
 } from "./paystack.service.js";
 function generateInvoiceNumber() {
   return `INV-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
@@ -340,10 +342,84 @@ if (action === "upgrade") {
         };
       }
 
-      throw new ApiError(
-        409,
-        "A previous subscription checkout is still awaiting confirmation. Return to that checkout or verify its payment before starting another."
-      );
+      // A timeout can leave a durable processing record even when the client
+      // never received Paystack's authorization URL. Resolve that exact
+      // reference before permitting another checkout.
+      if (existingCheckout.reference) {
+        let verification;
+        try {
+          verification = await verifyPaystackPayment(existingCheckout.reference);
+        } catch (error) {
+          console.error("SUBSCRIPTION CHECKOUT RECONCILIATION CHECK FAILED:", {
+            schoolId: String(school._id),
+            paymentId: String(existingCheckout._id),
+            reference: existingCheckout.reference,
+            message: error?.message,
+          });
+          throw new ApiError(
+            409,
+            "The previous checkout status could not be confirmed with Paystack. No new payment was created. Please retry verification shortly or contact support."
+          );
+        }
+
+        const transaction = verification?.data;
+        const verifiedReference = String(transaction?.reference || "");
+        const gatewayStatus = String(transaction?.status || "").toLowerCase();
+
+        if (
+          verification?.status === true &&
+          verifiedReference === String(existingCheckout.reference) &&
+          gatewayStatus === "success"
+        ) {
+          // The webhook handler repeats Paystack verification and performs
+          // the normal idempotent, transactional subscription reconciliation.
+          await handlePaystackWebhook({
+            event: "charge.success",
+            data: transaction,
+          });
+
+          throw new ApiError(
+            409,
+            "The previous payment has been verified and applied. Refresh billing to see the updated subscription."
+          );
+        }
+
+        if (
+          verification?.status === true &&
+          verifiedReference === String(existingCheckout.reference) &&
+          ["failed", "abandoned"].includes(gatewayStatus)
+        ) {
+          if (existingCheckout.status === "success") {
+            throw new ApiError(
+              409,
+              "EduTrack has already recorded this payment as successful. Contact support for reconciliation before starting another checkout."
+            );
+          }
+
+          existingCheckout.status = gatewayStatus;
+          existingCheckout.failedAt = new Date();
+          existingCheckout.gatewayResponse = {
+            ...(existingCheckout.gatewayResponse?.toObject?.() ||
+              existingCheckout.gatewayResponse ||
+              {}),
+            verificationStatus: gatewayStatus,
+            verifiedReference,
+            verifiedAt: new Date(),
+          };
+          await existingCheckout.save();
+          // A definitive failure is safe to retry with a new reference.
+        } else {
+          throw new ApiError(
+            409,
+            "The previous Paystack checkout is still pending or cannot yet be confirmed. No new payment was created. Retry verification shortly."
+          );
+        }
+      } else {
+        throw new ApiError(
+          409,
+          "A previous subscription checkout has no payment reference and needs support reconciliation."
+        );
+      }
     }
   }
 
