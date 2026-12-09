@@ -79,7 +79,7 @@ export async function verifyPaystackHandler(req, res) {
     reference,
     schoolId,
     "metadata.purpose": "edutrack_subscription",
-  }).select("_id");
+  });
 
   if (!paymentRecord) {
     throw new ApiError(404, "Subscription payment was not found for this school");
@@ -90,12 +90,47 @@ export async function verifyPaystackHandler(req, res) {
 
   if (
     verification?.status !== true ||
-    transaction?.status !== "success" ||
     String(transaction?.reference) !== reference
   ) {
     throw new ApiError(
       400,
-      "Payment has not been confirmed as successful"
+      "Paystack could not confirm this payment reference"
+    );
+  }
+
+  // Record only definitive unsuccessful Paystack outcomes. A pending or
+  // ongoing transaction stays open so a late successful payment can still
+  // be reconciled safely on a later verification attempt.
+  if (["failed", "abandoned"].includes(String(transaction?.status || "").toLowerCase())) {
+    const finalStatus = String(transaction.status).toLowerCase();
+
+    if (paymentRecord.status !== "success" || paymentRecord.reconciled !== true) {
+      paymentRecord.status = finalStatus;
+      paymentRecord.failedAt = new Date();
+      paymentRecord.gatewayResponse = {
+        ...(paymentRecord.gatewayResponse || {}),
+        stage: "verification",
+        status: finalStatus,
+        reference,
+        amount: transaction.amount,
+        currency: transaction.currency,
+        gatewayStatus: transaction.status,
+      };
+      await paymentRecord.save();
+    }
+
+    throw new ApiError(
+      409,
+      finalStatus === "abandoned"
+        ? "This checkout was abandoned and was not paid. You can safely start a new checkout."
+        : "Paystack confirmed that this payment failed. You can safely start a new checkout."
+    );
+  }
+
+  if (transaction?.status !== "success") {
+    throw new ApiError(
+      409,
+      "Payment is not complete yet. Wait for Paystack confirmation and verify again."
     );
   }
 
