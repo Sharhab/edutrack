@@ -37,6 +37,8 @@ router.post(
 
 router.get(
   "/paystack/verify/:reference",
+  protect,
+  authorize("school_admin"),
   asyncHandler(verifyPaystackHandler)
 );
 
