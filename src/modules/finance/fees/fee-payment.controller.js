@@ -886,7 +886,13 @@ export async function cancelPaymentHandler(req, res) {
     throw new ApiError(400, "Invalid payment ID");
   }
 
-  const data = await cancelPayment(id);
+  const schoolId = req.user?.schoolId;
+
+  if (!schoolId) {
+    throw new ApiError(400, "School context is required");
+  }
+
+  const data = await cancelPayment(id, schoolId);
 
   res.json({
     success: true,
