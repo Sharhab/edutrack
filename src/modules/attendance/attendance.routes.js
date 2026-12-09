@@ -16,7 +16,7 @@ import {
 const router = express.Router();
 
 router.use(protect);
-router.use(authorize("school_admin", "teacher"));
+router.use(authorize("school_admin", "teacher", "parent"));
 
 // Mark attendance for a class.
 router.post("/", asyncHandler(markAttendanceHandler));
