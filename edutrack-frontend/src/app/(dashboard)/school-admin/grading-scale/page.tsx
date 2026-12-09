@@ -2,7 +2,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../../../../lib/axios";
 import { useTenant } from "../../../../components/tenant/TenantProvider";
 import {
@@ -22,11 +22,9 @@ type GradeBand = {
   remark: string;
 };
 
-type GradingScaleResponse = {
-  configured: boolean;
-  bands: GradeBand[];
-  updatedAt?: string | null;
-};
+type Scope = "school" | "level" | "class";
+type ClassItem = { _id: string; name: string; level?: string };
+type GradingScaleResponse = { configured: boolean; bands: GradeBand[]; updatedAt?: string | null; scope?: Scope; inherited?: boolean; };
 
 const DEFAULT_BANDS: GradeBand[] = [
   { grade: "F", minScore: 0, maxScore: 39, remark: "Fail" },
@@ -126,6 +124,14 @@ export default function GradingScalePage() {
   const brandColor = tenant?.themeColor || "#06b6d4";
 
   const [bands, setBands] = useState<GradeBand[]>(DEFAULT_BANDS);
+  const [scope, setScope] = useState<Scope>("school");
+  const [classes, setClasses] = useState<ClassItem[]>([]);
+  const [selectedClassId, setSelectedClassId] = useState("");
+  const [selectedLevel, setSelectedLevel] = useState("");
+  const [classesReady, setClassesReady] = useState(false);
+  const [inherited, setInherited] = useState(false);
+  const requestId = useRef(0);
+  const levels = useMemo(() => Array.from(new Set(classes.map((item) => item.level?.trim()).filter((item): item is string => Boolean(item)))).sort(), [classes]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [configured, setConfigured] = useState(false);
@@ -133,48 +139,32 @@ export default function GradingScalePage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const loadScale = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    setSuccess("");
-    setNeedsReview(false);
-
-    try {
-      const response = await api.get("/grading-scale");
-      const data: GradingScaleResponse =
-        response.data?.data ?? response.data;
-
-      if (data.configured && Array.isArray(data.bands) && data.bands.length) {
-        if (isValidScale(data.bands)) {
-          setBands(
-            [...data.bands].sort((a, b) => a.minScore - b.minScore)
-          );
-          setConfigured(true);
-        } else {
-          // Do not render a large collection of empty or broken rows.
-          // Preserve the existing server data until the administrator saves.
-          setBands(DEFAULT_BANDS.map((band) => ({ ...band })));
-          setConfigured(false);
-          setNeedsReview(true);
-        }
-      } else {
-        setBands(DEFAULT_BANDS.map((band) => ({ ...band })));
-        setConfigured(false);
-      }
-    } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          "We couldn't load your grading scale. Please try again."
-      );
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    let active = true;
+    api.get("/classes").then((response) => { if (active) setClasses(Array.isArray(response.data?.data) ? response.data.data : []); }).catch((err: any) => { if (active) setError(err?.response?.data?.message || "Unable to load classes."); }).finally(() => { if (active) setClassesReady(true); });
+    return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    void loadScale();
-  }, [loadScale]);
+  const loadScale = useCallback(async () => {
+    if ((scope === "class" && !selectedClassId) || (scope === "level" && !selectedLevel)) { requestId.current += 1; setBands(DEFAULT_BANDS.map((band) => ({ ...band }))); setConfigured(false); setInherited(false); setNeedsReview(false); setLoading(false); return; }
+    const currentRequestId = ++requestId.current;
+    setLoading(true); setError(""); setSuccess(""); setNeedsReview(false);
+    try {
+      const params = scope === "class" ? "?classId=" + encodeURIComponent(selectedClassId) : scope === "level" ? "?level=" + encodeURIComponent(selectedLevel) : "";
+      const response = await api.get("/grading-scale" + params);
+      if (currentRequestId !== requestId.current) return;
+      const data: GradingScaleResponse = response.data?.data ?? response.data;
+      setInherited(Boolean(data.inherited));
+      if (data.configured && Array.isArray(data.bands) && data.bands.length) {
+        if (isValidScale(data.bands)) { setBands([...data.bands].sort((x, y) => x.minScore - y.minScore)); setConfigured(true); }
+        else { setBands(DEFAULT_BANDS.map((band) => ({ ...band }))); setConfigured(false); setNeedsReview(true); }
+      } else { setBands(DEFAULT_BANDS.map((band) => ({ ...band }))); setConfigured(false); }
+    } catch (err: any) { if (currentRequestId === requestId.current) setError(err?.response?.data?.message || "Unable to load grading scale."); }
+    finally { if (currentRequestId === requestId.current) setLoading(false); }
+  }, [scope, selectedClassId, selectedLevel]);
 
+  useEffect(() => { if (classesReady) void loadScale(); }, [classesReady, loadScale]);
+  useEffect(() => () => { requestId.current += 1; }, []);
   function updateBand(
     index: number,
     field: keyof GradeBand,
@@ -227,6 +217,8 @@ export default function GradingScalePage() {
 
   async function saveScale() {
     const validationError = validateBands(bands);
+    if (scope === "class" && !selectedClassId) { setError("Select a class."); return; }
+    if (scope === "level" && !selectedLevel) { setError("Select an academic level."); return; }
 
     if (validationError) {
       setError(validationError);
@@ -234,15 +226,18 @@ export default function GradingScalePage() {
       return;
     }
 
+    const saveScope = scope; const saveClassId = selectedClassId; const saveLevel = selectedLevel;
+    const payload: Record<string, unknown> = { scope: saveScope, bands: [...bands].sort((a, b) => a.minScore - b.minScore) };
+    if (saveScope === "class") payload.classId = saveClassId;
+    if (saveScope === "level") payload.level = saveLevel;
     setSaving(true);
     setError("");
     setSuccess("");
 
     try {
-      const response = await api.put("/grading-scale", {
-        bands: [...bands].sort((a, b) => a.minScore - b.minScore),
-      });
+      const response = await api.put("/grading-scale", payload);
 
+      if (saveScope !== scope || saveClassId !== selectedClassId || saveLevel !== selectedLevel) return;
       const data: GradingScaleResponse =
         response.data?.data ?? response.data;
 
@@ -253,13 +248,12 @@ export default function GradingScalePage() {
       }
 
       setConfigured(true);
+      setInherited(false);
       setNeedsReview(false);
-      setSuccess("Your school's grading scale has been saved.");
+      setInherited(false);
+      setSuccess("Grading scale saved successfully for this scope.");
     } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          "We couldn't save your grading scale. Please try again."
-      );
+      if (saveScope === scope && saveClassId === selectedClassId && saveLevel === selectedLevel) setError(err?.response?.data?.message || "Unable to save grading scale.");
     } finally {
       setSaving(false);
     }
@@ -328,6 +322,18 @@ export default function GradingScalePage() {
           {success}
         </div>
       )}
+
+      <section className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+        <h2 className="text-base font-semibold text-gray-900">Apply grading scale to</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setScope("school")} className="rounded-lg border px-4 py-2">Whole school</button>
+          <button type="button" onClick={() => setScope("level")} className="rounded-lg border px-4 py-2">Academic level</button>
+          <button type="button" onClick={() => setScope("class")} className="rounded-lg border px-4 py-2">Class</button>
+        </div>
+        {scope === "level" && <select value={selectedLevel} onChange={(e) => setSelectedLevel(e.target.value)} className="mt-3 w-full max-w-md rounded-lg border p-3"><option value="">Select academic level</option>{levels.map((level) => <option key={level} value={level}>{level}</option>)}</select>}
+        {scope === "class" && <select value={selectedClassId} onChange={(e) => setSelectedClassId(e.target.value)} className="mt-3 w-full max-w-md rounded-lg border p-3"><option value="">Select class</option>{classes.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}</select>}
+        {inherited && <p className="mt-2 text-sm text-sky-800">Using an inherited scale. Saving creates an override.</p>}
+      </section>
 
       {needsReview && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-900">

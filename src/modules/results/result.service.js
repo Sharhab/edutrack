@@ -516,7 +516,7 @@ export async function createOrUpdateResult(payload, user) {
   studentIds: [payload.studentId],
 });
   
-  const gradeBands = await getSchoolGradeBands(schoolId);
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId: payload.classId });
 
   const computed = await calculateForClass({
     user,
@@ -652,7 +652,7 @@ export async function bulkUpsertResults({
     studentIds,
   });
 
-  const gradeBands = await getSchoolGradeBands(schoolId);
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId });
 
   const operations = [];
 
@@ -796,9 +796,9 @@ const results = await Result.find(resultFilter);
 
   
 let updated = 0;
-const gradeBands = await getSchoolGradeBands(schoolId);
 
 for (const r of results) {
+  const gradeBands = await getSchoolGradeBands(schoolId, { classId: r.classId || classId });
   // Preserve the assessment scheme originally used for this result.
   const hasSavedScheme =
     Array.isArray(r.assessmentScheme?.components) &&
