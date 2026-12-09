@@ -9,7 +9,7 @@ export async function getParentStudentsHandler(req, res) {
   })
     .populate(
       "studentIds",
-      "firstName lastName admissionNumber classId"
+      "firstName middleName lastName admissionNumber classId"
     )
     .lean();
 
@@ -71,7 +71,7 @@ export async function getParentTimetableHandler(req, res) {
     _id: studentId,
     schoolId: req.user.schoolId,
     status: "active",
-  }).select("_id classId firstName lastName admissionNumber");
+  }).select("_id classId firstName middleName lastName admissionNumber");
 
   if (!student) {
     return res.status(404).json({
