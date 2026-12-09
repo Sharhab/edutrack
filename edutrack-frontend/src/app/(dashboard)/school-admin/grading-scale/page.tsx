@@ -227,14 +227,14 @@ export default function GradingScalePage() {
     }
 
     const saveScope = scope; const saveClassId = selectedClassId; const saveLevel = selectedLevel;
+    const payload: Record<string, unknown> = { scope: saveScope, bands: [...bands].sort((a, b) => a.minScore - b.minScore) };
+    if (saveScope === "class") payload.classId = saveClassId;
+    if (saveScope === "level") payload.level = saveLevel;
     setSaving(true);
     setError("");
     setSuccess("");
 
     try {
-      const payload: Record<string, unknown> = { scope, bands: [...bands].sort((a, b) => a.minScore - b.minScore) };
-      if (scope === "class") payload.classId = selectedClassId;
-      if (scope === "level") payload.level = selectedLevel;
       const response = await api.put("/grading-scale", payload);
 
       if (saveScope !== scope || saveClassId !== selectedClassId || saveLevel !== selectedLevel) return;
