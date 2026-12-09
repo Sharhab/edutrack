@@ -1185,7 +1185,7 @@ export async function recordManualPayment({
    CANCEL PAYMENT
 ========================================= */
 
-export async function cancelPayment(paymentId) {
+export async function cancelPayment(paymentId, schoolId) {
   validateObjectId(paymentId, "paymentId");
 
   const dbSession = await mongoose.startSession();
@@ -1193,7 +1193,7 @@ export async function cancelPayment(paymentId) {
   try {
     dbSession.startTransaction();
 
-    const payment = await Payment.findById(paymentId).session(dbSession);
+    const payment = await Payment.findOne({ _id: paymentId, schoolId }).session(dbSession);
 
     if (!payment) {
       throw new ApiError(404, "Payment not found");
