@@ -141,6 +141,7 @@ router.post(
 
 router.patch(
   "/payments/:id/cancel",
+  authorize("school_admin", "super_admin"),
   asyncHandler(cancelPaymentHandler)
 );
 
