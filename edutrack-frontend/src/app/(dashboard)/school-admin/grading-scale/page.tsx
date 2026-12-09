@@ -248,14 +248,12 @@ export default function GradingScalePage() {
       }
 
       setConfigured(true);
+      setInherited(false);
       setNeedsReview(false);
       setInherited(false);
       setSuccess("Grading scale saved successfully for this scope.");
     } catch (err: any) {
-      setError(
-        err?.response?.data?.message ||
-          "We couldn't save your grading scale. Please try again."
-      );
+      if (saveScope === scope && saveClassId === selectedClassId && saveLevel === selectedLevel) setError(err?.response?.data?.message || "Unable to save grading scale.");
     } finally {
       setSaving(false);
     }
