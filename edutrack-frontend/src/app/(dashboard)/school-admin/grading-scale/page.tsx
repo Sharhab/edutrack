@@ -249,7 +249,8 @@ export default function GradingScalePage() {
 
       setConfigured(true);
       setNeedsReview(false);
-      setSuccess("Your school's grading scale has been saved.");
+      setInherited(false);
+      setSuccess("Grading scale saved successfully for this scope.");
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
