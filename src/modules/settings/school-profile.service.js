@@ -218,6 +218,10 @@ export async function getSchoolBranding(user) {
       [
         "_id",
         "name",
+        "email",
+        "phone",
+        "address",
+        "principalName",
         "slug",
         "domain",
         "fullDomain",
@@ -241,6 +245,10 @@ export async function getSchoolBranding(user) {
     _id: String(school._id),
 
     schoolName: school.name || "",
+    email: school.email || "",
+    phone: school.phone || "",
+    address: school.address || "",
+    principalName: school.principalName || "",
     slug: school.slug || "",
     domain: school.domain || "",
     fullDomain: school.fullDomain || "",

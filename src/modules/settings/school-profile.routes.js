@@ -23,7 +23,7 @@ router.use(protect);
 // Branding is read-only and available to school users.
 router.get(
   "/branding",
-  authorize("school_admin", "teacher", "parent"),
+  authorize("school_admin", "teacher", "parent", "student"),
   asyncHandler(getSchoolBrandingHandler)
 );
 
