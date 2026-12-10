@@ -221,6 +221,7 @@ export async function getSchoolBranding(user) {
         "email",
         "phone",
         "address",
+        "principalName",
         "slug",
         "domain",
         "fullDomain",
