@@ -4,6 +4,7 @@ import {
   teacherClockOutSchema,
   teacherAttendanceQuerySchema,
   correctTeacherAttendanceSchema,
+  staffAttendancePinSetupSchema,
 } from "./teacher-attendance.validation.js";
 
 import {
@@ -14,6 +15,8 @@ import {
   getTeacherAttendanceDashboard,
   correctTeacherAttendance,
 } from "./teacher-attendance.service.js";
+
+import { setStaffAttendancePin } from "./teacher-attendance-pin.service.js";
 
 // TEACHER CLOCK IN
 export async function clockInHandler(req, res) {
@@ -102,4 +105,10 @@ export async function correctTeacherAttendanceHandler(req, res) {
     message: "Teacher attendance updated successfully",
     data,
   });
+}
+
+export async function setupStaffAttendancePinHandler(req, res) {
+  const parsed = staffAttendancePinSetupSchema.parse(req.body);
+  const data = await setStaffAttendancePin({ ...parsed, user: req.user });
+  res.json({ success: true, message: "Staff attendance PIN configured", data });
 }
