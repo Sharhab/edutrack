@@ -81,9 +81,15 @@ export const updateTeacherAttendanceSettingsSchema = z
   });
 
 
+export const staffAttendancePinSetupSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  pin: z.string().regex(/^\d{6}$/, "Attendance PIN must be exactly 6 digits"),
+}).strict();
+
 export const teacherClockInSchema = z
   .object({
     location: coordinateSchema,
+    staffPin: z.string().regex(/^\d{6}$/).optional(),
     verificationMethod: z.enum(["face", "fingerprint", "device_passcode", "account_gps"]).default("account_gps"),
     devicePlatform: z.enum(["ios", "android", "web", "unknown"]).default("unknown"),
   })
@@ -92,6 +98,7 @@ export const teacherClockInSchema = z
 export const teacherClockOutSchema = z
   .object({
     location: coordinateSchema,
+    staffPin: z.string().regex(/^\d{6}$/).optional(),
     verificationMethod: z.enum(["face", "fingerprint", "device_passcode", "account_gps"]).default("account_gps"),
     devicePlatform: z.enum(["ios", "android", "web", "unknown"]).default("unknown"),
   })
