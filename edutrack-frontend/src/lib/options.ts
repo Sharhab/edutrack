@@ -8,6 +8,8 @@ export type OptionItem = {
   value?: string;
   isCurrent?: boolean;
   classIds?: string[];
+  sessionId?: string;
+  sessionName?: string;
 };
 
 function normalizeOption(item: any): OptionItem {
@@ -20,6 +22,8 @@ function normalizeOption(item: any): OptionItem {
           (id: any) => String(id?._id || id)
         )
       : [],
+    sessionId: item?.sessionId ? String(item.sessionId?._id || item.sessionId) : undefined,
+    sessionName: item?.sessionName || "",
   };
 }
 
