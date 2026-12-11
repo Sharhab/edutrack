@@ -31,6 +31,12 @@ type StaffRecord = {
   clockOutAt: string | null;
   lateMinutes: number;
   totalMinutes: number;
+  clockInVerificationMethod: string;
+  clockInDevicePlatform: string;
+  clockOutVerificationMethod: string | null;
+  clockOutDevicePlatform: string | null;
+  clockInDistanceMetres: number | null;
+  clockOutDistanceMetres: number | null;
 };
 
 type Summary = {
@@ -391,6 +397,7 @@ export default function StaffAttendanceDashboardPage() {
                   <th className="px-3 py-4">Designation</th>
                   <th className="px-3 py-4">Clock in</th>
                   <th className="px-3 py-4">Clock out</th>
+                  <th className="px-3 py-4">Verification audit</th>
                   <th className="px-3 py-4">Status</th>
                   <th className="px-3 py-4">Duration</th>
                 </tr>
@@ -425,6 +432,22 @@ export default function StaffAttendanceDashboardPage() {
 
                     <td className="px-3 py-4 text-slate-300">
                       {formatTime(record.clockOutAt)}
+                    </td>
+
+                    <td className="px-3 py-4 text-xs text-slate-300">
+                      <p className="font-semibold capitalize text-white">
+                        In: {record.clockInVerificationMethod.replaceAll("_", " ")}
+                      </p>
+                      <p className="mt-1 capitalize text-slate-500">
+                        {record.clockInDevicePlatform}
+                        {record.clockInDistanceMetres !== null ? ` · ${record.clockInDistanceMetres}m from school` : ""}
+                      </p>
+                      {record.clockOutVerificationMethod && (
+                        <p className="mt-1 capitalize text-slate-400">
+                          Out: {record.clockOutVerificationMethod.replaceAll("_", " ")} · {record.clockOutDevicePlatform || "unknown"}
+                          {record.clockOutDistanceMetres !== null ? ` · ${record.clockOutDistanceMetres}m` : ""}
+                        </p>
+                      )}
                     </td>
 
                     <td className="px-3 py-4">
