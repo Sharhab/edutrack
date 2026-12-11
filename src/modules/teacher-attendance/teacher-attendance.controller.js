@@ -16,7 +16,7 @@ import {
   correctTeacherAttendance,
 } from "./teacher-attendance.service.js";
 
-import { setStaffAttendancePin } from "./teacher-attendance-pin.service.js";
+import { setStaffAttendancePin, getStaffAttendancePinStatus } from "./teacher-attendance-pin.service.js";
 
 // TEACHER CLOCK IN
 export async function clockInHandler(req, res) {
@@ -111,4 +111,9 @@ export async function setupStaffAttendancePinHandler(req, res) {
   const parsed = staffAttendancePinSetupSchema.parse(req.body);
   const data = await setStaffAttendancePin({ ...parsed, user: req.user });
   res.json({ success: true, message: "Staff attendance PIN configured", data });
+}
+
+export async function staffAttendancePinStatusHandler(req, res) {
+  const data = await getStaffAttendancePinStatus(req.user);
+  res.json({ success: true, data });
 }
