@@ -61,3 +61,14 @@ export async function verifyStaffAttendancePin(authenticatedUser, pin) {
     await account.save();
   }
 }
+
+export async function getStaffAttendancePinStatus(authenticatedUser) {
+  const account = await User.findOne({
+    _id: authenticatedUser._id,
+    schoolId: authenticatedUser.schoolId,
+    role: "teacher",
+    isActive: true,
+  }).select("+staffAttendancePinHash");
+  if (!account) throw new ApiError(404, "Staff account not found");
+  return { configured: Boolean(account.staffAttendancePinHash) };
+}
