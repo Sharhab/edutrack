@@ -44,6 +44,7 @@ type TermOption = {
   _id: string;
   name: string;
   isCurrent?: boolean;
+  sessionId?: string;
 };
 
 type AttendanceStatus = "present" | "absent" | "late";
@@ -143,6 +144,7 @@ export default function FormMasterDashboardPage() {
           _id: term._id,
           name: term.name,
           isCurrent: term.isCurrent,
+          sessionId: term.sessionId,
         }));
 
         setSessions(sessionRows);
@@ -151,10 +153,12 @@ export default function FormMasterDashboardPage() {
         const currentSession =
           sessionRows.find((item) => item.isCurrent) || sessionRows[0];
 
-        const currentTerm =
-          termRows.find((item) => item.isCurrent) || termRows[0];
-
         const initialSessionId = currentSession?._id || "";
+        const sessionTerms = termRows.filter(
+          (item) => !item.sessionId || item.sessionId === initialSessionId
+        );
+        const currentTerm =
+          sessionTerms.find((item) => item.isCurrent) || sessionTerms[0];
         const initialTermId = currentTerm?._id || "";
 
         setSessionId(initialSessionId);
@@ -197,9 +201,16 @@ export default function FormMasterDashboardPage() {
     setActionMessage("");
     setExistingRecords(false);
 
+    const sessionTerms = terms.filter(
+      (term) => !term.sessionId || term.sessionId === id
+    );
+    const nextTerm =
+      sessionTerms.find((term) => term.isCurrent) || sessionTerms[0];
+
     setAttendance((previous) => ({
       ...previous,
       sessionId: id,
+      termId: nextTerm?._id || "",
       classId: "",
       records: [],
     }));
@@ -667,7 +678,7 @@ export default function FormMasterDashboardPage() {
                 style={{ "--tw-ring-color": brandColor } as React.CSSProperties}
               >
                 <option value="">Select term</option>
-                {terms.map((term) => (
+                {terms.filter((term) => !term.sessionId || term.sessionId === sessionId).map((term) => (
                   <option key={term._id} value={term._id}>
                     {term.name}
                     {term.isCurrent ? " (Current)" : ""}
