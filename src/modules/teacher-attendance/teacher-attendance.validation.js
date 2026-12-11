@@ -84,12 +84,16 @@ export const updateTeacherAttendanceSettingsSchema = z
 export const teacherClockInSchema = z
   .object({
     location: coordinateSchema,
+    verificationMethod: z.enum(["face", "fingerprint", "device_passcode", "account_gps"]).default("account_gps"),
+    devicePlatform: z.enum(["ios", "android", "web", "unknown"]).default("unknown"),
   })
   .strict();
 
 export const teacherClockOutSchema = z
   .object({
     location: coordinateSchema,
+    verificationMethod: z.enum(["face", "fingerprint", "device_passcode", "account_gps"]).default("account_gps"),
+    devicePlatform: z.enum(["ios", "android", "web", "unknown"]).default("unknown"),
   })
   .strict();
 
