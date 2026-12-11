@@ -161,7 +161,7 @@ export default function StaffAttendancePage() {
 
       const response = await api.post(
         `/teacher-attendance/${action}`,
-        { location }
+        { location, verificationMethod: "account_gps", devicePlatform: "web" }
       );
 
       setMessage(
