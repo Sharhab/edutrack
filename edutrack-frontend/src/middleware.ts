@@ -31,6 +31,11 @@ export function middleware(req: NextRequest) {
 
   const { pathname } = req.nextUrl;
 
+  // Keep the unlisted system-admin sign-in off school subdomains.
+  if (subdomain && pathname === "/system-access") {
+    return NextResponse.redirect(new URL("/login", req.url));
+  }
+
   console.log("HOST:", hostname);
   console.log("SUBDOMAIN:", subdomain);
 console.log("PATH:", pathname);
@@ -72,7 +77,7 @@ console.log("PATH:", pathname);
 }
   }
 
-  const isLogin = pathname === "/login";
+  const isLogin = pathname === "/login" || pathname === "/system-access";
 
   const isProtected =
     pathname.startsWith("/super-admin") ||
