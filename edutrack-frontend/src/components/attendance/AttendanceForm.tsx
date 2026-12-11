@@ -1,37 +1,16 @@
-
 "use client";
-
-import FormInput from "../../components/ui/FormInput";
-import SelectField from "../../components/ui/SelectField";
 
 import type {
   AttendanceFormValues,
   AttendanceStudentRow,
 } from "../../types/attendance";
 
-import type { ClassOption } from "../../types/options";
-
-type OptionItem = {
-  _id: string;
-  name: string;
-};
-
 type AttendanceFormProps = {
   values: AttendanceFormValues;
-  classes: ClassOption[];
-  sessions?: OptionItem[];
-  terms?: OptionItem[];
-
-  onChange: <K extends keyof AttendanceFormValues>(
-    field: K,
-    value: AttendanceFormValues[K]
-  ) => void;
-
   onStudentStatusChange: (
     studentId: string,
     status: "present" | "absent" | "late"
   ) => void;
-
   onSubmit: () => void;
   submitting?: boolean;
   submitLabel?: string;
@@ -39,10 +18,6 @@ type AttendanceFormProps = {
 
 export default function AttendanceForm({
   values,
-  classes,
-  sessions = [],
-  terms = [],
-  onChange,
   onStudentStatusChange,
   onSubmit,
   submitting = false,
@@ -50,66 +25,6 @@ export default function AttendanceForm({
 }: AttendanceFormProps) {
   return (
     <div className="space-y-5 text-slate-800">
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
-        <h3 className="mb-4 text-base font-bold text-slate-900">
-          Attendance Details
-        </h3>
-
-        <div className="space-y-4">
-          <SelectField
-            label="Class"
-            name="classId"
-            value={values.classId}
-            onChange={(value) => onChange("classId", value)}
-            options={[
-              { label: "Select Class", value: "" },
-              ...classes.map((item) => ({
-                label: item.name,
-                value: item._id,
-              })),
-            ]}
-          />
-
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <SelectField
-              label="Session"
-              name="sessionId"
-              value={values.sessionId}
-              onChange={(value) => onChange("sessionId", value)}
-              options={[
-                { label: "Select Session", value: "" },
-                ...sessions.map((item) => ({
-                  label: item.name,
-                  value: item._id,
-                })),
-              ]}
-            />
-
-            <SelectField
-              label="Term"
-              name="termId"
-              value={values.termId}
-              onChange={(value) => onChange("termId", value)}
-              options={[
-                { label: "Select Term", value: "" },
-                ...terms.map((item) => ({
-                  label: item.name,
-                  value: item._id,
-                })),
-              ]}
-            />
-          </div>
-
-          <FormInput
-            label="Date"
-            name="date"
-            type="date"
-            value={values.date}
-            onChange={(value) => onChange("date", value)}
-          />
-        </div>
-      </div>
-
       <section className="rounded-2xl border border-slate-200 bg-slate-50 p-3 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
@@ -152,8 +67,7 @@ export default function AttendanceForm({
 
                     <div className="min-w-0">
                       <p className="break-words text-sm font-semibold leading-5 text-slate-900">
-                        {student.studentName?.trim() ||
-                          `Student ${index + 1}`}
+                        {student.studentName?.trim() || `Student ${index + 1}`}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
                         Student {index + 1}
@@ -166,22 +80,22 @@ export default function AttendanceForm({
                       Attendance status
                     </label>
 
-                    <SelectField
-                      label=""
+                    <select
+                      aria-label={`Attendance status for ${student.studentName || `student ${index + 1}`}`}
                       name={`status-${student.studentId}`}
                       value={student.status}
-                      onChange={(value) =>
+                      onChange={(event) =>
                         onStudentStatusChange(
                           student.studentId,
-                          value as "present" | "absent" | "late"
+                          event.target.value as "present" | "absent" | "late"
                         )
                       }
-                      options={[
-                        { label: "Present", value: "present" },
-                        { label: "Absent", value: "absent" },
-                        { label: "Late", value: "late" },
-                      ]}
-                    />
+                      className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20"
+                    >
+                      <option value="present">Present</option>
+                      <option value="absent">Absent</option>
+                      <option value="late">Late</option>
+                    </select>
                   </div>
                 </div>
               )
