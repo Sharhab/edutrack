@@ -122,6 +122,7 @@ export async function getTermOptions(schoolId) {
       : item.name,
     name: item.name,
     sessionName: item.sessionId?.name || "",
+    sessionId: item.sessionId?._id ? String(item.sessionId._id) : "",
     isCurrent: item.isCurrent,
   }));
 }
