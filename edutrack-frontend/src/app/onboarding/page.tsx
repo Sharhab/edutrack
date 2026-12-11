@@ -357,9 +357,11 @@ export default function OnboardingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-8 text-white sm:py-12">
-      <div className="mx-auto max-w-5xl">
-        <header className="mb-8">
+    <main className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-8 text-white sm:py-12">
+      <div className="pointer-events-none absolute -left-28 top-24 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
+      <div className="pointer-events-none absolute -right-24 bottom-10 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl" />
+      <div className="relative mx-auto max-w-5xl">
+        <header className="mb-9 rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-xl shadow-black/10 backdrop-blur sm:p-8">
           <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-cyan-400">
             EduTrack School Management
           </p>
@@ -384,7 +386,7 @@ export default function OnboardingPage() {
         )}
 
         {/* School logo */}
-        <section className="mb-6 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <section className="mb-6 rounded-3xl border border-white/10 bg-slate-900/75 p-5 shadow-xl shadow-black/10 backdrop-blur sm:p-6">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white/[0.05]">
               {logoDataUrl ? (
@@ -461,7 +463,7 @@ export default function OnboardingPage() {
         </section>
 
         {/* Free trial */}
-        <section className="mb-6 rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4">
+        <section className="mb-6 rounded-3xl border border-cyan-400/25 bg-cyan-400/[0.07] p-5 shadow-lg shadow-cyan-950/20 backdrop-blur">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h2 className="font-semibold">
@@ -491,7 +493,7 @@ export default function OnboardingPage() {
         </section>
 
         {/* Onboarding steps */}
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-4 sm:p-6">
+        <section className="rounded-3xl border border-white/10 bg-slate-900/90 p-5 shadow-2xl shadow-black/20 ring-1 ring-white/5 backdrop-blur sm:p-8">
           <div className="mb-6 flex items-center gap-2">
             {[1, 2, 3].map((number) => (
               <div

@@ -78,11 +78,11 @@ export default function OnboardingForm({
   const cycle = (values.billingCycle || "monthly") as BillingCycle;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {step === 1 && (
         <>
        
-<div className="grid gap-4 md:grid-cols-2">
+<div className="grid gap-5 md:grid-cols-2">
   <FormInput
     label="School Name"
     name="schoolName"
@@ -109,7 +109,7 @@ export default function OnboardingForm({
     }
   />
 
-  <div className="md:col-span-2 rounded-2xl border border-cyan-400/30 bg-cyan-400/10 p-4">
+  <div className="md:col-span-2 rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-cyan-400/10 to-blue-400/5 p-5 shadow-inner shadow-cyan-950/10">
     <p className="text-sm font-semibold text-cyan-200">
       Your school’s public portal URL
     </p>
@@ -174,7 +174,7 @@ export default function OnboardingForm({
             onChange={(value) => onChange("address", value)}
           />
 
-          <button type="button" onClick={onNext} className="btn-primary">
+          <button type="button" onClick={onNext} className="btn-primary min-h-12 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 px-6 font-bold text-slate-950 shadow-lg shadow-cyan-500/15 transition hover:-translate-y-0.5 disabled:opacity-60">
             Continue
           </button>
         </>
@@ -182,7 +182,7 @@ export default function OnboardingForm({
 
       {step === 2 && (
         <>
-          <div className="grid gap-6 md:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-3">
             {plans.map((plan) => (
               <PlanSelectCard
                 key={plan.key}
@@ -216,8 +216,8 @@ export default function OnboardingForm({
             Prices are shown in Nigerian naira for the selected billing period.
           </p>
 
-          <div className="flex gap-3">
-            <button type="button" onClick={onBack} className="btn-secondary">
+          <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-between">
+            <button type="button" onClick={onBack} className="btn-secondary min-h-12 rounded-xl border border-white/15 px-6 font-semibold text-white transition hover:bg-white/10">
               Back
             </button>
             <button type="button" onClick={onNext} className="btn-primary">
@@ -249,7 +249,7 @@ export default function OnboardingForm({
             />
           </div>
 
-          <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-5">
+          <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 shadow-inner shadow-black/10">
             <h3 className="text-lg font-semibold">Summary</h3>
 
             <div className="mt-4 space-y-2 text-sm text-slate-300">

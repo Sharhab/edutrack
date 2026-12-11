@@ -50,7 +50,7 @@ interface LoginFormState {
   password: string;
 }
 
-export default function LoginPageClient() {
+export default function LoginPageClient({ superAdminAccess = false }: { superAdminAccess?: boolean } = {}) {
   const searchParams = useSearchParams();
 
   const { tenant, setTenant } = useTenant();
@@ -76,7 +76,7 @@ export default function LoginPageClient() {
   useEffect(() => {
     const requestedRole = searchParams.get("role");
 
-    setMode(requestedRole === "student" ? "student" : "staff");
+    setMode(!superAdminAccess && requestedRole === "student" ? "student" : "staff");
   }, [searchParams]);
 
   // --------------------------------------------------
@@ -251,6 +251,15 @@ export default function LoginPageClient() {
         );
       }
 
+      // Super Admin authentication is available only through the unlisted system-access route.
+      if (superAdminAccess && rawUser.role !== "super_admin") {
+        throw new Error("This sign-in is reserved for authorized system administrators.");
+      }
+
+      if (!superAdminAccess && rawUser.role === "super_admin") {
+        throw new Error("Use the private system administration sign-in to access this account.");
+      }
+
       // Student login must never create a staff session.
       if (
         mode === "student" &&
@@ -382,7 +391,7 @@ export default function LoginPageClient() {
   // --------------------------------------------------
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950 px-4 py-8 sm:py-12">
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-8 sm:py-12">
       <TenantFaviconAndTitle
         pageTitle="Login"
         tenant={tenant}
@@ -404,7 +413,7 @@ export default function LoginPageClient() {
 
         {/* LOGIN CARD */}
         <div className="mx-auto w-full max-w-lg">
-          <div className="card overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900/90 p-5 shadow-2xl shadow-black/20 sm:p-8">
+          <div className="card overflow-hidden rounded-3xl border border-white/10 bg-slate-900/95 p-6 shadow-2xl shadow-black/30 ring-1 ring-white/5 sm:p-9">
 
             {/* MOBILE SCHOOL BRANDING */}
             <div className="mb-6 lg:hidden">
@@ -440,13 +449,17 @@ export default function LoginPageClient() {
               </div>
 
               <h1 className="text-2xl font-bold text-white sm:text-3xl">
-                {tenant?.schoolName
-                  ? `Login to ${tenant.schoolName}`
-                  : "Welcome to EduTrack"}
+                {superAdminAccess
+                  ? "System Administration"
+                  : tenant?.schoolName
+                    ? `Login to ${tenant.schoolName}`
+                    : "Welcome to EduTrack"}
               </h1>
 
               <p className="mt-2 text-sm text-slate-400">
-                Access your school workspace securely.
+                {superAdminAccess
+                  ? "Authorized administrators only. Sign in with your assigned credentials."
+                  : "Access your school workspace securely."}
               </p>
 
               {tenant?.slug && (
@@ -457,7 +470,7 @@ export default function LoginPageClient() {
             </div>
 
             {/* ACCOUNT TYPE SELECTOR */}
-            <div className="mt-7 grid grid-cols-2 gap-2 rounded-xl bg-slate-800/80 p-1">
+            {!superAdminAccess && <div className="mt-8 grid grid-cols-2 gap-2 rounded-2xl border border-white/5 bg-slate-800/90 p-1.5">
               <button
                 type="button"
                 onClick={() => switchMode("staff")}
@@ -485,23 +498,23 @@ export default function LoginPageClient() {
                 <GraduationCap size={18} />
                 Student
               </button>
-            </div>
+            </div>}
 
             {/* LOGIN DESCRIPTION */}
-            <p className="mt-5 text-sm leading-6 text-slate-400">
+            {!superAdminAccess && <p className="mt-5 text-sm leading-6 text-slate-400">
               {mode === "student"
                 ? "Sign in using the admission number and password provided by your school."
                 : "Sign in using your registered email address or school-issued Employee ID."}
-            </p>
+            </p>}
 
             {/* LOGIN FORM */}
             <form
               onSubmit={handleSubmit}
-              className="mt-6 space-y-5"
+              className="mt-7 space-y-6"
             >
 
               {/* STUDENT / STAFF IDENTIFIER */}
-              {mode === "student" ? (
+              {mode === "student" && !superAdminAccess ? (
                 <div>
                   <label
                     htmlFor="admissionNumber"
@@ -523,7 +536,7 @@ export default function LoginPageClient() {
                       autoComplete="username"
                       required
                       maxLength={64}
-                      className="input min-h-12 w-full pl-11"
+                      className="input min-h-14 w-full rounded-xl border border-slate-600/70 bg-slate-800/80 pl-11 text-white placeholder:text-slate-500 shadow-inner shadow-black/10 transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
                       placeholder="Enter your admission number"
                       value={form.admissionNumber}
                       onChange={(e) =>
@@ -569,7 +582,7 @@ export default function LoginPageClient() {
                     />
                   </div>
 
-                  {!tenant?.slug && (
+                  {!superAdminAccess && !tenant?.slug && (
                     <p className="mt-2 text-xs leading-5 text-slate-500">
                       Employee ID login requires your
                       school's portal address. Email login
@@ -604,7 +617,7 @@ export default function LoginPageClient() {
                     autoComplete="current-password"
                     required
                     maxLength={128}
-                    className="input min-h-12 w-full pl-11 pr-12"
+                    className="input min-h-14 w-full rounded-xl border border-slate-600/70 bg-slate-800/80 pl-11 pr-12 text-white placeholder:text-slate-500 shadow-inner shadow-black/10 transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
                     placeholder="Enter your password"
                     value={form.password}
                     onChange={(e) =>
@@ -650,14 +663,14 @@ export default function LoginPageClient() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:shadow-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                     Signing in...
                   </>
-                ) : mode === "student" ? (
+                ) : mode === "student" && !superAdminAccess ? (
                   <>
                     <GraduationCap size={19} />
                     Student Login
