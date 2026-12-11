@@ -5,6 +5,7 @@ import Teacher from "../teachers/teacher.model.js";
 import TeacherAttendanceSettings from "./teacher-attendance-settings.model.js";
 import TeacherAttendance from "./teacher-attendance.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { verifyStaffAttendancePin } from "./teacher-attendance-pin.service.js";
 
 const MAX_GPS_ACCURACY_METRES = 100;
 
@@ -184,6 +185,10 @@ function calculateLateMinutes(nowMinutes, settings) {
 // ---------------- CLOCK IN ----------------
 
 export async function clockInTeacher(payload, user) {
+  if (["ios", "android"].includes(payload.devicePlatform)) {
+    if (!payload.staffPin) throw new ApiError(400, "Staff attendance PIN is required on mobile devices");
+    await verifyStaffAttendancePin(user, payload.staffPin);
+  }
   const teacher = await getActiveTeacher(user);
   const settings = await getSettings(user.schoolId);
 
@@ -283,6 +288,10 @@ export async function clockInTeacher(payload, user) {
 
 
 export async function clockOutTeacher(payload, user) {
+  if (["ios", "android"].includes(payload.devicePlatform)) {
+    if (!payload.staffPin) throw new ApiError(400, "Staff attendance PIN is required on mobile devices");
+    await verifyStaffAttendancePin(user, payload.staffPin);
+  }
   const teacher = await getActiveTeacher(user);
   const settings = await getSettings(user.schoolId);
 
