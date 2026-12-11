@@ -226,6 +226,8 @@ export async function clockInTeacher(payload, user) {
       clockInLocation: verifiedLocation,
       lateMinutes,
       source: "gps",
+      verificationMethod: payload.verificationMethod || "account_gps",
+      devicePlatform: payload.devicePlatform || "unknown",
     },
     $setOnInsert: {
       schoolId: user.schoolId,
@@ -261,6 +263,8 @@ export async function clockInTeacher(payload, user) {
       clockInLocation: verifiedLocation,
       lateMinutes,
       source: "gps",
+      verificationMethod: payload.verificationMethod || "account_gps",
+      devicePlatform: payload.devicePlatform || "unknown",
     });
   } catch (error) {
     if (error.code === 11000) {
@@ -343,6 +347,8 @@ export async function clockOutTeacher(payload, user) {
         $set: {
           clockOutAt: now,
           clockOutLocation: verifiedLocation,
+          clockOutVerificationMethod: payload.verificationMethod || "account_gps",
+          clockOutDevicePlatform: payload.devicePlatform || "unknown",
           totalMinutes,
         },
       },

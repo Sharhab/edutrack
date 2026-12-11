@@ -133,6 +133,10 @@ const teacherAttendanceSchema = new mongoose.Schema(
   default: "gps",
 },
 
+        verificationMethod: { type: String, enum: ["face", "fingerprint", "device_passcode", "account_gps", "admin", "legacy"], default: "legacy" },
+    devicePlatform: { type: String, enum: ["ios", "android", "web", "unknown"], default: "unknown" },
+    clockOutVerificationMethod: { type: String, enum: ["face", "fingerprint", "device_passcode", "account_gps", "admin", "legacy"], default: "legacy" },
+    clockOutDevicePlatform: { type: String, enum: ["ios", "android", "web", "unknown"], default: "unknown" },
     notes: {
       type: String,
       trim: true,
