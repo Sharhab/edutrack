@@ -751,7 +751,6 @@ export default function FormMasterDashboardPage() {
           ) : students.length > 0 ? (
             <AttendanceForm
               values={attendance}
-              onChange={updateAttendanceField}
               onStudentStatusChange={handleStudentStatusChange}
               onSubmit={() => void handleSubmitAttendance()}
               submitting={submitting}
