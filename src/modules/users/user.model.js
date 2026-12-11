@@ -34,6 +34,11 @@ const userSchema = new mongoose.Schema(
       default: null,
     },
 
+    // Separate staff attendance PIN for shared-device re-verification.
+    staffAttendancePinHash: { type: String, default: null, select: false },
+    staffAttendancePinFailedAttempts: { type: Number, default: 0, select: false },
+    staffAttendancePinLockedUntil: { type: Date, default: null, select: false },
+
     // Set true when an administrator issues initial credentials
     // or resets a temporary password.
     mustChangePassword: {
