@@ -263,6 +263,8 @@ export async function clockInTeacher(payload, user) {
       clockInLocation: verifiedLocation,
       lateMinutes,
       source: "gps",
+      verificationMethod: payload.verificationMethod || "account_gps",
+      devicePlatform: payload.devicePlatform || "unknown",
     });
   } catch (error) {
     if (error.code === 11000) {
