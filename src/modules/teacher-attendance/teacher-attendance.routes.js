@@ -12,11 +12,19 @@ import {
   listTeacherAttendanceHandler,
   teacherAttendanceDashboardHandler,
   correctTeacherAttendanceHandler,
+  setupStaffAttendancePinHandler,
 } from "./teacher-attendance.controller.js";
 
 const router = express.Router();
 
 router.use(protect);
+
+// Teacher configures a separate PIN after re-entering their account password.
+router.post(
+  "/staff-pin",
+  authorize("teacher"),
+  asyncHandler(setupStaffAttendancePinHandler)
+);
 
 // TEACHER CLOCK IN
 router.post(
