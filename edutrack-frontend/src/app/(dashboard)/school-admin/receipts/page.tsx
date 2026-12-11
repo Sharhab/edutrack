@@ -67,7 +67,7 @@ export default function ReceiptsPage() {
               >
                 <div>
                   <p className="text-white font-medium">
-                    {r.studentId?.firstName} {r.studentId?.lastName}
+                    {[r.studentId?.firstName, r.studentId?.middleName, r.studentId?.lastName].filter(Boolean).join(" ")}
                   </p>
 
                   <p className="text-xs text-slate-400">

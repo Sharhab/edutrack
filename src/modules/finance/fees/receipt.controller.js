@@ -303,7 +303,7 @@ export async function getReceiptByPaymentHandler(
     const school = await School.findById(
       schoolId
     ).select(
-      "name email phone address logo logoUrl themeColor"
+      "name email phone address logo logoUrl themeColor principalName principalSignature schoolStamp"
     );
 
     let fee = null;
@@ -351,6 +351,9 @@ export async function getReceiptByPaymentHandler(
               email: school.email || "",
               phone: school.phone || "",
               address: school.address || "",
+              principalName: school.principalName || "",
+              principalSignature: school.principalSignature || "",
+              schoolStamp: school.schoolStamp || "",
               logo:
                 school.logo ||
                 school.logoUrl ||
@@ -395,6 +398,10 @@ async function buildReceiptHtml(
     school?.logo ||
     school?.logoUrl ||
     "";
+
+  const principalSignature = school?.principalSignature || "";
+  const schoolStamp = school?.schoolStamp || "";
+  const principalName = school?.principalName || "Principal";
 
   const themeColor =
     school?.themeColor ||
@@ -643,10 +650,28 @@ async function buildReceiptHtml(
 
   .signature {
     min-width: 180px;
+    max-width: 260px;
+    text-align: center;
+  }
+
+  .principal-signature {
+    display: block;
+    max-width: 170px;
+    max-height: 54px;
+    object-fit: contain;
+    margin: 0 auto 4px;
+  }
+
+  .school-stamp {
+    display: block;
+    width: 68px;
+    height: 68px;
+    object-fit: contain;
+    margin: 0 auto 8px;
   }
 
   .signature-line {
-    margin-top: 38px;
+    min-height: 22px;
     border-top: 1px solid #334155;
     padding-top: 7px;
     color: #64748b;
@@ -681,8 +706,20 @@ async function buildReceiptHtml(
     }
 
     .receipt {
+      width: 100%;
       max-width: none;
       border-radius: 0;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .header,
+    .content,
+    .footer,
+    .details,
+    .amount-box,
+    .payment-purpose {
+      break-inside: avoid;
     }
 
     .print-button {
@@ -690,8 +727,8 @@ async function buildReceiptHtml(
     }
 
     @page {
-      size: A4;
-      margin: 12mm;
+      size: A4 portrait;
+      margin: 10mm;
     }
   }
 
@@ -950,11 +987,12 @@ async function buildReceiptHtml(
     </div>
 
     <div class="signature">
-
+      ${schoolStamp ? `<img class="school-stamp" src="${escapeHtml(schoolStamp)}" alt="School stamp" />` : ""}
+      ${principalSignature ? `<img class="principal-signature" src="${escapeHtml(principalSignature)}" alt="Principal signature" />` : ""}
       <div class="signature-line">
-        Authorized Signature
+        ${escapeHtml(principalName)}<br />
+        Principal / Authorized Signature
       </div>
-
     </div>
 
   </div>
@@ -1044,7 +1082,7 @@ export async function downloadReceiptHandler(
     const school = await School.findById(
       schoolId
     ).select(
-      "name email phone address logo logoUrl themeColor"
+      "name email phone address logo logoUrl themeColor principalName principalSignature schoolStamp"
     );
 
     const html = await buildReceiptHtml(

@@ -55,6 +55,9 @@ type ReceiptDetails = {
     address?: string;
     logo?: string;
     themeColor?: string;
+    principalName?: string;
+    principalSignature?: string;
+    schoolStamp?: string;
   };
 };
 
@@ -673,12 +676,17 @@ function ReceiptPreview({
                   </p>
                 </div>
 
-                <div className="w-40 text-center">
-                  <div className="mb-2 border-t border-slate-500" />
-
-                  <p className="text-xs text-slate-500">
-                    Authorized Signature
-                  </p>
+                <div className="flex w-48 flex-col items-center text-center">
+                  {receipt.school?.schoolStamp ? (
+                    <img src={receipt.school.schoolStamp} alt="School stamp" className="mb-2 h-16 w-16 object-contain" />
+                  ) : null}
+                  {receipt.school?.principalSignature ? (
+                    <img src={receipt.school.principalSignature} alt="Principal signature" className="mb-1 max-h-12 max-w-40 object-contain" />
+                  ) : null}
+                  <div className="w-full border-t border-slate-500 pt-2">
+                    <p className="text-xs font-semibold text-slate-700">{receipt.school?.principalName || "Principal"}</p>
+                    <p className="text-xs text-slate-500">Principal / Authorized Signature</p>
+                  </div>
                 </div>
               </div>
             </div>
