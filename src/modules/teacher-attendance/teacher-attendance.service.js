@@ -551,6 +551,12 @@ export async function getTeacherAttendanceDashboard(query, user) {
       clockOutAt: attendance?.clockOutAt || null,
       lateMinutes: attendance?.lateMinutes || 0,
       totalMinutes: attendance?.totalMinutes || 0,
+      clockInVerificationMethod: attendance?.verificationMethod || "legacy",
+      clockInDevicePlatform: attendance?.devicePlatform || "unknown",
+      clockOutVerificationMethod: attendance?.clockOutVerificationMethod || null,
+      clockOutDevicePlatform: attendance?.clockOutDevicePlatform || null,
+      clockInDistanceMetres: attendance?.clockInLocation?.distanceFromSchoolMetres ?? null,
+      clockOutDistanceMetres: attendance?.clockOutLocation?.distanceFromSchoolMetres ?? null,
     };
   });
 
