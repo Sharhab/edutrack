@@ -382,7 +382,7 @@ export default function LoginPageClient() {
   // --------------------------------------------------
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-slate-950 px-4 py-8 sm:py-12">
+    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-950 via-slate-900 to-cyan-950 px-4 py-8 sm:py-12">
       <TenantFaviconAndTitle
         pageTitle="Login"
         tenant={tenant}
@@ -404,7 +404,7 @@ export default function LoginPageClient() {
 
         {/* LOGIN CARD */}
         <div className="mx-auto w-full max-w-lg">
-          <div className="card overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900/90 p-5 shadow-2xl shadow-black/20 sm:p-8">
+          <div className="card overflow-hidden rounded-3xl border border-white/10 bg-slate-900/95 p-6 shadow-2xl shadow-black/30 ring-1 ring-white/5 sm:p-9">
 
             {/* MOBILE SCHOOL BRANDING */}
             <div className="mb-6 lg:hidden">
@@ -457,7 +457,7 @@ export default function LoginPageClient() {
             </div>
 
             {/* ACCOUNT TYPE SELECTOR */}
-            <div className="mt-7 grid grid-cols-2 gap-2 rounded-xl bg-slate-800/80 p-1">
+            <div className="mt-8 grid grid-cols-2 gap-2 rounded-2xl border border-white/5 bg-slate-800/90 p-1.5">
               <button
                 type="button"
                 onClick={() => switchMode("staff")}
@@ -497,7 +497,7 @@ export default function LoginPageClient() {
             {/* LOGIN FORM */}
             <form
               onSubmit={handleSubmit}
-              className="mt-6 space-y-5"
+              className="mt-7 space-y-6"
             >
 
               {/* STUDENT / STAFF IDENTIFIER */}
@@ -523,7 +523,7 @@ export default function LoginPageClient() {
                       autoComplete="username"
                       required
                       maxLength={64}
-                      className="input min-h-12 w-full pl-11"
+                      className="input min-h-14 w-full rounded-xl border border-slate-600/70 bg-slate-800/80 pl-11 text-white placeholder:text-slate-500 shadow-inner shadow-black/10 transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
                       placeholder="Enter your admission number"
                       value={form.admissionNumber}
                       onChange={(e) =>
@@ -604,7 +604,7 @@ export default function LoginPageClient() {
                     autoComplete="current-password"
                     required
                     maxLength={128}
-                    className="input min-h-12 w-full pl-11 pr-12"
+                    className="input min-h-14 w-full rounded-xl border border-slate-600/70 bg-slate-800/80 pl-11 pr-12 text-white placeholder:text-slate-500 shadow-inner shadow-black/10 transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20"
                     placeholder="Enter your password"
                     value={form.password}
                     onChange={(e) =>
@@ -650,7 +650,7 @@ export default function LoginPageClient() {
               <button
                 type="submit"
                 disabled={loading}
-                className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-xl font-semibold transition disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:shadow-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? (
                   <>
