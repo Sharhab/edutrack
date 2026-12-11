@@ -38,7 +38,6 @@ import type {
   AttendanceFormValues,
   AttendanceRecord,
 } from "../../../../types/attendance";
-import type { ClassOption } from "../../../../types/options";
 
 type TermOption = {
   _id: string;
@@ -385,13 +384,6 @@ export default function FormMasterDashboardPage() {
       setSubmitting(false);
     }
   }
-
-  const classOptions: ClassOption[] = (dashboard?.classes || []).map(
-    (item) => ({
-      _id: item.classId,
-      name: item.name,
-    })
-  );
 
   const teacherName = [
     dashboard?.teacher.firstName,
@@ -759,10 +751,6 @@ export default function FormMasterDashboardPage() {
           ) : students.length > 0 ? (
             <AttendanceForm
               values={attendance}
-              classes={classOptions}
-              sessions={sessions}
-              terms={terms}
-              onChange={updateAttendanceField}
               onStudentStatusChange={handleStudentStatusChange}
               onSubmit={() => void handleSubmitAttendance()}
               submitting={submitting}
