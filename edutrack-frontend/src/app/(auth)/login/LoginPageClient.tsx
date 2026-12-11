@@ -50,7 +50,7 @@ interface LoginFormState {
   password: string;
 }
 
-export default function LoginPageClient() {
+export default function LoginPageClient({ superAdminAccess = false }: { superAdminAccess?: boolean } = {}) {
   const searchParams = useSearchParams();
 
   const { tenant, setTenant } = useTenant();
@@ -76,7 +76,7 @@ export default function LoginPageClient() {
   useEffect(() => {
     const requestedRole = searchParams.get("role");
 
-    setMode(requestedRole === "student" ? "student" : "staff");
+    setMode(!superAdminAccess && requestedRole === "student" ? "student" : "staff");
   }, [searchParams]);
 
   // --------------------------------------------------
@@ -249,6 +249,15 @@ export default function LoginPageClient() {
         throw new Error(
           "The server returned an incomplete login response."
         );
+      }
+
+      // Super Admin authentication is available only through the unlisted system-access route.
+      if (superAdminAccess && rawUser.role !== "super_admin") {
+        throw new Error("This sign-in is reserved for authorized system administrators.");
+      }
+
+      if (!superAdminAccess && rawUser.role === "super_admin") {
+        throw new Error("Use the private system administration sign-in to access this account.");
       }
 
       // Student login must never create a staff session.
@@ -440,13 +449,17 @@ export default function LoginPageClient() {
               </div>
 
               <h1 className="text-2xl font-bold text-white sm:text-3xl">
-                {tenant?.schoolName
-                  ? `Login to ${tenant.schoolName}`
-                  : "Welcome to EduTrack"}
+                {superAdminAccess
+                  ? "System Administration"
+                  : tenant?.schoolName
+                    ? `Login to ${tenant.schoolName}`
+                    : "Welcome to EduTrack"}
               </h1>
 
               <p className="mt-2 text-sm text-slate-400">
-                Access your school workspace securely.
+                {superAdminAccess
+                  ? "Authorized administrators only. Sign in with your assigned credentials."
+                  : "Access your school workspace securely."}
               </p>
 
               {tenant?.slug && (
@@ -457,7 +470,7 @@ export default function LoginPageClient() {
             </div>
 
             {/* ACCOUNT TYPE SELECTOR */}
-            <div className="mt-8 grid grid-cols-2 gap-2 rounded-2xl border border-white/5 bg-slate-800/90 p-1.5">
+            {!superAdminAccess && <div className="mt-8 grid grid-cols-2 gap-2 rounded-2xl border border-white/5 bg-slate-800/90 p-1.5">
               <button
                 type="button"
                 onClick={() => switchMode("staff")}
@@ -485,14 +498,14 @@ export default function LoginPageClient() {
                 <GraduationCap size={18} />
                 Student
               </button>
-            </div>
+            </div>}
 
             {/* LOGIN DESCRIPTION */}
-            <p className="mt-5 text-sm leading-6 text-slate-400">
+            {!superAdminAccess && <p className="mt-5 text-sm leading-6 text-slate-400">
               {mode === "student"
                 ? "Sign in using the admission number and password provided by your school."
                 : "Sign in using your registered email address or school-issued Employee ID."}
-            </p>
+            </p>}
 
             {/* LOGIN FORM */}
             <form
@@ -501,7 +514,7 @@ export default function LoginPageClient() {
             >
 
               {/* STUDENT / STAFF IDENTIFIER */}
-              {mode === "student" ? (
+              {mode === "student" && !superAdminAccess ? (
                 <div>
                   <label
                     htmlFor="admissionNumber"
@@ -569,7 +582,7 @@ export default function LoginPageClient() {
                     />
                   </div>
 
-                  {!tenant?.slug && (
+                  {!superAdminAccess && !tenant?.slug && (
                     <p className="mt-2 text-xs leading-5 text-slate-500">
                       Employee ID login requires your
                       school's portal address. Email login
@@ -657,7 +670,7 @@ export default function LoginPageClient() {
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                     Signing in...
                   </>
-                ) : mode === "student" ? (
+                ) : mode === "student" && !superAdminAccess ? (
                   <>
                     <GraduationCap size={19} />
                     Student Login
