@@ -873,8 +873,10 @@ export async function listStudentExamsHandler(req, res, next) {
       ],
     })
       .select(
-        "_id title instructions durationMinutes startsAt endsAt status"
+        "_id title instructions durationMinutes startsAt endsAt status sessionId termId"
       )
+      .populate("sessionId", "name")
+      .populate("termId", "name")
       .sort({ startsAt: 1 })
       .lean();
 
@@ -952,6 +954,10 @@ export async function listStudentExamsHandler(req, res, next) {
           durationMinutes: exam.durationMinutes,
           startsAt: exam.startsAt,
           endsAt: exam.endsAt,
+          sessionId: exam.sessionId?._id || exam.sessionId || null,
+          sessionName: exam.sessionId?.name || "",
+          termId: exam.termId?._id || exam.termId || null,
+          termName: exam.termId?.name || "",
           availability,
 
           attemptId: attempt?._id || null,
