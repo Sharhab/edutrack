@@ -136,10 +136,6 @@ async function ensureCanAssessClass({
     );
   }
 
-  // Class Management stores the assigned class teacher as a User ID
-  // on Class.classTeacherId. Check that canonical assignment first.
-  // Do not let stale/missing Teacher profile flags override an explicit
-  // class assignment made by the school administrator.
   const schoolClass = await ClassModel.findOne({
     _id: classId,
     schoolId,
@@ -149,29 +145,37 @@ async function ensureCanAssessClass({
     throw new ApiError(404, "Class not found");
   }
 
-  const isAssignedOnClass =
-    schoolClass.classTeacherId?.toString() === userId.toString();
-
-  if (isAssignedOnClass) {
-    return;
-  }
-
-  // Backward compatibility for older records that store the class
-  // assignment on Teacher.classTeacherOf.
+  // Teacher Management is the primary assignment source: selecting a
+  // class in the teacher profile grants access to assess that class.
+  // The teacher must still be active and belong to this school.
   const teacher = await Teacher.findOne({
     userId,
     schoolId,
     isActive: true,
     status: "active",
-  }).select("classTeacherOf");
+  }).select("classIds classTeacherOf");
+
+  const isAssignedInTeacherProfile =
+    teacher?.classIds?.some(
+      (assignedClassId) =>
+        assignedClassId.toString() === classId.toString()
+    ) ?? false;
+
+  // Preserve older explicit class-teacher assignments for existing schools.
+  const isAssignedOnClass =
+    schoolClass.classTeacherId?.toString() === userId.toString();
 
   const isLegacyClassTeacher =
     teacher?.classTeacherOf?.toString() === classId.toString();
 
-  if (!isLegacyClassTeacher) {
+  if (
+    !isAssignedInTeacherProfile &&
+    !isAssignedOnClass &&
+    !isLegacyClassTeacher
+  ) {
     throw new ApiError(
       403,
-      "Only the assigned class teacher can assess these traits"
+      "You must be assigned to this class in Teacher Management to assess these traits"
     );
   }
 
