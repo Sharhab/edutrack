@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { Student } from "../students/student.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
+import { School } from "../schools/school.model.js";
 import { ClassModel } from "../classes/class.model.js";
 import { SubjectModel } from "../subjects/subject.model.js";
 import { ApiError } from "../../utils/apiError.js";
@@ -84,27 +85,45 @@ export async function getStudentAcademicContextHandler(req, res) {
     throw new ApiError(404, "Linked student profile was not found");
   }
 
-  const [sessions, terms] = await Promise.all([
-    Session.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }),
-    Term.find({ schoolId: req.user.schoolId }).sort({ createdAt: -1 }),
-  ]);
+  const school = await School.findById(req.user.schoolId)
+    .select("currentSession currentTerm")
+    .lean();
 
-  const session = sessions.find((item) => item.isCurrent) ||
-    sessions.find((item) => item.isActive) || sessions[0] || null;
-  const term = terms.find((item) =>
-    session && String(item.sessionId) === String(session._id) && item.isCurrent
-  ) || terms.find((item) =>
-    session && String(item.sessionId) === String(session._id) && item.isActive
-  ) || terms.find((item) =>
-    session && String(item.sessionId) === String(session._id)
-  ) || null;
+  if (!school) {
+    throw new ApiError(404, "School not found");
+  }
+
+  const sessions = await Session.find({ schoolId: req.user.schoolId })
+    .sort({ createdAt: -1 });
+  const terms = await Term.find({ schoolId: req.user.schoolId })
+    .sort({ order: 1, startDate: 1, createdAt: 1 });
+
+  // Match the web school-profile resolver: current flags take priority,
+  // followed by the school's saved current session/term names. Never
+  // silently choose the newest-created term (which can be Third Term).
+  let session = sessions.find((item) => item.isCurrent) || null;
+  if (!session && school.currentSession) {
+    session = sessions.find((item) => item.name === school.currentSession) || null;
+  }
+
+  let term = null;
+  if (session) {
+    term = terms.find((item) =>
+      String(item.sessionId) === String(session._id) && item.isCurrent
+    ) || null;
+
+    if (!term && school.currentTerm) {
+      term = terms.find((item) =>
+        String(item.sessionId) === String(session._id) && item.name === school.currentTerm
+      ) || null;
+    }
+  }
 
   return res.status(200).json({
     success: true,
     data: { sessions, terms, session, term },
   });
 }
-
 
 /**
  * Return only the authenticated student's assigned class and its active subjects.
