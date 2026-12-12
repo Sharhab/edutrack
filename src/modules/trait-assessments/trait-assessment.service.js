@@ -136,29 +136,39 @@ async function ensureCanAssessClass({
     );
   }
 
-  const teacher = await Teacher.findOne({
-    userId,
-    schoolId,
-    isActive: true,
-    status: "active",
-  });
-
-  if (!teacher) {
-    throw new ApiError(403, "Active teacher profile not found");
-  }
-
+  // Class Management stores the assigned class teacher as a User ID
+  // on Class.classTeacherId. Check that canonical assignment first.
+  // Do not let stale/missing Teacher profile flags override an explicit
+  // class assignment made by the school administrator.
   const schoolClass = await ClassModel.findOne({
     _id: classId,
     schoolId,
   }).select("classTeacherId");
 
-  const isClassTeacher =
-    teacher.classTeacherOf?.toString() ===
-      classId.toString() ||
-    schoolClass?.classTeacherId?.toString() ===
-      userId.toString();
+  if (!schoolClass) {
+    throw new ApiError(404, "Class not found");
+  }
 
-  if (!isClassTeacher) {
+  const isAssignedOnClass =
+    schoolClass.classTeacherId?.toString() === userId.toString();
+
+  if (isAssignedOnClass) {
+    return;
+  }
+
+  // Backward compatibility for older records that store the class
+  // assignment on Teacher.classTeacherOf.
+  const teacher = await Teacher.findOne({
+    userId,
+    schoolId,
+    isActive: true,
+    status: "active",
+  }).select("classTeacherOf");
+
+  const isLegacyClassTeacher =
+    teacher?.classTeacherOf?.toString() === classId.toString();
+
+  if (!isLegacyClassTeacher) {
     throw new ApiError(
       403,
       "Only the assigned class teacher can assess these traits"
