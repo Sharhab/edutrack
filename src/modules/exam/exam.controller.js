@@ -222,7 +222,13 @@ async function validateExamContext({
       _id: subjectId,
       schoolId,
       isActive: true,
-      classIds: classId,
+      // Empty classIds means the subject is available school-wide.
+      // Otherwise it must explicitly include the selected class.
+      $or: [
+        { classIds: { $exists: false } },
+        { classIds: { $size: 0 } },
+        { classIds: classId },
+      ],
     })
       .select("_id classIds")
       .lean(),
