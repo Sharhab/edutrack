@@ -635,40 +635,70 @@ payments,
   parentUserId,
   studentId,
   schoolId
-  ) {
+) {
   await assertParentOwnsChild(parentUserId, studentId, schoolId);
+
+  // Match the current Result schema used by the student portal and web:
+  // subjectId/sessionId/termId, dynamic scores, total and lifecycle status.
+  // Draft/generated results must not be exposed to parents.
   const results = await Result.find({
-  studentId,
-  schoolId,
-  }).sort({ createdAt: -1 });
+    studentId,
+    schoolId,
+    status: { $in: ["published", "locked"] },
+  })
+    .populate("subjectId", "name code")
+    .populate("classId", "name")
+    .populate("sessionId", "name")
+    .populate("termId", "name")
+    .sort({ createdAt: -1 });
 
-return results.map((result) => ({
-_id: result._id,
+  return results.map((result) => {
+    const scores = result.scores instanceof Map
+      ? Object.fromEntries(result.scores.entries())
+      : result.scores && typeof result.scores === "object"
+        ? { ...result.scores }
+        : {};
 
-
-subjectName:
-  result.subjectName ||
-  result.subject ||
-  "Subject",
-
-session: result.session || "",
-term: result.term || "",
-
-caScore: result.caScore || 0,
-examScore: result.examScore || 0,
-
-totalScore:
-  result.totalScore ||
-  (
-    Number(result.caScore || 0) +
-    Number(result.examScore || 0)
-  ),
-
-grade: result.grade || "",
-remark: result.remark || "",
-
-createdAt: result.createdAt,
-
-
-}));
+    return {
+      _id: result._id,
+      subjectId: result.subjectId?._id || result.subjectId || "",
+      subjectName: result.subjectId?.name || "",
+      subjectCode: result.subjectId?.code || "",
+      className: result.classId?.name || "",
+      sessionId: result.sessionId?._id || result.sessionId || "",
+      sessionName: result.sessionId?.name || "",
+      termId: result.termId?._id || result.termId || "",
+      termName: result.termId?.name || "",
+      session: result.sessionId?.name || "",
+      term: result.termId?.name || "",
+      ca1: result.ca1 ?? null,
+      ca2: result.ca2 ?? null,
+      assignment: result.assignment ?? null,
+      exam: result.exam ?? null,
+      caScore: result.ca1 ?? result.ca2 ?? null,
+      examScore: result.exam ?? null,
+      scores,
+      assessmentScheme: result.assessmentScheme
+        ? {
+            version: result.assessmentScheme.version ?? 1,
+            totalMax: result.assessmentScheme.totalMax ?? 100,
+            components: Array.isArray(result.assessmentScheme.components)
+              ? result.assessmentScheme.components.map((component) => ({
+                  key: component.key,
+                  label: component.label,
+                  maxScore: component.maxScore,
+                }))
+              : [],
+          }
+        : null,
+      total: result.total ?? 0,
+      totalScore: result.total ?? 0,
+      grade: result.grade || "",
+      remark: result.remark || "",
+      status: result.status || "draft",
+      published: ["published", "locked"].includes(result.status),
+      createdAt: result.createdAt,
+      updatedAt: result.updatedAt,
+    };
+  });
 }
