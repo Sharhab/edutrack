@@ -191,8 +191,9 @@ function validateSchedule({
  * Additional checks:
  * - Subject must be assigned to the selected class.
  * - Term must belong to the selected session.
- * - If the class has a sessionId, it must match the selected session.
- * - If the class has a termId, it must match the selected term.
+ * - The selected session and term must belong to the school.
+ * - Class records are reusable across academic years; their creation-time
+ *   sessionId/termId must not override the academic period selected for an exam.
  *
  * Teacher assignment is deliberately not mandatory here.
  * School administrators can create examinations independently
@@ -281,27 +282,9 @@ async function validateExamContext({
     };
   }
 
-  // Some schools do not configure academic periods on classes.
-  // When configured, enforce consistency.
-  if (
-    classDoc.sessionId &&
-    String(classDoc.sessionId) !== String(sessionId)
-  ) {
-    return {
-      error:
-        "The selected academic session does not match the class academic session.",
-    };
-  }
+  // Classes are persistent school groupings, not academic-period records.
+  // Exams use the session and term explicitly selected by the administrator.
 
-  if (
-    classDoc.termId &&
-    String(classDoc.termId) !== String(termId)
-  ) {
-    return {
-      error:
-        "The selected academic term does not match the class academic term.",
-    };
-  }
 
   return {
     classDoc,
