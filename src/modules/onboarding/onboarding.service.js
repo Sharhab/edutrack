@@ -15,6 +15,7 @@ import {
   sendSchoolWelcomeEmail,
 } from "../../services/email.service.js";
 import cloudinary from "../../../cloudinary.js";
+import { getEnrolmentPrice } from "../billing/enrolment-pricing.js";
 /**
  * =========================
  * HELPERS
@@ -654,24 +655,6 @@ export async function initializeOnboardingPayment(payload) {
   let paymentRecord = null;
   let school = null;
 
-  const PLAN_PRICING = {
-    monthly: {
-      starter: 10000,
-      growth: 25000,
-      premium: 50000,
-    },
-    quarterly: {
-      starter: 27000,
-      growth: 67500,
-      premium: 135000,
-    },
-    yearly: {
-      starter: 96000,
-      growth: 240000,
-      premium: 480000,
-    },
-  };
-
   try {
     const email = normalizeEmail(payload.adminEmail);
 
@@ -679,16 +662,29 @@ export async function initializeOnboardingPayment(payload) {
       throw new ApiError(400, "Admin email is required");
     }
 
-    const plan = String(payload.plan || "").toLowerCase();
+    // Keep legacy plan metadata for compatibility. The actual price is
+    // determined by student enrolment and the selected billing period.
+    const plan = ["starter", "growth", "premium"].includes(
+      String(payload.plan || "").toLowerCase()
+    )
+      ? String(payload.plan).toLowerCase()
+      : "starter";
     const billingCycle = String(
       payload.billingCycle || "monthly"
     ).toLowerCase();
+    const studentCount = Number(payload.studentCount);
+    const quote = getEnrolmentPrice(studentCount, billingCycle);
 
-    const amount = PLAN_PRICING[billingCycle]?.[plan];
-
-    if (!amount) {
-      throw new ApiError(400, "Invalid plan or billing cycle");
+    if (!quote.supported) {
+      throw new ApiError(
+        400,
+        quote.customPricingRequired
+          ? "Schools with more than 2,000 students require custom pricing. Please contact EduTrack."
+          : quote.reason || "A valid student count is required."
+      );
     }
+
+    const amount = quote.amount;
 
     if (!payload.adminPassword) {
       throw new ApiError(400, "Admin password is required");
@@ -704,6 +700,7 @@ if (!school) {
     adminEmail: email,
     plan,
     billingCycle,
+    studentCount,
     isTrial: false,
   });
 
@@ -754,6 +751,13 @@ if (!school) {
         400,
         "School already has a valid paid subscription"
       );
+    }
+
+    // Save the declared count from onboarding for billing until the
+    // school's active student records are available.
+    if (Number.isSafeInteger(studentCount) && studentCount > 0) {
+      school.declaredStudentCount = studentCount;
+      await school.save();
     }
 
     // Load the latest subscription for this school.
