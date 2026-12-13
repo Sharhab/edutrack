@@ -14,7 +14,8 @@ type CurrentBilling = {
   billingCycle?: string;
   subscriptionStatus?: string;
   subscriptionExpiresAt?: string | null;
-  pricingQuotes?: Partial<Record<EduTrackBillingCycle, { supported: boolean; amount?: number; customPricingRequired?: boolean; reason?: string }>>;\n  studentPlan?: { studentCount?: number };
+  pricingQuotes?: Partial<Record<EduTrackBillingCycle, { supported: boolean; amount?: number; customPricingRequired?: boolean; reason?: string }>>;
+  studentPlan?: { studentCount?: number };
 };
 
 export default function SubscriptionPage() {
@@ -46,7 +47,8 @@ export default function SubscriptionPage() {
   }, []);
 
   const studentCount = Number(billing?.studentPlan?.studentCount || 0);
-  const quote = billing?.pricingQuotes?.[cycle];\n  const amount = quote?.supported && typeof quote.amount === "number" ? quote.amount : null;
+  const quote = billing?.pricingQuotes?.[cycle];
+  const amount = quote?.supported && typeof quote.amount === "number" ? quote.amount : null;
 
   async function checkout() {
     if (loading || loadingBilling || amount == null) return;
