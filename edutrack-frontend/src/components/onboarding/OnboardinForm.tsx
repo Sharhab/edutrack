@@ -2,11 +2,7 @@
 
 import FormInput from "../../components/ui/FormInput";
 import type { OnboardingFormValues } from "../../types/onboarding";
-import {
-  ENROLMENT_PRICE_TIERS,
-  getEnrolmentPrice,
-  type EduTrackBillingCycle,
-} from "../../lib/enrolment-pricing";
+type EduTrackBillingCycle = "monthly" | "termly" | "annually";
 
 type OnboardingFormProps = {
   values: OnboardingFormValues;
@@ -35,10 +31,6 @@ export default function OnboardingForm({
 }: OnboardingFormProps) {
   const cycle = (values.billingCycle || "monthly") as EduTrackBillingCycle;
   const studentCount = Number(values.studentCount || 0);
-  const amount = getEnrolmentPrice(studentCount, cycle);
-  const tier = ENROLMENT_PRICE_TIERS.find(
-    (item) => studentCount >= item.minStudents && studentCount <= item.maxStudents
-  );
 
   return (
     <div className="space-y-7">
@@ -127,17 +119,8 @@ export default function OnboardingForm({
             </div>
           </div>
 
-          <div className="overflow-hidden rounded-2xl border border-white/10">
-            <div className="border-b border-white/10 bg-white/[0.04] px-4 py-3 font-semibold">EduTrack enrolment pricing · NGN</div>
-            <div className="divide-y divide-white/10">
-              {ENROLMENT_PRICE_TIERS.map((item) => (
-                <div key={item.minStudents} className={`flex items-center justify-between gap-3 px-4 py-3 text-sm ${tier?.minStudents === item.minStudents ? "bg-cyan-400/10 text-cyan-100" : "text-slate-300"}`}>
-                  <span>{item.minStudents.toLocaleString()}–{item.maxStudents.toLocaleString()} students</span>
-                  <span className="font-semibold">₦{(cycle === "monthly" ? Math.ceil(item.termlyAmount / 3) : cycle === "termly" ? item.termlyAmount : Math.round(item.termlyAmount * 3 * 0.9)).toLocaleString("en-NG")}</span>
-                </div>
-              ))}
-              <div className="px-4 py-3 text-sm text-slate-400">Above 2,000 students: custom pricing.</div>
-            </div>
+          <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-slate-300">
+            Your exact subscription quote is calculated by EduTrack’s secure billing service using your declared student count and selected billing period. The amount is confirmed before Paystack checkout.
           </div>
 
           {studentCount > 2000 && (
@@ -163,13 +146,13 @@ export default function OnboardingForm({
               <p>School: <strong>{values.schoolName || "-"}</strong></p>
               <p>Students: <strong>{studentCount.toLocaleString("en-NG")}</strong></p>
               <p>Billing period: <strong className="capitalize">{cycle}</strong></p>
-              <p>Price: <strong className="text-lg text-cyan-300">{amount === null ? "Custom quote required" : `₦${amount.toLocaleString("en-NG")}`}</strong></p>
+              <p>Price: <strong className="text-cyan-300">Calculated securely by EduTrack before payment</strong></p>
               {cycle === "annually" && <p className="text-emerald-300">Includes a 10% annual prepayment discount.</p>}
             </div>
           </div>
           <div className="flex gap-3">
             <button type="button" onClick={onBack} className="btn-secondary">Back</button>
-            <button type="button" onClick={onSubmit} className="btn-primary" disabled={submitting || amount === null}>
+            <button type="button" onClick={onSubmit} className="btn-primary" disabled={submitting || studentCount < 1 || studentCount > 2000}>
               {submitting ? "Creating..." : "Create School & Continue"}
             </button>
           </div>
