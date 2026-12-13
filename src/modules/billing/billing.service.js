@@ -963,6 +963,13 @@ export async function getCurrentBilling(schoolId) {
       ? activeStudentCount
       : Number(syncedSchool.declaredStudentCount || 0);
 
+  const pricingQuotes = Object.fromEntries(
+    ["monthly", "termly", "annually"].map((cycle) => [
+      cycle,
+      getEnrolmentPrice(studentCount, cycle),
+    ])
+  );
+
   const currentPlan = String(syncedSchool.plan || "starter").toLowerCase();
   // Growth is temporarily flexible: schools may keep using it above
   // 1,000 students while we review the long-term plan limits.
@@ -998,6 +1005,7 @@ export async function getCurrentBilling(schoolId) {
     daysLeft,
     subscriptionStartedAt: syncedSchool.subscriptionStartedAt,
     subscriptionExpiresAt: syncedSchool.subscriptionExpiresAt,
+    pricingQuotes,
     studentPlan: {
       studentCount,
       currentPlan,
