@@ -9,7 +9,6 @@ import axios from "axios";
 import OnboardingForm from "../../components/onboarding/OnboardinForm";
 import type { OnboardingFormValues } from "../../types/onboarding";
 import { useTenant } from "../../components/tenant/TenantProvider";
-import { getEnrolmentPrice } from "../../lib/enrolment-pricing";
 
 const api = axios.create({
   baseURL:
@@ -68,11 +67,6 @@ export default function OnboardingPage() {
       [field]: value,
     }));
   }
-
-  const amount = getEnrolmentPrice(
-    Number(form.studentCount || 0),
-    form.billingCycle
-  );
 
   function validateStep1() {
     if (!form.schoolName.trim()) {
@@ -203,8 +197,8 @@ export default function OnboardingPage() {
         ? validateStep1()
         : step === 2 && (!Number.isSafeInteger(Number(form.studentCount)) || Number(form.studentCount) < 1)
           ? "Enter a valid student count before continuing."
-          : step === 2 && amount === null
-            ? "Schools above 2,000 students need a custom quote. Please contact EduTrack."
+          : step === 2 && Number(form.studentCount) > 2000
+            ? "Schools above 2,000 students need a custom quote. Please contact EduTrack before paid onboarding."
             : "";
 
     if (validationError) {
@@ -243,7 +237,6 @@ export default function OnboardingPage() {
     formData.append("studentCount", form.studentCount);
     formData.append("plan", form.plan);
     formData.append("billingCycle", form.billingCycle);
-    if (amount !== null) formData.append("amount", String(amount));
     formData.append("isTrial", String(isTrial));
     formData.append(
       "callbackUrl",
