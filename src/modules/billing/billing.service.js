@@ -295,9 +295,14 @@ if (action === "upgrade") {
     }).sort({ createdAt: -1 });
 
     if (existingCheckout) {
+      // Enrolment can change while a checkout is pending. Reuse the
+      // authorization URL only when the amount still matches the latest
+      // server-side quote; otherwise keep the old reference locked until
+      // Paystack confirms its final status.
       const sameSelection =
         String(existingCheckout.metadata?.plan) === plan &&
-        String(existingCheckout.metadata?.billingCycle) === billingCycle;
+        String(existingCheckout.metadata?.billingCycle) === billingCycle &&
+        Number(existingCheckout.amount) === amount;
 
       const existingUrl =
         existingCheckout.gatewayResponse?.authorizationUrl;
