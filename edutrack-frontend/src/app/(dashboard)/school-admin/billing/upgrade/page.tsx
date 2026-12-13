@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../../../../../lib/axios";
-import { getEnrolmentPrice, type EduTrackBillingCycle } from "../../../../../lib/enrolment-pricing";
+type EduTrackBillingCycle = "monthly" | "termly" | "annually";
 
 type CurrentBilling = {
   plan?: string;
@@ -12,7 +12,7 @@ type CurrentBilling = {
   trialEndsAt?: string | null;
   isActive?: boolean;
   isTrial?: boolean;
-  studentPlan?: { studentCount?: number };
+  pricingQuotes?: Partial<Record<EduTrackBillingCycle, { supported: boolean; amount?: number; customPricingRequired?: boolean; reason?: string }>>;\n  studentPlan?: { studentCount?: number };
 };
 
 export default function UpgradePage() {
@@ -44,7 +44,7 @@ export default function UpgradePage() {
   }, []);
 
   const studentCount = Number(currentBilling?.studentPlan?.studentCount || 0);
-  const amount = useMemo(() => getEnrolmentPrice(studentCount, cycle), [studentCount, cycle]);
+  const quote = billing?.pricingQuotes?.[cycle];\n  const amount = quote?.supported && typeof quote.amount === "number" ? quote.amount : null;
 
   async function startCheckout() {
     if (loading || loadingBilling || amount == null) return;
