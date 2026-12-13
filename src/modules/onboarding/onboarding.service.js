@@ -447,6 +447,9 @@ const domain = `${slug}.edutrack.cloud`;
       themeColor: payload.themeColor || "#06b6d4",
 
       plan: selectedPlan,
+      declaredStudentCount: Number.isSafeInteger(Number(payload.studentCount))
+        ? Math.max(0, Number(payload.studentCount))
+        : 0,
 
       billingStatus: isTrial
         ? "trial"
