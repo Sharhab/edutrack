@@ -253,14 +253,15 @@ if (action === "upgrade") {
       "monthly"
   ).trim().toLowerCase();
 
-  // Count active students from the tenant's own records. During initial
-  // onboarding, use the declared count until student records are imported.
-  const activeStudentCount = await Student.countDocuments({
-    schoolId: school._id,
-    status: "active",
-  });
+  // Once any student records exist, the live roster is authoritative.
+  // This preserves a genuine zero-active-student count instead of reviving
+  // a stale onboarding estimate after students become inactive/graduated.
+  const [studentRecordCount, activeStudentCount] = await Promise.all([
+    Student.countDocuments({ schoolId: school._id }),
+    Student.countDocuments({ schoolId: school._id, status: "active" }),
+  ]);
   const studentCount =
-    activeStudentCount > 0
+    studentRecordCount > 0
       ? activeStudentCount
       : Number(school.declaredStudentCount || 0);
   const quote = getEnrolmentPrice(studentCount, billingCycle);
@@ -946,14 +947,14 @@ export async function getCurrentBilling(schoolId) {
 
   // Student plan guidance is advisory: existing schools remain active
   // and retain access while they review the recommended upgrade.
-  const activeStudentCount = await Student.countDocuments({
-    schoolId: syncedSchool._id,
-    status: "active",
-  });
-  // Before a school imports its roster, show the declared onboarding count.
-  // Once active student records exist, the live roster becomes authoritative.
+  const [studentRecordCount, activeStudentCount] = await Promise.all([
+    Student.countDocuments({ schoolId: syncedSchool._id }),
+    Student.countDocuments({ schoolId: syncedSchool._id, status: "active" }),
+  ]);
+  // The declared count is only an onboarding fallback before the first
+  // student record is created. Thereafter, the active roster is authoritative.
   const studentCount =
-    activeStudentCount > 0
+    studentRecordCount > 0
       ? activeStudentCount
       : Number(syncedSchool.declaredStudentCount || 0);
 
