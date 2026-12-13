@@ -43,7 +43,7 @@ export interface OnboardingPaymentInitPayload {
 
   plan: "starter" | "growth" | "premium";
 
-  billingCycle: "monthly" | "quarterly" | "yearly";
+  billingCycle: "monthly" | "termly" | "annually" | "quarterly" | "yearly";
 
   amount?: number;
 
