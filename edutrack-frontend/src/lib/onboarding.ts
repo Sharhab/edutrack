@@ -61,6 +61,7 @@ export async function initializeOnboardingPayment(
             adminPassword: payload.adminPassword,
             phone: payload.phone,
             address: payload.address,
+            studentCount: payload.studentCount,
             plan: payload.plan,
             billingCycle: payload.billingCycle,
           },
