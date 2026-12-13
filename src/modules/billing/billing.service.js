@@ -946,10 +946,16 @@ export async function getCurrentBilling(schoolId) {
 
   // Student plan guidance is advisory: existing schools remain active
   // and retain access while they review the recommended upgrade.
-  const studentCount = await Student.countDocuments({
+  const activeStudentCount = await Student.countDocuments({
     schoolId: syncedSchool._id,
     status: "active",
   });
+  // Before a school imports its roster, show the declared onboarding count.
+  // Once active student records exist, the live roster becomes authoritative.
+  const studentCount =
+    activeStudentCount > 0
+      ? activeStudentCount
+      : Number(syncedSchool.declaredStudentCount || 0);
 
   const currentPlan = String(syncedSchool.plan || "starter").toLowerCase();
   // Growth is temporarily flexible: schools may keep using it above
