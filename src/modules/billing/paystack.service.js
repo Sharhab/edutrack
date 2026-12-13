@@ -166,9 +166,11 @@ function calculateSubscriptionExpiry(startDate, billingCycle) {
 
   if (billingCycle === "monthly") {
     expiry.setMonth(expiry.getMonth() + 1);
-  } else if (billingCycle === "quarterly") {
-    expiry.setMonth(expiry.getMonth() + 3);
-  } else if (billingCycle === "yearly") {
+  } else if (billingCycle === "termly" || billingCycle === "quarterly") {
+    // A school term is approximately four calendar months.
+    // Keep quarterly as a compatibility alias for existing subscriptions.
+    expiry.setMonth(expiry.getMonth() + 4);
+  } else if (billingCycle === "annually" || billingCycle === "yearly") {
     expiry.setFullYear(expiry.getFullYear() + 1);
   } else {
     throw new ApiError(400, "Invalid subscription billing cycle");
@@ -379,7 +381,7 @@ export async function handlePaystackWebhook(event) {
   const action = initialPayment.metadata?.action || "new_subscription";
 
   const allowedPlans = ["starter", "growth", "premium"];
-  const allowedCycles = ["monthly", "quarterly", "yearly"];
+  const allowedCycles = ["monthly", "termly", "annually", "quarterly", "yearly"];
   const allowedActions = ["new_subscription", "upgrade", "renewal"];
   const planRank = { starter: 1, growth: 2, premium: 3 };
 
