@@ -228,11 +228,11 @@ function openControlModal(tenant: Tenant) {
     status: tenant.status || "inactive",
     subscriptionStatus: tenant.subscriptionStatus || "inactive",
     plan: tenant.plan || "starter",
-    billingCycle:
-      tenant.billingCycle === "quarterly" ||
-      tenant.billingCycle === "yearly"
-        ? tenant.billingCycle
-        : "monthly",
+    billingCycle: ["monthly", "termly", "annually", "quarterly", "yearly"].includes(
+      tenant.billingCycle || ""
+    )
+      ? (tenant.billingCycle as TenantControlPayload["billingCycle"])
+      : "monthly",
     trialStartAt: tenant.trialStartAt
       ? new Date(tenant.trialStartAt).toISOString().slice(0, 10)
       : "",
