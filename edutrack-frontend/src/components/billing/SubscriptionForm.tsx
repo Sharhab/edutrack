@@ -1,4 +1,3 @@
-
 "use client";
 
 import FormInput from "../../components/ui/FormInput";
@@ -23,6 +22,18 @@ export default function SubscriptionForm({
   submitting = false,
   submitLabel = "Save Subscription",
 }: SubscriptionFormProps) {
+  const billingCycleOptions = [
+    { label: "Monthly", value: "monthly" },
+    { label: "Termly", value: "termly" },
+    { label: "Annually", value: "annually" },
+    ...(values.billingCycle === "quarterly"
+      ? [{ label: "Quarterly (legacy)", value: "quarterly" }]
+      : []),
+    ...(values.billingCycle === "yearly"
+      ? [{ label: "Yearly (legacy)", value: "yearly" }]
+      : []),
+  ];
+
   return (
     <div className="space-y-5">
       <SelectField
@@ -46,9 +57,9 @@ export default function SubscriptionForm({
           value={values.plan}
           onChange={(value) => onChange("plan", value)}
           options={[
-            { label: "Starter", value: "starter" },
-            { label: "Growth", value: "growth" },
-            { label: "Premium", value: "premium" },
+            { label: "Starter (legacy metadata)", value: "starter" },
+            { label: "Growth (legacy metadata)", value: "growth" },
+            { label: "Premium (legacy metadata)", value: "premium" },
           ]}
         />
 
@@ -57,7 +68,7 @@ export default function SubscriptionForm({
           name="amount"
           type="number"
           value={values.amount}
-          placeholder="10000"
+          placeholder="Enter approved amount"
           onChange={(value) => onChange("amount", value)}
         />
       </div>
@@ -84,11 +95,7 @@ export default function SubscriptionForm({
           name="billingCycle"
           value={values.billingCycle}
           onChange={(value) => onChange("billingCycle", value)}
-          options={[
-            { label: "Monthly", value: "monthly" },
-            { label: "Quarterly (10% discount)", value: "quarterly" },
-            { label: "Yearly (20% discount)", value: "yearly" },
-          ]}
+          options={billingCycleOptions}
         />
       </div>
 
