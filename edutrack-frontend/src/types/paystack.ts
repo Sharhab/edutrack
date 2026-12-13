@@ -28,6 +28,8 @@ export interface InitializePaystackPayload {
    */
   billingCycle:
     | "monthly"
+    | "termly"
+    | "annually"
     | "quarterly"
     | "yearly";
 
@@ -91,6 +93,8 @@ export interface VerifyPaystackResponse {
 
     billingCycle?:
       | "monthly"
+      | "termly"
+      | "annually"
       | "quarterly"
       | "yearly";
 
