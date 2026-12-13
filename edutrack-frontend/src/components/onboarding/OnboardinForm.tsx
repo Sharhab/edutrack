@@ -1,20 +1,12 @@
-
 "use client";
 
 import FormInput from "../../components/ui/FormInput";
-import SelectField from "../../components/ui/SelectField";
 import type { OnboardingFormValues } from "../../types/onboarding";
-import PlanSelectCard from "../../components/onboarding/PlanSelectCard";
-
-type Plan = "starter" | "growth" | "premium";
-type BillingCycle = "monthly" | "quarterly" | "yearly";
+type EduTrackBillingCycle = "monthly" | "termly" | "annually";
 
 type OnboardingFormProps = {
   values: OnboardingFormValues;
-  onChange: (
-    field: keyof OnboardingFormValues,
-    value: string
-  ) => void;
+  onChange: (field: keyof OnboardingFormValues, value: string) => void;
   onSubmit: () => void;
   submitting?: boolean;
   step: number;
@@ -22,48 +14,10 @@ type OnboardingFormProps = {
   onBack: () => void;
 };
 
-const pricing: Record<BillingCycle, Record<Plan, number>> = {
-  monthly: {
-    starter: 10000,
-    growth: 25000,
-    premium: 50000,
-  },
-  quarterly: {
-    starter: 27000,
-    growth: 67500,
-    premium: 135000,
-  },
-  yearly: {
-    starter: 96000,
-    growth: 240000,
-    premium: 480000,
-  },
-};
-
-const plans: {
-  key: Plan;
-  title: string;
-  description: string;
-  features: string[];
-}[] = [
-  {
-    key: "starter",
-    title: "Starter",
-    description: "Best for small schools",
-    features: ["Basic dashboard", "Students", "Results"],
-  },
-  {
-    key: "growth",
-    title: "Growth",
-    description: "Best for growing schools",
-    features: ["Parent portal", "Attendance", "Announcements"],
-  },
-  {
-    key: "premium",
-    title: "Premium",
-    description: "Best for advanced schools",
-    features: ["Analytics", "Priority support", "Full features"],
-  },
+const cycles: { label: string; value: EduTrackBillingCycle; hint: string }[] = [
+  { label: "Monthly", value: "monthly", hint: "Pay every month" },
+  { label: "Per term", value: "termly", hint: "Pay once each academic term" },
+  { label: "Annually", value: "annually", hint: "Save 10% with upfront annual payment" },
 ];
 
 export default function OnboardingForm({
@@ -75,106 +29,53 @@ export default function OnboardingForm({
   onNext,
   onBack,
 }: OnboardingFormProps) {
-  const cycle = (values.billingCycle || "monthly") as BillingCycle;
+  const cycle = (values.billingCycle || "monthly") as EduTrackBillingCycle;
+  const studentCount = Number(values.studentCount || 0);
 
   return (
     <div className="space-y-7">
       {step === 1 && (
         <>
-       
-<div className="grid gap-5 md:grid-cols-2">
-  <FormInput
-    label="School Name"
-    name="schoolName"
-    value={values.schoolName || ""}
-    placeholder="Al-Huda Academy"
-    onChange={(value) => onChange("schoolName", value)}
-  />
-
-  <FormInput
-    label="Choose Your School Portal Address"
-    name="slug"
-    value={values.slug || ""}
-    placeholder="al-huda-academy"
-    onChange={(value) =>
-      onChange(
-        "slug",
-        value
-          .toLowerCase()
-          .trim()
-          .replace(/[^a-z0-9-]+/g, "-")
-          .replace(/-+/g, "-")
-          .replace(/^-|-$/g, "")
-      )
-    }
-  />
-
-  <div className="md:col-span-2 rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-cyan-400/10 to-blue-400/5 p-5 shadow-inner shadow-cyan-950/10">
-    <p className="text-sm font-semibold text-cyan-200">
-      Your school’s public portal URL
-    </p>
-
-    <p className="mt-2 break-all text-lg font-bold text-white">
-      {values.slug?.trim()
-        ? `${values.slug.trim()}.edutrack.cloud`
-        : "your-school.edutrack.cloud"}
-    </p>
-
-    <p className="mt-2 text-sm leading-6 text-slate-300">
-      Choose a short, memorable address. You can share this link
-      with parents and students to access your school portal.
-      The address must be available before registration can finish.
-    </p>
-  </div>
-</div>
-
-      
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-5 md:grid-cols-2">
             <FormInput
-              label="Admin First Name"
-              name="adminFirstName"
-              value={values.adminFirstName || ""}
-              placeholder="First name"
-              onChange={(value) => onChange("adminFirstName", value)}
+              label="School Name"
+              name="schoolName"
+              value={values.schoolName || ""}
+              placeholder="Al-Huda Academy"
+              onChange={(value) => onChange("schoolName", value)}
             />
-
             <FormInput
-              label="Admin Last Name"
-              name="adminLastName"
-              value={values.adminLastName || ""}
-              placeholder="Last name"
-              onChange={(value) => onChange("adminLastName", value)}
+              label="Choose Your School Portal Address"
+              name="slug"
+              value={values.slug || ""}
+              placeholder="al-huda-academy"
+              onChange={(value) =>
+                onChange(
+                  "slug",
+                  value.toLowerCase().trim().replace(/[^a-z0-9-]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "")
+                )
+              }
             />
+            <div className="md:col-span-2 rounded-2xl border border-cyan-400/25 bg-cyan-400/5 p-5">
+              <p className="text-sm font-semibold text-cyan-200">Your school’s public portal URL</p>
+              <p className="mt-2 break-all text-lg font-bold text-white">
+                {values.slug?.trim() ? `${values.slug.trim()}.edutrack.cloud` : "your-school.edutrack.cloud"}
+              </p>
+              <p className="mt-2 text-sm leading-6 text-slate-300">
+                Choose a short, memorable address to share with parents and students.
+              </p>
+            </div>
           </div>
-
           <div className="grid gap-4 md:grid-cols-2">
-            <FormInput
-              label="Admin Email"
-              name="email"
-              type="email"
-              value={values.adminEmail || ""}
-              placeholder="admin@school.com"
-              onChange={(value) => onChange("adminEmail", value)}
-            />
-
-            <FormInput
-              label="Phone"
-              name="phone"
-              value={values.phone || ""}
-              placeholder="080..."
-              onChange={(value) => onChange("phone", value)}
-            />
+            <FormInput label="Admin First Name" name="adminFirstName" value={values.adminFirstName || ""} placeholder="First name" onChange={(value) => onChange("adminFirstName", value)} />
+            <FormInput label="Admin Last Name" name="adminLastName" value={values.adminLastName || ""} placeholder="Last name" onChange={(value) => onChange("adminLastName", value)} />
           </div>
-
-          <FormInput
-            label="Address"
-            name="address"
-            value={values.address || ""}
-            placeholder="School address"
-            onChange={(value) => onChange("address", value)}
-          />
-
-          <button type="button" onClick={onNext} className="btn-primary min-h-12 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 px-6 font-bold text-slate-950 shadow-lg shadow-cyan-500/15 transition hover:-translate-y-0.5 disabled:opacity-60">
+          <div className="grid gap-4 md:grid-cols-2">
+            <FormInput label="Admin Email" name="email" type="email" value={values.adminEmail || ""} placeholder="admin@school.com" onChange={(value) => onChange("adminEmail", value)} />
+            <FormInput label="Phone" name="phone" value={values.phone || ""} placeholder="080..." onChange={(value) => onChange("phone", value)} />
+          </div>
+          <FormInput label="Address" name="address" value={values.address || ""} placeholder="School address" onChange={(value) => onChange("address", value)} />
+          <button type="button" onClick={onNext} className="btn-primary min-h-12 rounded-xl bg-gradient-to-r from-cyan-500 to-sky-500 px-6 font-bold text-slate-950">
             Continue
           </button>
         </>
@@ -182,47 +83,53 @@ export default function OnboardingForm({
 
       {step === 2 && (
         <>
-          <div className="grid gap-5 md:grid-cols-3">
-            {plans.map((plan) => (
-              <PlanSelectCard
-                key={plan.key}
-                title={plan.title}
-                price={`₦${pricing[cycle][plan.key].toLocaleString("en-NG")}`}
-                description={plan.description}
-                features={plan.features}
-                active={values.plan === plan.key}
-                onClick={() => onChange("plan", plan.key)}
-              />
-            ))}
-          </div>
-
-          <div className="max-w-sm">
-            <SelectField
-              label="Billing Cycle"
-              name="billingCycle"
-              value={cycle}
-              onChange={(value) =>
-                onChange("billingCycle", value)
-              }
-              options={[
-                { label: "Monthly", value: "monthly" },
-                { label: "Quarterly", value: "quarterly" },
-                { label: "Yearly", value: "yearly" },
-              ]}
+          <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-5">
+            <h2 className="text-lg font-semibold">How many students does your school have?</h2>
+            <p className="mt-1 text-sm text-slate-400">Your subscription is based on the number of active students enrolled.</p>
+            <label htmlFor="student-count" className="mt-4 block text-sm font-medium text-slate-200">Total student enrolment</label>
+            <input
+              id="student-count"
+              type="number"
+              min="1"
+              max="2000"
+              step="1"
+              inputMode="numeric"
+              value={values.studentCount || ""}
+              onChange={(event) => onChange("studentCount", event.target.value)}
+              placeholder="e.g. 150"
+              className="mt-2 w-full rounded-xl border border-white/15 bg-slate-950 px-4 py-3 text-white outline-none focus:border-cyan-400"
             />
           </div>
 
-          <p className="text-sm text-slate-400">
-            Prices are shown in Nigerian naira for the selected billing period.
-          </p>
+          <div>
+            <h3 className="font-semibold">Choose your billing period</h3>
+            <div className="mt-3 grid gap-3 md:grid-cols-3">
+              {cycles.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  onClick={() => onChange("billingCycle", item.value)}
+                  aria-pressed={cycle === item.value}
+                  className={`rounded-xl border p-4 text-left transition ${cycle === item.value ? "border-cyan-400 bg-cyan-400/10" : "border-white/10 bg-white/[0.03]"}`}
+                >
+                  <span className="font-semibold">{item.label}</span>
+                  <span className="mt-1 block text-xs text-slate-400">{item.hint}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-slate-300">
+            Your exact subscription quote is calculated by EduTrack’s secure billing service using your declared student count and selected billing period. The amount is confirmed before Paystack checkout.
+          </div>
+
+          {studentCount > 2000 && (
+            <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">Your school requires a custom EduTrack quote. Please contact our team to complete registration.</p>
+          )}
 
           <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-between">
-            <button type="button" onClick={onBack} className="btn-secondary min-h-12 rounded-xl border border-white/15 px-6 font-semibold text-white transition hover:bg-white/10">
-              Back
-            </button>
-            <button type="button" onClick={onNext} className="btn-primary">
-              Continue
-            </button>
+            <button type="button" onClick={onBack} className="btn-secondary min-h-12 rounded-xl border border-white/15 px-6 font-semibold text-white">Back</button>
+            <button type="button" onClick={onNext} className="btn-primary">Continue</button>
           </div>
         </>
       )}
@@ -230,63 +137,22 @@ export default function OnboardingForm({
       {step === 3 && (
         <>
           <div className="grid gap-4 md:grid-cols-2">
-            <FormInput
-              label="Password"
-              name="adminPassword"
-              type="password"
-              value={values.adminPassword || ""}
-              placeholder="Enter password"
-              onChange={(value) => onChange("adminPassword", value)}
-            />
-
-            <FormInput
-              label="Confirm Password"
-              name="confirmPassword"
-              type="password"
-              value={values.confirmPassword || ""}
-              placeholder="Confirm password"
-              onChange={(value) => onChange("confirmPassword", value)}
-            />
+            <FormInput label="Password" name="adminPassword" type="password" value={values.adminPassword || ""} placeholder="Enter password" onChange={(value) => onChange("adminPassword", value)} />
+            <FormInput label="Confirm Password" name="confirmPassword" type="password" value={values.confirmPassword || ""} placeholder="Confirm password" onChange={(value) => onChange("confirmPassword", value)} />
           </div>
-
-          <div className="rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.07] to-white/[0.02] p-6 shadow-inner shadow-black/10">
-            <h3 className="text-lg font-semibold">Summary</h3>
-
+          <div className="rounded-3xl border border-white/10 bg-white/[0.03] p-6">
+            <h3 className="text-lg font-semibold">Subscription summary</h3>
             <div className="mt-4 space-y-2 text-sm text-slate-300">
               <p>School: <strong>{values.schoolName || "-"}</strong></p>
-              <p>
-                Admin:{" "}
-                <strong>
-                  {values.adminFirstName || "-"} {values.adminLastName || ""}
-                </strong>
-              </p>
-              <p>
-                Plan:{" "}
-                <strong className="capitalize">{values.plan}</strong>
-              </p>
-              <p>
-                Billing cycle:{" "}
-                <strong className="capitalize">{cycle}</strong>
-              </p>
-              <p>
-                Amount:{" "}
-                <strong>
-                  {`₦${pricing[cycle][values.plan as Plan].toLocaleString("en-NG")}`}
-                </strong>
-              </p>
+              <p>Students: <strong>{studentCount.toLocaleString("en-NG")}</strong></p>
+              <p>Billing period: <strong className="capitalize">{cycle}</strong></p>
+              <p>Price: <strong className="text-cyan-300">Calculated securely by EduTrack before payment</strong></p>
+              {cycle === "annually" && <p className="text-emerald-300">Includes a 10% annual prepayment discount.</p>}
             </div>
           </div>
-
           <div className="flex gap-3">
-            <button type="button" onClick={onBack} className="btn-secondary">
-              Back
-            </button>
-            <button
-              type="button"
-              onClick={onSubmit}
-              className="btn-primary"
-              disabled={submitting}
-            >
+            <button type="button" onClick={onBack} className="btn-secondary">Back</button>
+            <button type="button" onClick={onSubmit} className="btn-primary" disabled={submitting || studentCount < 1 || studentCount > 2000}>
               {submitting ? "Creating..." : "Create School & Continue"}
             </button>
           </div>

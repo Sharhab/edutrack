@@ -13,10 +13,11 @@ export interface OnboardingFormValues {
 
   phone: string;
   address: string;
+  studentCount: string;
 
   plan: "starter" | "growth" | "premium";
 
-  billingCycle: "monthly" | "quarterly" | "yearly";
+  billingCycle: "monthly" | "termly" | "annually";
 
   adminPassword: string;
   confirmPassword: string;
@@ -38,12 +39,13 @@ export interface OnboardingPaymentInitPayload {
 
   phone?: string;
   address?: string;
+  studentCount: number;
 
   plan: "starter" | "growth" | "premium";
 
-  billingCycle: "monthly" | "quarterly" | "yearly";
+  billingCycle: "monthly" | "termly" | "annually" | "quarterly" | "yearly";
 
-  amount: number;
+  amount?: number;
 
   callbackUrl?: string;
 

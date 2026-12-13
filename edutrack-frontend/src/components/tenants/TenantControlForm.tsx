@@ -90,8 +90,14 @@ export default function TenantControlForm({
           onChange={(v) => onChange("billingCycle", v)}
           options={[
             { label: "Monthly", value: "monthly" },
-            { label: "Quarterly", value: "quarterly" },
-            { label: "Yearly", value: "yearly" },
+            { label: "Termly", value: "termly" },
+            { label: "Annually", value: "annually" },
+            ...(tenant.billingCycle === "quarterly"
+              ? [{ label: "Legacy quarterly", value: "quarterly" }]
+              : []),
+            ...(tenant.billingCycle === "yearly"
+              ? [{ label: "Legacy yearly", value: "yearly" }]
+              : []),
           ]}
         />
 

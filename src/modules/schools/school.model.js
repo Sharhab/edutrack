@@ -161,9 +161,17 @@ schoolStamp: {
       default: "starter",
     },
 
+    // Declared enrolment captured during onboarding; actual active student
+    // records become the source for subsequent billing checks.
+    declaredStudentCount: {
+      type: Number,
+      min: 0,
+      default: 0,
+    },
+
     billingCycle: {
       type: String,
-      enum: ["monthly", "quarterly", "yearly"],
+      enum: ["monthly", "termly", "annually", "quarterly", "yearly"],
       default: "monthly",
     },
 

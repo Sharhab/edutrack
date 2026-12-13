@@ -21,7 +21,7 @@ export const controlTenantSchema = z.object({
     .optional(),
 
   billingCycle: z
-    .enum(["monthly", "quarterly", "yearly"])
+    .enum(["monthly", "termly", "annually", "quarterly", "yearly"])
     .optional(),
 
   expiryDate: z

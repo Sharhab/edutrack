@@ -9,12 +9,15 @@ import { User } from "../users/user.model.js";
 import { bootstrapSchoolData } from "./bootstrap.service.js";
 import { ApiError } from "../../utils/apiError.js";
 import { initializePaystackPayment } from "../billing/paystack.service.js";
-import { verifyPaystackPayment }
-from "../billing/paystack.service.js";
+import {
+  verifyPaystackPayment,
+  handlePaystackWebhook,
+} from "../billing/paystack.service.js";
 import {
   sendSchoolWelcomeEmail,
 } from "../../services/email.service.js";
 import cloudinary from "../../../cloudinary.js";
+import { getEnrolmentPrice } from "../billing/enrolment-pricing.js";
 /**
  * =========================
  * HELPERS
@@ -446,6 +449,9 @@ const domain = `${slug}.edutrack.cloud`;
       themeColor: payload.themeColor || "#06b6d4",
 
       plan: selectedPlan,
+      declaredStudentCount: Number.isSafeInteger(Number(payload.studentCount))
+        ? Math.max(0, Number(payload.studentCount))
+        : 0,
 
       billingStatus: isTrial
         ? "trial"
@@ -654,24 +660,6 @@ export async function initializeOnboardingPayment(payload) {
   let paymentRecord = null;
   let school = null;
 
-  const PLAN_PRICING = {
-    monthly: {
-      starter: 10000,
-      growth: 25000,
-      premium: 50000,
-    },
-    quarterly: {
-      starter: 27000,
-      growth: 67500,
-      premium: 135000,
-    },
-    yearly: {
-      starter: 96000,
-      growth: 240000,
-      premium: 480000,
-    },
-  };
-
   try {
     const email = normalizeEmail(payload.adminEmail);
 
@@ -679,16 +667,29 @@ export async function initializeOnboardingPayment(payload) {
       throw new ApiError(400, "Admin email is required");
     }
 
-    const plan = String(payload.plan || "").toLowerCase();
+    // Keep legacy plan metadata for compatibility. The actual price is
+    // determined by student enrolment and the selected billing period.
+    const plan = ["starter", "growth", "premium"].includes(
+      String(payload.plan || "").toLowerCase()
+    )
+      ? String(payload.plan).toLowerCase()
+      : "starter";
     const billingCycle = String(
       payload.billingCycle || "monthly"
     ).toLowerCase();
+    const studentCount = Number(payload.studentCount);
+    const quote = getEnrolmentPrice(studentCount, billingCycle);
 
-    const amount = PLAN_PRICING[billingCycle]?.[plan];
-
-    if (!amount) {
-      throw new ApiError(400, "Invalid plan or billing cycle");
+    if (!quote.supported) {
+      throw new ApiError(
+        400,
+        quote.customPricingRequired
+          ? "Schools with more than 2,000 students require custom pricing. Please contact EduTrack."
+          : quote.reason || "A valid student count is required."
+      );
     }
+
+    const amount = quote.amount;
 
     if (!payload.adminPassword) {
       throw new ApiError(400, "Admin password is required");
@@ -704,6 +705,7 @@ if (!school) {
     adminEmail: email,
     plan,
     billingCycle,
+    studentCount,
     isTrial: false,
   });
 
@@ -754,6 +756,97 @@ if (!school) {
         400,
         "School already has a valid paid subscription"
       );
+    }
+
+    // Save the declared count from onboarding for billing until the
+    // school's active student records are available.
+    if (Number.isSafeInteger(studentCount) && studentCount > 0) {
+      school.declaredStudentCount = studentCount;
+      await school.save();
+    }
+
+    // Protect onboarding retries from creating multiple live Paystack checkouts.
+    // Reuse only an exact quote match; otherwise verify the old reference first.
+    const existingCheckout = await SubPayment.findOne({
+      schoolId: school._id,
+      status: { $in: ["pending", "processing"] },
+      "metadata.purpose": "edutrack_subscription",
+      $or: [
+        { "metadata.action": "new_subscription" },
+        { "metadata.action": { $exists: false } },
+      ],
+    }).sort({ createdAt: -1 });
+
+    if (existingCheckout) {
+      const sameSelection =
+        String(existingCheckout.metadata?.plan) === plan &&
+        String(existingCheckout.metadata?.billingCycle) === billingCycle &&
+        Number(existingCheckout.amount) === amount;
+      const authorizationUrl = existingCheckout.gatewayResponse?.authorizationUrl;
+
+      if (sameSelection && existingCheckout.status === "pending" && authorizationUrl) {
+        return {
+          authorizationUrl,
+          reference: existingCheckout.reference,
+          schoolId: school._id,
+          amount: existingCheckout.amount,
+          reused: true,
+        };
+      }
+
+      if (!existingCheckout.reference) {
+        throw new ApiError(
+          409,
+          "A previous onboarding checkout has no payment reference and needs support reconciliation."
+        );
+      }
+
+      let verification;
+      try {
+        verification = await verifyPaystackPayment(existingCheckout.reference);
+      } catch (error) {
+        throw new ApiError(
+          409,
+          "The previous onboarding payment status could not be confirmed. No new checkout was created. Please retry verification shortly or contact support."
+        );
+      }
+
+      const transaction = verification?.data;
+      const verifiedReference = String(transaction?.reference || "");
+      const gatewayStatus = String(transaction?.status || "").toLowerCase();
+
+      if (
+        verification?.status === true &&
+        verifiedReference === String(existingCheckout.reference) &&
+        gatewayStatus === "success"
+      ) {
+        await handlePaystackWebhook({ event: "charge.success", data: transaction });
+        throw new ApiError(
+          409,
+          "The previous onboarding payment has been verified and applied. Please log in to continue."
+        );
+      }
+
+      if (
+        verification?.status === true &&
+        verifiedReference === String(existingCheckout.reference) &&
+        ["failed", "abandoned"].includes(gatewayStatus)
+      ) {
+        existingCheckout.status = gatewayStatus;
+        existingCheckout.failedAt = new Date();
+        existingCheckout.gatewayResponse = {
+          ...(existingCheckout.gatewayResponse?.toObject?.() || existingCheckout.gatewayResponse || {}),
+          verificationStatus: gatewayStatus,
+          verifiedReference,
+          verifiedAt: new Date(),
+        };
+        await existingCheckout.save();
+      } else {
+        throw new ApiError(
+          409,
+          "The previous Paystack checkout is still pending or cannot yet be confirmed. No new payment was created. Retry verification shortly."
+        );
+      }
     }
 
     // Load the latest subscription for this school.

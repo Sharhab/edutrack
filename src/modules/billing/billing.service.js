@@ -3,6 +3,7 @@ import { SubPayment } from "./sub-payment.model.js";
 import { SuperInvoice } from "./super-invoice.model.js";
 import { School } from "../schools/school.model.js";
 import { Student } from "../students/student.model.js";
+import { getEnrolmentPrice } from "./enrolment-pricing.js";
 import { ApiError } from "../../utils/apiError.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -166,25 +167,6 @@ export async function ensureNoActiveSubscription(
  * =========================================
  */
 
-const SUBSCRIPTION_PRICING = {
-  starter: {
-    monthly: 10000,
-    quarterly: 27000,
-    yearly: 96000,
-  },
-  growth: {
-    monthly: 25000,
-    quarterly: 67500,
-    yearly: 240000,
-  },
-  premium: {
-    monthly: 50000,
-    quarterly: 135000,
-    yearly: 480000,
-  },
-};
-
-
 async function initializeSubscriptionCheckout(user, payload, action) {
   const schoolId = user?.schoolId;
 
@@ -271,43 +253,36 @@ if (action === "upgrade") {
       "monthly"
   ).trim().toLowerCase();
 
-  const amount = SUBSCRIPTION_PRICING[plan]?.[billingCycle];
+  // Once any student records exist, the live roster is authoritative.
+  // This preserves a genuine zero-active-student count instead of reviving
+  // a stale onboarding estimate after students become inactive/graduated.
+  const [studentRecordCount, activeStudentCount] = await Promise.all([
+    Student.countDocuments({ schoolId: school._id }),
+    Student.countDocuments({ schoolId: school._id, status: "active" }),
+  ]);
+  const studentCount =
+    studentRecordCount > 0
+      ? activeStudentCount
+      : Number(school.declaredStudentCount || 0);
+  const quote = getEnrolmentPrice(studentCount, billingCycle);
 
-  if (!amount || !Number.isFinite(Number(amount))) {
+  if (!quote.supported) {
     throw new ApiError(
       400,
-      `Invalid pricing for plan: ${plan} (${billingCycle})`
+      quote.customPricingRequired
+        ? "Schools with more than 2,000 students require custom pricing. Please contact EduTrack."
+        : quote.reason || "A valid student count is required."
     );
   }
 
-  if (action === "upgrade") {
-  if (!currentSubscription) {
+  const amount = quote.amount;
+
+  if (action === "upgrade" && !currentSubscription) {
     throw new ApiError(
       400,
       "No existing subscription found. Use the subscription checkout instead."
     );
   }
-
-  const planRank = {
-    starter: 1,
-    growth: 2,
-    premium: 3,
-  };
-
-  const currentRank = planRank[currentSubscription.plan];
-  const selectedRank = planRank[plan];
-
-  if (!currentRank || !selectedRank) {
-    throw new ApiError(400, "Invalid subscription plan.");
-  }
-
-  if (selectedRank <= currentRank) {
-    throw new ApiError(
-      400,
-      "Choose a higher plan to upgrade."
-    );
-  }
-}
 
   // Reuse an existing Paystack checkout for the same plan and cycle.
   // This prevents repeated taps/retries from creating duplicate payment records.
@@ -320,9 +295,14 @@ if (action === "upgrade") {
     }).sort({ createdAt: -1 });
 
     if (existingCheckout) {
+      // Enrolment can change while a checkout is pending. Reuse the
+      // authorization URL only when the amount still matches the latest
+      // server-side quote; otherwise keep the old reference locked until
+      // Paystack confirms its final status.
       const sameSelection =
         String(existingCheckout.metadata?.plan) === plan &&
-        String(existingCheckout.metadata?.billingCycle) === billingCycle;
+        String(existingCheckout.metadata?.billingCycle) === billingCycle &&
+        Number(existingCheckout.amount) === amount;
 
       const existingUrl =
         existingCheckout.gatewayResponse?.authorizationUrl;
@@ -972,10 +952,23 @@ export async function getCurrentBilling(schoolId) {
 
   // Student plan guidance is advisory: existing schools remain active
   // and retain access while they review the recommended upgrade.
-  const studentCount = await Student.countDocuments({
-    schoolId: syncedSchool._id,
-    status: "active",
-  });
+  const [studentRecordCount, activeStudentCount] = await Promise.all([
+    Student.countDocuments({ schoolId: syncedSchool._id }),
+    Student.countDocuments({ schoolId: syncedSchool._id, status: "active" }),
+  ]);
+  // The declared count is only an onboarding fallback before the first
+  // student record is created. Thereafter, the active roster is authoritative.
+  const studentCount =
+    studentRecordCount > 0
+      ? activeStudentCount
+      : Number(syncedSchool.declaredStudentCount || 0);
+
+  const pricingQuotes = Object.fromEntries(
+    ["monthly", "termly", "annually"].map((cycle) => [
+      cycle,
+      getEnrolmentPrice(studentCount, cycle),
+    ])
+  );
 
   const currentPlan = String(syncedSchool.plan || "starter").toLowerCase();
   // Growth is temporarily flexible: schools may keep using it above
@@ -1012,6 +1005,7 @@ export async function getCurrentBilling(schoolId) {
     daysLeft,
     subscriptionStartedAt: syncedSchool.subscriptionStartedAt,
     subscriptionExpiresAt: syncedSchool.subscriptionExpiresAt,
+    pricingQuotes,
     studentPlan: {
       studentCount,
       currentPlan,

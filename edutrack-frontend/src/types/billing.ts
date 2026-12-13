@@ -1,6 +1,6 @@
 
 export type BillingPlan = "starter" | "growth" | "premium";
-export type BillingCycle = "monthly" | "quarterly" | "yearly";
+export type BillingCycle = "monthly" | "termly" | "annually" | "quarterly" | "yearly";
 export type BillingStatus =
   | "trial"
   | "active"

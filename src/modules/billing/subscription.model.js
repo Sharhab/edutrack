@@ -64,6 +64,9 @@ const subscriptionSchema =
 
         enum: [
           "monthly",
+          "termly",
+          "annually",
+          // Legacy values retained so existing subscriptions remain readable.
           "quarterly",
           "yearly",
         ],
