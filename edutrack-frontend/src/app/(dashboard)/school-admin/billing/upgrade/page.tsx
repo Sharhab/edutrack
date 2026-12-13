@@ -12,7 +12,8 @@ type CurrentBilling = {
   trialEndsAt?: string | null;
   isActive?: boolean;
   isTrial?: boolean;
-  pricingQuotes?: Partial<Record<EduTrackBillingCycle, { supported: boolean; amount?: number; customPricingRequired?: boolean; reason?: string }>>;\n  studentPlan?: { studentCount?: number };
+  pricingQuotes?: Partial<Record<EduTrackBillingCycle, { supported: boolean; amount?: number; customPricingRequired?: boolean; reason?: string }>>;
+  studentPlan?: { studentCount?: number };
 };
 
 export default function UpgradePage() {
@@ -44,7 +45,8 @@ export default function UpgradePage() {
   }, []);
 
   const studentCount = Number(currentBilling?.studentPlan?.studentCount || 0);
-  const quote = billing?.pricingQuotes?.[cycle];\n  const amount = quote?.supported && typeof quote.amount === "number" ? quote.amount : null;
+  const quote = currentBilling?.pricingQuotes?.[cycle];
+  const amount = quote?.supported && typeof quote.amount === "number" ? quote.amount : null;
 
   async function startCheckout() {
     if (loading || loadingBilling || amount == null) return;
