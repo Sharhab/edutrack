@@ -5,6 +5,7 @@ import { School } from "../schools/school.model.js";
 import { Subscription } from "./subscription.model.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { Term } from "../terms/term.model.js";
+import { Session } from "../sessions/session.model.js";
 import { sendSubscriptionPaymentReceiptEmail } from "../../services/email.service.js";
 import mongoose from "mongoose";
 
@@ -174,18 +175,57 @@ async function calculateSubscriptionExpiry(startDate, billingCycle, schoolId) {
   }
 
   if (billingCycle === "termly") {
+    // Resolve the school's selected academic session first. Without this
+    // constraint, an archived session with a future-dated term could be
+    // selected and give the subscription an incorrect expiry date.
+    const school = await School.findById(schoolId)
+      .select("currentSession")
+      .lean();
+
+    if (!school) {
+      throw new ApiError(404, "School not found while resolving termly billing");
+    }
+
+    let currentSession = school.currentSession
+      ? await Session.findOne({
+          schoolId,
+          name: school.currentSession,
+        })
+          .select("_id")
+          .lean()
+      : null;
+
+    // Support schools whose currentSession mirror has not yet been populated.
+    if (!currentSession) {
+      currentSession = await Session.findOne({
+        schoolId,
+        isCurrent: true,
+      })
+        .select("_id")
+        .lean();
+    }
+
+    if (!currentSession) {
+      throw new ApiError(
+        409,
+        "Termly billing requires a selected academic session. Set the school's current session and term dates, then try again."
+      );
+    }
+
+    // Select the nearest closing date in the selected session only.
     const term = await Term.findOne({
       schoolId,
+      sessionId: currentSession._id,
       endDate: { $gt: expiry },
     })
-      .sort({ startDate: 1, endDate: 1, order: 1 })
+      .sort({ endDate: 1, order: 1 })
       .select("endDate")
       .lean();
 
     if (!term?.endDate || new Date(term.endDate) <= expiry) {
       throw new ApiError(
         409,
-        "Termly billing requires a configured future term closing date. Set the school's term dates and try again."
+        "Termly billing requires a configured future term closing date in the current academic session. Set the school's term dates and try again."
       );
     }
 
