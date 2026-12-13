@@ -3,6 +3,7 @@ import { SubPayment } from "./sub-payment.model.js";
 import { SuperInvoice } from "./super-invoice.model.js";
 import { School } from "../schools/school.model.js";
 import { Student } from "../students/student.model.js";
+import { getEnrolmentPrice } from "./enrolment-pricing.js";
 import { ApiError } from "../../utils/apiError.js";
 import { randomUUID } from "node:crypto";
 import {
@@ -166,25 +167,6 @@ export async function ensureNoActiveSubscription(
  * =========================================
  */
 
-const SUBSCRIPTION_PRICING = {
-  starter: {
-    monthly: 10000,
-    quarterly: 27000,
-    yearly: 96000,
-  },
-  growth: {
-    monthly: 25000,
-    quarterly: 67500,
-    yearly: 240000,
-  },
-  premium: {
-    monthly: 50000,
-    quarterly: 135000,
-    yearly: 480000,
-  },
-};
-
-
 async function initializeSubscriptionCheckout(user, payload, action) {
   const schoolId = user?.schoolId;
 
@@ -271,43 +253,35 @@ if (action === "upgrade") {
       "monthly"
   ).trim().toLowerCase();
 
-  const amount = SUBSCRIPTION_PRICING[plan]?.[billingCycle];
+  // Count active students from the tenant's own records. During initial
+  // onboarding, use the declared count until student records are imported.
+  const activeStudentCount = await Student.countDocuments({
+    schoolId: school._id,
+    status: "active",
+  });
+  const studentCount =
+    activeStudentCount > 0
+      ? activeStudentCount
+      : Number(school.declaredStudentCount || 0);
+  const quote = getEnrolmentPrice(studentCount, billingCycle);
 
-  if (!amount || !Number.isFinite(Number(amount))) {
+  if (!quote.supported) {
     throw new ApiError(
       400,
-      `Invalid pricing for plan: ${plan} (${billingCycle})`
+      quote.customPricingRequired
+        ? "Schools with more than 2,000 students require custom pricing. Please contact EduTrack."
+        : quote.reason || "A valid student count is required."
     );
   }
 
-  if (action === "upgrade") {
-  if (!currentSubscription) {
+  const amount = quote.amount;
+
+  if (action === "upgrade" && !currentSubscription) {
     throw new ApiError(
       400,
       "No existing subscription found. Use the subscription checkout instead."
     );
   }
-
-  const planRank = {
-    starter: 1,
-    growth: 2,
-    premium: 3,
-  };
-
-  const currentRank = planRank[currentSubscription.plan];
-  const selectedRank = planRank[plan];
-
-  if (!currentRank || !selectedRank) {
-    throw new ApiError(400, "Invalid subscription plan.");
-  }
-
-  if (selectedRank <= currentRank) {
-    throw new ApiError(
-      400,
-      "Choose a higher plan to upgrade."
-    );
-  }
-}
 
   // Reuse an existing Paystack checkout for the same plan and cycle.
   // This prevents repeated taps/retries from creating duplicate payment records.
