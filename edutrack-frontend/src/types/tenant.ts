@@ -101,7 +101,7 @@ export interface TenantControlPayload {
   status?: TenantStatus;
   subscriptionStatus?: TenantSubscriptionStatus;
   plan?: TenantPlan;
-  billingCycle?: "monthly" | "quarterly" | "yearly";
+  billingCycle?: "monthly" | "termly" | "annually" | "quarterly" | "yearly";
   trialStartAt?: string | null;
   trialEndsAt?: string | null;
   expiryDate?: string | null;
