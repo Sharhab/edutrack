@@ -9,8 +9,10 @@ import { User } from "../users/user.model.js";
 import { bootstrapSchoolData } from "./bootstrap.service.js";
 import { ApiError } from "../../utils/apiError.js";
 import { initializePaystackPayment } from "../billing/paystack.service.js";
-import { verifyPaystackPayment }
-from "../billing/paystack.service.js";
+import {
+  verifyPaystackPayment,
+  handlePaystackWebhook,
+} from "../billing/paystack.service.js";
 import {
   sendSchoolWelcomeEmail,
 } from "../../services/email.service.js";
@@ -761,6 +763,86 @@ if (!school) {
     if (Number.isSafeInteger(studentCount) && studentCount > 0) {
       school.declaredStudentCount = studentCount;
       await school.save();
+    }
+
+    // Protect onboarding retries from creating multiple live Paystack checkouts.
+    // Reuse only an exact quote match; otherwise verify the old reference first.
+    const existingCheckout = await SubPayment.findOne({
+      schoolId: school._id,
+      status: { $in: ["pending", "processing"] },
+      "metadata.purpose": "edutrack_subscription",
+    }).sort({ createdAt: -1 });
+
+    if (existingCheckout) {
+      const sameSelection =
+        String(existingCheckout.metadata?.plan) === plan &&
+        String(existingCheckout.metadata?.billingCycle) === billingCycle &&
+        Number(existingCheckout.amount) === amount;
+      const authorizationUrl = existingCheckout.gatewayResponse?.authorizationUrl;
+
+      if (sameSelection && existingCheckout.status === "pending" && authorizationUrl) {
+        return {
+          authorizationUrl,
+          reference: existingCheckout.reference,
+          schoolId: school._id,
+          amount: existingCheckout.amount,
+          reused: true,
+        };
+      }
+
+      if (!existingCheckout.reference) {
+        throw new ApiError(
+          409,
+          "A previous onboarding checkout has no payment reference and needs support reconciliation."
+        );
+      }
+
+      let verification;
+      try {
+        verification = await verifyPaystackPayment(existingCheckout.reference);
+      } catch (error) {
+        throw new ApiError(
+          409,
+          "The previous onboarding payment status could not be confirmed. No new checkout was created. Please retry verification shortly or contact support."
+        );
+      }
+
+      const transaction = verification?.data;
+      const verifiedReference = String(transaction?.reference || "");
+      const gatewayStatus = String(transaction?.status || "").toLowerCase();
+
+      if (
+        verification?.status === true &&
+        verifiedReference === String(existingCheckout.reference) &&
+        gatewayStatus === "success"
+      ) {
+        await handlePaystackWebhook({ event: "charge.success", data: transaction });
+        throw new ApiError(
+          409,
+          "The previous onboarding payment has been verified and applied. Please log in to continue."
+        );
+      }
+
+      if (
+        verification?.status === true &&
+        verifiedReference === String(existingCheckout.reference) &&
+        ["failed", "abandoned"].includes(gatewayStatus)
+      ) {
+        existingCheckout.status = gatewayStatus;
+        existingCheckout.failedAt = new Date();
+        existingCheckout.gatewayResponse = {
+          ...(existingCheckout.gatewayResponse?.toObject?.() || existingCheckout.gatewayResponse || {}),
+          verificationStatus: gatewayStatus,
+          verifiedReference,
+          verifiedAt: new Date(),
+        };
+        await existingCheckout.save();
+      } else {
+        throw new ApiError(
+          409,
+          "The previous Paystack checkout is still pending or cannot yet be confirmed. No new payment was created. Retry verification shortly."
+        );
+      }
     }
 
     // Load the latest subscription for this school.
