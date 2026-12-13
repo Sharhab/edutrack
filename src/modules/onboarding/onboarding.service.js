@@ -771,6 +771,10 @@ if (!school) {
       schoolId: school._id,
       status: { $in: ["pending", "processing"] },
       "metadata.purpose": "edutrack_subscription",
+      $or: [
+        { "metadata.action": "new_subscription" },
+        { "metadata.action": { $exists: false } },
+      ],
     }).sort({ createdAt: -1 });
 
     if (existingCheckout) {
