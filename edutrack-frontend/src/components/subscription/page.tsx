@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
-import { getEnrolmentPrice, type EduTrackBillingCycle } from "../../lib/enrolment-pricing";
+type EduTrackBillingCycle = "monthly" | "termly" | "annually";
 
 const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || "https://edutrack-dpui.onrender.com/api",
@@ -14,7 +14,7 @@ type CurrentBilling = {
   billingCycle?: string;
   subscriptionStatus?: string;
   subscriptionExpiresAt?: string | null;
-  studentPlan?: { studentCount?: number };
+  pricingQuotes?: Partial<Record<EduTrackBillingCycle, { supported: boolean; amount?: number; customPricingRequired?: boolean; reason?: string }>>;\n  studentPlan?: { studentCount?: number };
 };
 
 export default function SubscriptionPage() {
@@ -46,7 +46,7 @@ export default function SubscriptionPage() {
   }, []);
 
   const studentCount = Number(billing?.studentPlan?.studentCount || 0);
-  const amount = useMemo(() => getEnrolmentPrice(studentCount, cycle), [studentCount, cycle]);
+  const quote = billing?.pricingQuotes?.[cycle];\n  const amount = quote?.supported && typeof quote.amount === "number" ? quote.amount : null;
 
   async function checkout() {
     if (loading || loadingBilling || amount == null) return;
