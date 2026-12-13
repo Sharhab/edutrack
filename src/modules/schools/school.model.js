@@ -163,7 +163,7 @@ schoolStamp: {
 
     billingCycle: {
       type: String,
-      enum: ["monthly", "quarterly", "yearly"],
+      enum: ["monthly", "termly", "annually", "quarterly", "yearly"],
       default: "monthly",
     },
 
