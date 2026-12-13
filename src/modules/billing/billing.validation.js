@@ -22,7 +22,7 @@ export const createSubscriptionSchema = z.object({
   plan: z.enum(["starter", "growth", "premium"]),
   amount: z.number().finite().positive(),
   billingCycle: z
-    .enum(["monthly", "quarterly", "yearly"])
+    .enum(["monthly", "termly", "annually", "quarterly", "yearly"])
     .default("monthly"),
   status: subscriptionStatus.default("pending"),
   startsAt: dateField,
