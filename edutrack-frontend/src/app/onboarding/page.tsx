@@ -3,12 +3,13 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
 
 import OnboardingForm from "../../components/onboarding/OnboardinForm";
 import type { OnboardingFormValues } from "../../types/onboarding";
 import { useTenant } from "../../components/tenant/TenantProvider";
+import { getEnrolmentPrice } from "../../lib/enrolment-pricing";
 
 const api = axios.create({
   baseURL:
@@ -16,27 +17,6 @@ const api = axios.create({
     "https://edutrack-dpui.onrender.com/api",
   withCredentials: true,
 });
-
-type Plan = "starter" | "growth" | "premium";
-type BillingCycle = "monthly" | "quarterly" | "yearly";
-
-const pricing: Record<BillingCycle, Record<Plan, number>> = {
-  monthly: {
-    starter: 10000,
-    growth: 25000,
-    premium: 50000,
-  },
-  quarterly: {
-    starter: 27000,
-    growth: 67500,
-    premium: 135000,
-  },
-  yearly: {
-    starter: 96000,
-    growth: 240000,
-    premium: 480000,
-  },
-};
 
 const MAX_LOGO_SIZE = 2 * 1024 * 1024;
 const ALLOWED_LOGO_TYPES = [
@@ -56,6 +36,7 @@ export default function OnboardingPage() {
     adminEmail: "",
     phone: "",
     address: "",
+    studentCount: "",
     plan: "starter",
     billingCycle: "monthly",
     adminPassword: "",
@@ -88,9 +69,9 @@ export default function OnboardingPage() {
     }));
   }
 
-  const amount = useMemo(
-    () => pricing[form.billingCycle][form.plan],
-    [form.plan, form.billingCycle]
+  const amount = getEnrolmentPrice(
+    Number(form.studentCount || 0),
+    form.billingCycle
   );
 
   function validateStep1() {
@@ -218,7 +199,13 @@ export default function OnboardingPage() {
     setError("");
 
     const validationError =
-      step === 1 ? validateStep1() : "";
+      step === 1
+        ? validateStep1()
+        : step === 2 && (!Number.isSafeInteger(Number(form.studentCount)) || Number(form.studentCount) < 1)
+          ? "Enter a valid student count before continuing."
+          : step === 2 && amount === null
+            ? "Schools above 2,000 students need a custom quote. Please contact EduTrack."
+            : "";
 
     if (validationError) {
       setError(validationError);
@@ -253,9 +240,10 @@ export default function OnboardingPage() {
     formData.append("adminPassword", form.adminPassword);
     formData.append("phone", form.phone.trim());
     formData.append("address", form.address.trim());
+    formData.append("studentCount", form.studentCount);
     formData.append("plan", form.plan);
     formData.append("billingCycle", form.billingCycle);
-    formData.append("amount", String(amount));
+    if (amount !== null) formData.append("amount", String(amount));
     formData.append("isTrial", String(isTrial));
     formData.append(
       "callbackUrl",
@@ -371,8 +359,8 @@ export default function OnboardingPage() {
           </h1>
 
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-300">
-            Set up your school portal, add your school branding,
-            choose a plan, and create your administrator account.
+            Set up your school portal, enter your student enrolment,
+            choose a billing period, and create your administrator account.
           </p>
         </header>
 
