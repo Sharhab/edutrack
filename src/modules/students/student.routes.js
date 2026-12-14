@@ -8,6 +8,7 @@ import {
   deleteStudentHandler,
   getStudentHandler,
   listStudentsHandler,
+  exportStudentsHandler,
   updateStudentHandler,
   listStudentsByClassHandler,
   bulkUpsertStudentsHandler,
@@ -65,6 +66,11 @@ router.post(
 router.post(
   "/",
   asyncHandler(createStudentHandler)
+);
+
+router.get(
+  "/export",
+  asyncHandler(exportStudentsHandler)
 );
 
 router.get(

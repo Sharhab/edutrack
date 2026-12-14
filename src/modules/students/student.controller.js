@@ -247,3 +247,50 @@ export async function resetStudentPasswordHandler(req, res, next) {
 }
 
 
+
+
+/**
+ * Export the authenticated school's student register as an Excel-compatible CSV.
+ * Supports the same search, class and status filters as the student list.
+ */
+export async function exportStudentsHandler(req, res) {
+  const students = await listStudents(req.user.schoolId, req.query);
+  const columns = [
+    ["Admission Number", (student) => student.admissionNumber],
+    ["First Name", (student) => student.firstName],
+    ["Middle Name", (student) => student.middleName],
+    ["Last Name", (student) => student.lastName],
+    ["Gender", (student) => student.gender],
+    ["Class", (student) => student.classId?.name || ""],
+    ["Status", (student) => student.status],
+    ["Date of Birth", (student) => student.dateOfBirth],
+    ["Enrollment Date", (student) => student.enrollmentDate],
+    ["Phone", (student) => student.phone],
+    ["Email", (student) => student.email],
+    ["Address", (student) => student.address],
+  ];
+
+  const escapeCell = (value) => {
+    let text = value instanceof Date
+      ? value.toISOString().slice(0, 10)
+      : value == null
+        ? ""
+        : String(value);
+    if (/^[\\s]*[=+@\\-]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  };
+
+  const csv = [
+    columns.map(([label]) => escapeCell(label)).join(","),
+    ...students.map((student) =>
+      columns.map(([, read]) => escapeCell(read(student))).join(",")
+    ),
+  ].join("\r\n");
+
+  const filename = "edutrack-student-register-" +
+    new Date().toISOString().slice(0, 10) + ".csv";
+
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  res.status(200).send("\\uFEFF" + csv);
+}

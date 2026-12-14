@@ -17,6 +17,7 @@ import {
   createStudent,
   deleteStudent,
   getStudents,
+  exportStudents,
   updateStudent,
   generateStudentLoginAccounts,
   resetStudentPassword,
@@ -37,6 +38,7 @@ import {
   Plus,
   Search,
   Upload,
+  Download,
   KeyRound,
   Printer,
   Copy,
@@ -149,6 +151,7 @@ export default function SchoolAdminStudentsPage() {
   const [pageError, setPageError] = useState("");
   const [actionError, setActionError] = useState("");
   const [search, setSearch] = useState("");
+  const [exportingStudents, setExportingStudents] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -337,6 +340,17 @@ export default function SchoolAdminStudentsPage() {
     }
 
     return "";
+  }
+
+  async function handleExportStudents() {
+    try {
+      setExportingStudents(true);
+      await exportStudents({ search: search.trim() || undefined });
+    } catch (error) {
+      setActionError(getErrorMessage(error, "Failed to export student register."));
+    } finally {
+      setExportingStudents(false);
+    }
   }
 
   async function handleCreateStudent() {
@@ -828,6 +842,16 @@ export default function SchoolAdminStudentsPage() {
             </div>
 
             <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => void handleExportStudents()}
+                disabled={exportingStudents || students.length === 0}
+                className="btn-secondary disabled:opacity-50"
+              >
+                <Download size={16} className="mr-2" />
+                {exportingStudents ? "Exporting..." : "Export Register"}
+              </button>
+
               <button
                 type="button"
                 onClick={() => void loadStudents()}
