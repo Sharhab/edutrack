@@ -12,6 +12,7 @@ import EmptyState from "../../../../components/ui/EmptyState";
 import FormInput from "../../../../components/ui/FormInput";
 import StudentForm from "../../../../components/students/StudentForm";
 import StudentsTable from "../../../../components/students/StudentTable";
+import StudentClassAssignmentTool from "../../../../components/students/StudentClassAssignmentTool";
 
 import {
   createStudent,
@@ -874,6 +875,8 @@ export default function SchoolAdminStudentsPage() {
               </button>
             </div>
           </div>
+
+          <StudentClassAssignmentTool onComplete={() => void loadStudents()} />
 
           <StudentsTable
             data={filteredStudents}
