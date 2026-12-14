@@ -15,6 +15,7 @@ import {
   generateStudentLoginAccountsHandler,
   resetStudentPasswordHandler,
   regenerateStudentLoginCredentialsHandler,
+  bulkAssignStudentClassesHandler,
 } from "./student.controller.js";
 
 import {
@@ -51,6 +52,11 @@ router.post(
  * BULK UPSERT JSON
  * ==========================================
  */
+
+router.post(
+  "/bulk-class-assign",
+  asyncHandler(bulkAssignStudentClassesHandler)
+);
 
 router.post(
   "/bulk-upsert",
