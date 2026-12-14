@@ -1328,7 +1328,7 @@ return {
 
 /**
  * Assign existing, currently unassigned students to classes by admission number.
- * All rows are prevalidated before any write; assigned students are never overwritten.
+ * Preflight validation and updates run in one transaction; assigned students are never overwritten.
  */
 export async function bulkAssignStudentClasses(assignments, schoolId) {
   if (!Array.isArray(assignments) || assignments.length === 0 || assignments.length > 500) {
@@ -1349,62 +1349,79 @@ export async function bulkAssignStudentClasses(assignments, schoolId) {
     throw new ApiError(400, "The file contains duplicate admission numbers");
   }
 
-  const classNames = [...new Set(normalized.map((row) => row.className.toLowerCase()))];
-  const classDocs = await ClassModel.find({
-    schoolId,
-    name: { $in: normalized.map((row) => row.className) },
-  }).select("_id name");
+  const session = await mongoose.startSession();
+  let summary;
 
-  const classMap = new Map(classDocs.map((item) => [item.name.trim().toLowerCase(), item]));
-  const missingClasses = [...new Set(normalized
-    .filter((row) => !classMap.has(row.className.toLowerCase()))
-    .map((row) => row.className))];
+  try {
+    await session.withTransaction(async () => {
+      const classDocs = await ClassModel.find({ schoolId })
+        .select("_id name")
+        .session(session);
+      const classMap = new Map(
+        classDocs.map((item) => [String(item.name).trim().toLowerCase(), item])
+      );
 
-  if (missingClasses.length) {
-    throw new ApiError(400, `Class not found in this school: ${missingClasses.join(", ")}`);
-  }
+      const missingClasses = [...new Set(normalized
+        .filter((row) => !classMap.has(row.className.toLowerCase()))
+        .map((row) => row.className))];
 
-  const students = await Student.find({
-    schoolId,
-    admissionNumber: { $in: admissionNumbers },
-  }).select("_id admissionNumber classId firstName middleName lastName");
+      if (missingClasses.length) {
+        throw new ApiError(400, `Class not found in this school: ${missingClasses.join(", ")}`);
+      }
 
-  const studentMap = new Map(students.map((student) => [student.admissionNumber, student]));
-  const missingStudents = admissionNumbers.filter((number) => !studentMap.has(number));
-  const alreadyAssigned = students
-    .filter((student) => student.classId)
-    .map((student) => student.admissionNumber);
-
-  if (missingStudents.length || alreadyAssigned.length) {
-    const details = [];
-    if (missingStudents.length) details.push(`Unknown admission numbers: ${missingStudents.join(", ")}`);
-    if (alreadyAssigned.length) details.push(`Already assigned (left unchanged): ${alreadyAssigned.join(", ")}`);
-    throw new ApiError(409, details.join(". "));
-  }
-
-  const operations = normalized.map((row) => ({
-    updateOne: {
-      filter: {
-        _id: studentMap.get(row.admissionNumber)._id,
+      const students = await Student.find({
         schoolId,
-        admissionNumber: row.admissionNumber,
-        $or: [{ classId: null }, { classId: { $exists: false } }],
-      },
-      update: { $set: { classId: classMap.get(row.className.toLowerCase())._id } },
-    },
-  }));
+        admissionNumber: { $in: admissionNumbers },
+      })
+        .select("_id admissionNumber classId")
+        .session(session);
 
-  const result = await Student.bulkWrite(operations, { ordered: true });
-  if (result.modifiedCount !== normalized.length) {
-    throw new ApiError(409, "Some student records changed during assignment. Refresh the register and retry.");
+      const studentMap = new Map(students.map((student) => [student.admissionNumber, student]));
+      const missingStudents = admissionNumbers.filter((number) => !studentMap.has(number));
+      const alreadyAssigned = students
+        .filter((student) => student.classId)
+        .map((student) => student.admissionNumber);
+
+      if (missingStudents.length || alreadyAssigned.length) {
+        const details = [];
+        if (missingStudents.length) details.push(`Unknown admission numbers: ${missingStudents.join(", ")}`);
+        if (alreadyAssigned.length) details.push(`Already assigned (left unchanged): ${alreadyAssigned.join(", ")}`);
+        throw new ApiError(409, details.join(". "));
+      }
+
+      const operations = normalized.map((row) => ({
+        updateOne: {
+          filter: {
+            _id: studentMap.get(row.admissionNumber)._id,
+            schoolId,
+            admissionNumber: row.admissionNumber,
+            $or: [{ classId: null }, { classId: { $exists: false } }],
+          },
+          update: { $set: { classId: classMap.get(row.className.toLowerCase())._id } },
+        },
+      }));
+
+      const result = await Student.bulkWrite(operations, {
+        ordered: true,
+        session,
+      });
+
+      if (result.modifiedCount !== normalized.length) {
+        throw new ApiError(409, "Some student records changed during assignment. The batch was rolled back; refresh the register and retry.");
+      }
+
+      summary = {
+        requested: normalized.length,
+        assigned: result.modifiedCount,
+        classBreakdown: normalized.reduce((counts, row) => {
+          counts[row.className] = (counts[row.className] || 0) + 1;
+          return counts;
+        }, {}),
+      };
+    });
+
+    return summary;
+  } finally {
+    await session.endSession();
   }
-
-  return {
-    requested: normalized.length,
-    assigned: result.modifiedCount,
-    classBreakdown: normalized.reduce((summary, row) => {
-      summary[row.className] = (summary[row.className] || 0) + 1;
-      return summary;
-    }, {}),
-  };
 }
