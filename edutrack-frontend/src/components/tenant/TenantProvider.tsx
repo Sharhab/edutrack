@@ -168,11 +168,13 @@ export function TenantProvider({
       return;
     }
 
-    if (!user.schoolId) return;
+    // The branding endpoint derives the school from the authenticated token.
+    // Student login payloads may omit schoolId, so do not block this request
+    // on a client-side schoolId field.
 
     let cancelled = false;
 
-    async function loadTeacherParentBranding() {
+    async function loadAuthenticatedSchoolUserBranding() {
       try {
         const branding = await getSchoolBranding();
 
@@ -192,7 +194,7 @@ export function TenantProvider({
             saveResolvedTenant(updated);
           } catch (error) {
             console.error(
-              "Failed to save teacher/parent/student branding:",
+              "Failed to save authenticated school-user branding:",
               error
             );
           }
@@ -202,14 +204,14 @@ export function TenantProvider({
       } catch (error) {
         if (!cancelled) {
           console.error(
-            "Failed to load teacher/parent/student branding:",
+            "Failed to load authenticated school-user branding:",
             error
           );
         }
       }
     }
 
-    void loadTeacherParentBranding();
+    void loadAuthenticatedSchoolUserBranding();
 
     return () => {
       cancelled = true;
