@@ -170,3 +170,25 @@ export async function regenerateStudentLoginCredentials(params: {
 
   return data.data;
 }
+
+
+/** Download the authenticated school's student register as CSV. */
+export async function exportStudents(params?: {
+  search?: string;
+  classId?: string;
+  status?: string;
+}) {
+  const response = await api.get("/students/export", {
+    params,
+    responseType: "blob",
+  });
+  const blob = new Blob([response.data], { type: "text/csv;charset=utf-8;" });
+  const url = window.URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `edutrack-student-register-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.URL.revokeObjectURL(url);
+}
