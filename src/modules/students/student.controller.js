@@ -13,6 +13,7 @@ import {
   generateMissingStudentLoginAccounts,
   resetStudentPassword,
   regenerateStudentLoginCredentials,
+  bulkAssignStudentClasses,
 } from "./student.service.js";
 import { logSchoolAdminActivity } from "../school-monitoring/school-admin-activity.service.js";
 
@@ -293,4 +294,29 @@ export async function exportStudentsHandler(req, res) {
   res.setHeader("Content-Type", "text/csv; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
   res.status(200).send("\\uFEFF" + csv);
+}
+
+
+export async function bulkAssignStudentClassesHandler(req, res, next) {
+  try {
+    const assignments = req.body?.assignments;
+    const data = await bulkAssignStudentClasses(assignments, req.user.schoolId);
+
+    await logSchoolAdminActivity({
+      user: req.user,
+      action: "students_bulk_class_assigned",
+      module: "students",
+      description: "Assigned existing unassigned students to classes",
+      entityType: "Student",
+      metadata: { requested: data.requested, assigned: data.assigned, classBreakdown: data.classBreakdown },
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Student class assignments completed",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
 }
