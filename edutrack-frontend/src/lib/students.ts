@@ -192,3 +192,14 @@ export async function exportStudents(params?: {
   anchor.remove();
   window.URL.revokeObjectURL(url);
 }
+
+
+export type StudentClassAssignment = {
+  admissionNumber: string;
+  className: string;
+};
+
+export async function bulkAssignStudentClasses(assignments: StudentClassAssignment[]) {
+  const { data } = await api.post("/students/bulk-class-assign", { assignments });
+  return data?.data ?? data;
+}
