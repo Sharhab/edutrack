@@ -155,11 +155,16 @@ export function TenantProvider({
     }
   }, []);
 
-  // Load authoritative branding for teachers and parents.
+  // Load authoritative branding for teachers, parents and students.
+  // The branding endpoint explicitly allows all three school-user roles.
   useEffect(() => {
     if (!authHydrated || !token || !user) return;
 
-    if (user.role !== "teacher" && user.role !== "parent") {
+    if (
+      user.role !== "teacher" &&
+      user.role !== "parent" &&
+      user.role !== "student"
+    ) {
       return;
     }
 
@@ -187,7 +192,7 @@ export function TenantProvider({
             saveResolvedTenant(updated);
           } catch (error) {
             console.error(
-              "Failed to save teacher/parent branding:",
+              "Failed to save teacher/parent/student branding:",
               error
             );
           }
@@ -197,7 +202,7 @@ export function TenantProvider({
       } catch (error) {
         if (!cancelled) {
           console.error(
-            "Failed to load teacher/parent branding:",
+            "Failed to load teacher/parent/student branding:",
             error
           );
         }
