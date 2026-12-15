@@ -2,6 +2,7 @@ import { Term } from "./term.model.js";
 import { Session } from "../sessions/session.model.js";
 import { School } from "../schools/school.model.js";
 import { ApiError } from "../../utils/apiError.js";
+import { finalizePendingTermlyActivation } from "../billing/paystack.service.js";
 
 const STANDARD_TERM_ORDER = {
   "first term": 1,
@@ -275,6 +276,16 @@ export async function updateTermDates(
   }
 
   await term.save();
+
+  // If this is the configured current session, a verified paid termly
+  // subscription can now be activated against the real closing date.
+  try {
+    await finalizePendingTermlyActivation(schoolId);
+  } catch (error) {
+    // Keep academic setup usable if the saved date is still not eligible
+    // (for example, it is not later than the verified payment date).
+    if (error?.statusCode !== 409) throw error;
+  }
 
   return Term.findOne({
     _id: term._id,
