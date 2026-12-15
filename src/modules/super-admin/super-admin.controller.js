@@ -1,4 +1,8 @@
 import { updateSchoolSchema } from "../schools/school.validation.js";
+import { createSessionSchema } from "../sessions/session.validation.js";
+import { createTermSchema, updateTermDatesSchema } from "../terms/term.validation.js";
+import { createSession, listSessions, setCurrentSession } from "../sessions/session.service.js";
+import { createTerm, listTerms, setCurrentTerm, updateTermDates } from "../terms/term.service.js";
 import { controlTenantSchema } from "./super-admin.validation.js";
 import {
   controlTenant,
@@ -102,4 +106,46 @@ export async function schoolMonitoringHandler(req, res) {
     message: "School monitoring data fetched successfully",
     data,
   });
+}
+
+
+// Super Admin academic-period management. The target school is resolved
+// explicitly from the tenant ID; these handlers do not rely on tenant middleware.
+export async function listTenantSessionsHandler(req, res) {
+  const data = await listSessions(req.params.id);
+  res.json({ success: true, data });
+}
+
+export async function createTenantSessionHandler(req, res) {
+  const parsed = createSessionSchema.parse(req.body);
+  const data = await createSession(parsed, req.params.id);
+  res.status(201).json({ success: true, message: "School session created", data });
+}
+
+export async function setTenantCurrentSessionHandler(req, res) {
+  const data = await setCurrentSession(req.params.sessionId, req.params.id);
+  res.json({ success: true, message: "Current session updated", data });
+}
+
+export async function listTenantTermsHandler(req, res) {
+  const sessionId = req.query.sessionId ? String(req.query.sessionId) : undefined;
+  const data = await listTerms(req.params.id, sessionId);
+  res.json({ success: true, data });
+}
+
+export async function createTenantTermHandler(req, res) {
+  const parsed = createTermSchema.parse(req.body);
+  const data = await createTerm(parsed, req.params.id);
+  res.status(201).json({ success: true, message: "School term created", data });
+}
+
+export async function updateTenantTermDatesHandler(req, res) {
+  const parsed = updateTermDatesSchema.parse(req.body);
+  const data = await updateTermDates(req.params.termId, req.params.id, parsed);
+  res.json({ success: true, message: "Term dates updated", data });
+}
+
+export async function setTenantCurrentTermHandler(req, res) {
+  const data = await setCurrentTerm(req.params.termId, req.params.id);
+  res.json({ success: true, message: "Current term updated", data });
 }
