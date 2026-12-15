@@ -130,6 +130,14 @@ export async function createTerm(payload, schoolId) {
     });
   }
 
+  if (session.isCurrent || payload.isCurrent) {
+    try {
+      await finalizePendingTermlyActivation(schoolId);
+    } catch (error) {
+      if (error?.statusCode !== 409) throw error;
+    }
+  }
+
   return term;
 }
 
