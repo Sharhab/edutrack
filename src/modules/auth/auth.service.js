@@ -106,7 +106,7 @@ export async function loginUser({ identifier, email, password }) {
       name: `${user.firstName || ""} ${user.lastName || ""}`.trim(),
       email: user.email,
       role: user.role,
-      mustChangePassword: Boolean(user.mustChangePassword),
+      mustChangePassword: user.role === "teacher" ? false : Boolean(user.mustChangePassword),
     },
   };
 }
