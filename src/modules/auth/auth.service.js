@@ -1,4 +1,3 @@
-
 import bcrypt from "bcryptjs";
 
 import { User } from "../users/user.model.js";
@@ -12,123 +11,77 @@ import { ApiError } from "../../utils/apiError.js";
 const INVALID_CREDENTIALS = "Invalid login details";
 
 /**
- * Find a teacher account using Employee ID.
- *
- * Employee IDs are only unique within a school.
- * Never search globally by employeeId.
+ * Find active teacher accounts by Employee ID across schools.
+ * Employee IDs are school-scoped, so the password must disambiguate matches.
  */
-async function findTeacherByEmployeeId({
-  employeeId,
-  tenantSlug,
-}) {
-  if (!tenantSlug) {
-    throw new ApiError(
-      401,
-      "Enter your school's portal address before using Employee ID"
-    );
-  }
-
-  const school = await School.findOne({
-    slug: tenantSlug.trim().toLowerCase(),
-    isActive: true,
-  }).select("_id");
-
-  if (!school) {
-    throw new ApiError(401, INVALID_CREDENTIALS);
-  }
-
-  const teacher = await Teacher.findOne({
-    schoolId: school._id,
+async function findTeacherUsersByEmployeeId(employeeId) {
+  const teachers = await Teacher.find({
     employeeId: employeeId.trim(),
     isActive: true,
     status: "active",
-  }).select("userId");
+  }).select("userId schoolId").limit(20);
 
-  if (!teacher) {
-    throw new ApiError(401, INVALID_CREDENTIALS);
-  }
+  if (!teachers.length) return [];
 
-  const user = await User.findOne({
-    _id: teacher.userId,
-    schoolId: school._id,
+  const activeSchools = await School.find({
+    _id: { $in: teachers.map((teacher) => teacher.schoolId) },
+    isActive: true,
+  }).select("_id");
+
+  const activeSchoolIds = new Set(activeSchools.map((school) => String(school._id)));
+  const candidates = teachers.filter((teacher) => activeSchoolIds.has(String(teacher.schoolId)));
+
+  return User.find({
+    _id: { $in: candidates.map((teacher) => teacher.userId) },
+    schoolId: { $in: candidates.map((teacher) => teacher.schoolId) },
     role: "teacher",
+    isActive: true,
   });
-
-  return user;
 }
 
 /**
  * LOGIN
- *
- * Supports:
- * - Email + password for existing accounts.
- * - Teacher Employee ID + password with school portal slug.
- *
- * Student login remains in its separate student-auth service.
+ * Supports email for existing roles and teacher Employee ID without a portal slug.
  */
-export async function loginUser({
-  identifier,
-  email,
-  tenantSlug,
-  password,
-}) {
-  const loginIdentifier = String(
-    identifier || email || ""
-  ).trim();
+export async function loginUser({ identifier, email, password }) {
+  const loginIdentifier = String(identifier || email || "").trim();
 
   if (!loginIdentifier || !password) {
-    throw new ApiError(
-      400,
-      "Login identifier and password are required"
-    );
+    throw new ApiError(400, "Login identifier and password are required");
   }
 
   let user = null;
+  let passwordVerified = false;
 
   if (loginIdentifier.includes("@")) {
-    // Preserve existing email login for all existing roles.
-    const normalizedEmail = loginIdentifier.toLowerCase();
-
-    user = await User.findOne({
-      email: normalizedEmail,
-    });
+    user = await User.findOne({ email: loginIdentifier.toLowerCase() });
   } else {
-    // Non-email identifiers are treated as teacher Employee IDs.
-    user = await findTeacherByEmployeeId({
-      employeeId: loginIdentifier,
-      tenantSlug,
-    });
+    const candidates = await findTeacherUsersByEmployeeId(loginIdentifier);
+    const validCandidates = [];
+    for (const candidate of candidates) {
+      if (candidate.passwordHash && await bcrypt.compare(password, candidate.passwordHash)) {
+        validCandidates.push(candidate);
+      }
+    }
+    if (validCandidates.length > 1) {
+      throw new ApiError(409, "More than one teacher account matches these credentials. Please sign in with your registered email or contact your school administrator.");
+    }
+    user = validCandidates[0] ?? null;
+    passwordVerified = Boolean(user);
   }
 
-  if (!user) {
-    throw new ApiError(401, INVALID_CREDENTIALS);
+  if (!user) throw new ApiError(401, INVALID_CREDENTIALS);
+  if (!user.isActive) throw new ApiError(403, "Account disabled");
+
+  if (!passwordVerified) {
+    if (!user.passwordHash) throw new ApiError(401, INVALID_CREDENTIALS);
+    const isMatch = await bcrypt.compare(password, user.passwordHash);
+    if (!isMatch) throw new ApiError(401, INVALID_CREDENTIALS);
   }
 
-  if (!user.isActive) {
-    throw new ApiError(403, "Account disabled");
-  }
-
-  if (!user.passwordHash) {
-    throw new ApiError(
-      401,
-      INVALID_CREDENTIALS
-    );
-  }
-
-  const isMatch = await bcrypt.compare(
-    password,
-    user.passwordHash
-  );
-
-  if (!isMatch) {
-    throw new ApiError(401, INVALID_CREDENTIALS);
-  }
-
-  // Update last login.
   user.lastLogin = new Date();
   await user.save();
 
-  // Preserve school administrator login tracking.
   if (user.role === "school_admin" && user.schoolId) {
     try {
       await SchoolAdminLogin.create({
@@ -137,15 +90,11 @@ export async function loginUser({
         loggedInAt: user.lastLogin,
       });
     } catch (error) {
-      console.error(
-        "School admin login tracking failed:",
-        error.message
-      );
+      console.error("School admin login tracking failed:", error.message);
     }
   }
 
   const token = generateToken(user);
-
   return {
     token,
     user: {
@@ -179,78 +128,30 @@ export async function changeUserPassword({
   ];
 
   if (!allowedRoles.includes(authenticatedUser.role)) {
-    throw new ApiError(
-      403,
-      "Your account is not allowed to change its password here"
-    );
+    throw new ApiError(403, "Your account is not allowed to change its password here");
   }
 
   if (authenticatedUser.role !== "super_admin" && !authenticatedUser.schoolId) {
-    throw new ApiError(
-      403,
-      "School account context is missing"
-    );
+    throw new ApiError(403, "School account context is missing");
   }
 
-  const userQuery = {
-    _id: authenticatedUser._id,
-    role: authenticatedUser.role,
-  };
-  if (authenticatedUser.schoolId) {
-    userQuery.schoolId = authenticatedUser.schoolId;
-  }
+  const userQuery = { _id: authenticatedUser._id, role: authenticatedUser.role };
+  if (authenticatedUser.schoolId) userQuery.schoolId = authenticatedUser.schoolId;
 
   const user = await User.findOne(userQuery);
+  if (!user) throw new ApiError(404, "Account not found");
+  if (!user.isActive) throw new ApiError(403, "Account disabled");
+  if (!user.passwordHash) throw new ApiError(400, "Password is not configured for this account");
 
-  if (!user) {
-    throw new ApiError(404, "Account not found");
-  }
+  const isCurrentPasswordValid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!isCurrentPasswordValid) throw new ApiError(400, "Current password is incorrect");
 
-  if (!user.isActive) {
-    throw new ApiError(403, "Account disabled");
-  }
+  const isSamePassword = await bcrypt.compare(newPassword, user.passwordHash);
+  if (isSamePassword) throw new ApiError(400, "New password must be different from the current password");
 
-  if (!user.passwordHash) {
-    throw new ApiError(
-      400,
-      "Password is not configured for this account"
-    );
-  }
-
-  const isCurrentPasswordValid = await bcrypt.compare(
-    currentPassword,
-    user.passwordHash
-  );
-
-  if (!isCurrentPasswordValid) {
-    throw new ApiError(
-      400,
-      "Current password is incorrect"
-    );
-  }
-
-  const isSamePassword = await bcrypt.compare(
-    newPassword,
-    user.passwordHash
-  );
-
-  if (isSamePassword) {
-    throw new ApiError(
-      400,
-      "New password must be different from the current password"
-    );
-  }
-
-  user.passwordHash = await bcrypt.hash(
-    newPassword,
-    12
-  );
-
+  user.passwordHash = await bcrypt.hash(newPassword, 12);
   user.passwordChangedAt = new Date();
-
-  // Completing a password change clears the first-login requirement.
   user.mustChangePassword = false;
-
   await user.save();
 
   return { success: true };
