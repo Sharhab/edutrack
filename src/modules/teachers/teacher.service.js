@@ -137,7 +137,7 @@ export async function createTeacher(payload, schoolId) {
       lastName,
       ...(email ? { email } : {}),
       passwordHash,
-      mustChangePassword: true,
+      mustChangePassword: false,
       isActive,
     });
 
@@ -216,7 +216,7 @@ export async function createTeacher(payload, schoolId) {
         employeeId,
         email: email || null,
         temporaryPassword,
-        mustChangePassword: true,
+        mustChangePassword: false,
       },
     };
   } catch (error) {
@@ -897,7 +897,7 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         ...(email ? { email } : {}),
         ...(phone ? { phone } : {}),
         passwordHash,
-        mustChangePassword: true,
+        mustChangePassword: false,
         isActive: status === "active",
       });
 
@@ -923,7 +923,7 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         employeeId,
         action: "created",
         temporaryPassword,
-        mustChangePassword: true,
+        mustChangePassword: false,
       });
 
       if (email) {
@@ -1052,7 +1052,7 @@ export async function resetTeacherPassword(
 
   user.passwordHash = newHash;
 user.passwordChangedAt = new Date();
-user.mustChangePassword = true;
+user.mustChangePassword = false;
 
 await user.save();
   

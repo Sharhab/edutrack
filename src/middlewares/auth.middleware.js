@@ -40,7 +40,9 @@ export async function protect(req, res, next) {
 
     // Accounts issued temporary credentials may only inspect their session,
     // log out, or change the password until the first-login requirement is cleared.
-    if (user.mustChangePassword) {
+    // Teachers may enter their dashboard immediately and change their password whenever they choose.
+    // Keep first-login enforcement for other account roles.
+    if (user.mustChangePassword && user.role !== "teacher") {
       const requestPath = String(req.originalUrl || req.path || "").split("?")[0];
       const allowedPasswordSetupSuffixes = [
         "/auth/me",
