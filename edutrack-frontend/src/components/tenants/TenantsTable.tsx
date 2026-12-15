@@ -11,9 +11,11 @@ import {
   Trash2,
   Settings,
   ExternalLink,
-  KeyRound,\n  CalendarDays,
+  KeyRound,
+  CalendarDays,
 } from "lucide-react";
-import PlanBadge from "../../components/tenants/PlanBadge";\nimport Link from "next/link";
+import PlanBadge from "../../components/tenants/PlanBadge";
+import Link from "next/link";
 
 type TenantsTableProps = {
   data: Tenant[];
