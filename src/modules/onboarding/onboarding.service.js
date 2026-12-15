@@ -218,8 +218,28 @@ export async function syncSchoolBilling(schoolId, subscription) {
     school.isActive = true;
     school.onboardingStatus = "active";
   } else if (subscription.status === "pending") {
+    // A verified Paystack termly payment may be waiting only for the
+    // school to configure its academic term closing date. Keep that
+    // tenant resolvable so its school admin can complete setup; the
+    // billingGuard still restricts this state to academic setup routes.
+    const verifiedPaidSetupPending = await SubPayment.exists({
+      schoolId: school._id,
+      status: "success",
+      reconciled: false,
+      "metadata.purpose": "edutrack_subscription",
+      "metadata.action": "new_subscription",
+      "metadata.billingCycle": "termly",
+      "metadata.activationPendingReason": "academic_term_dates_required",
+    });
+
     school.billingStatus = "pending_payment";
-    school.isActive = false;
+    if (verifiedPaidSetupPending) {
+      school.isActive = true;
+      school.onboardingStatus = "payment_initiated";
+    } else {
+      // An unpaid checkout must remain blocked.
+      school.isActive = false;
+    }
   } else {
     school.billingStatus = "expired";
     school.isActive = false;
