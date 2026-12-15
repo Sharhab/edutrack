@@ -11,7 +11,14 @@ import {
   updateTenantHandler,
   schoolMonitoringHandler,
   listSchoolAdminsHandler,
-  resetSchoolAdminPasswordHandler,\n  listTenantSessionsHandler,\n  createTenantSessionHandler,\n  setTenantCurrentSessionHandler,\n  listTenantTermsHandler,\n  createTenantTermHandler,\n  updateTenantTermDatesHandler,\n  setTenantCurrentTermHandler,
+  resetSchoolAdminPasswordHandler,
+  listTenantSessionsHandler,
+  createTenantSessionHandler,
+  setTenantCurrentSessionHandler,
+  listTenantTermsHandler,
+  createTenantTermHandler,
+  updateTenantTermDatesHandler,
+  setTenantCurrentTermHandler,
 } from "./super-admin.controller.js";
 import { createSchool } from "../schools/school.controller.js";
 
@@ -39,9 +46,6 @@ router.patch(
   asyncHandler(controlTenantHandler)
 );
 
-export default router;
-
-
 // Academic sessions and term dates for a selected tenant.
 router.get("/tenants/:id/academic/sessions", asyncHandler(listTenantSessionsHandler));
 router.post("/tenants/:id/academic/sessions", asyncHandler(createTenantSessionHandler));
@@ -50,3 +54,5 @@ router.get("/tenants/:id/academic/terms", asyncHandler(listTenantTermsHandler));
 router.post("/tenants/:id/academic/terms", asyncHandler(createTenantTermHandler));
 router.patch("/tenants/:id/academic/terms/:termId/dates", asyncHandler(updateTenantTermDatesHandler));
 router.patch("/tenants/:id/academic/terms/:termId/current", asyncHandler(setTenantCurrentTermHandler));
+
+export default router;
