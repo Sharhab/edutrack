@@ -154,6 +154,75 @@ export async function verifyPaystackHandler(req, res) {
 }
 
 /**
+ * Verify and reconcile an existing EduTrack subscription payment from
+ * the Super Admin billing area. This route intentionally does not require
+ * a school tenant context; the saved payment reference resolves the school.
+ */
+export async function verifySuperAdminSubscriptionPaymentHandler(req, res) {
+  const reference = String(req.params.reference || "").trim();
+
+  if (!reference) {
+    throw new ApiError(400, "Payment reference is required");
+  }
+
+  const paymentRecord = await SubPayment.findOne({
+    reference,
+    "metadata.purpose": "edutrack_subscription",
+  });
+
+  if (!paymentRecord) {
+    throw new ApiError(404, "EduTrack subscription payment was not found");
+  }
+
+  if (paymentRecord.status === "success" && paymentRecord.reconciled === true) {
+    return res.status(200).json({
+      success: true,
+      message: "Payment was already verified and reconciled",
+      data: {
+        reference,
+        status: paymentRecord.status,
+        reconciled: true,
+        schoolId: String(paymentRecord.schoolId),
+      },
+    });
+  }
+
+  const verification = await verifyPaystackPayment(reference);
+  const transaction = verification?.data;
+
+  if (
+    verification?.status !== true ||
+    String(transaction?.reference || "") !== reference
+  ) {
+    throw new ApiError(400, "Paystack could not confirm this payment reference");
+  }
+
+  if (String(transaction?.status || "").toLowerCase() !== "success") {
+    throw new ApiError(
+      409,
+      "Paystack has not confirmed a successful payment. No subscription changes were made."
+    );
+  }
+
+  // handlePaystackWebhook performs the authoritative metadata, amount,
+  // currency, school and subscription checks, then reconciles idempotently.
+  const result = await handlePaystackWebhook({
+    event: "charge.success",
+    data: transaction,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: result.activationPending
+      ? "Payment verified. The school must finish academic term setup before activation."
+      : result.alreadyProcessed
+        ? "Payment was already verified and processed"
+        : "Payment verified and subscription reconciled successfully",
+    data: result,
+  });
+}
+
+/**
  * SUBSCRIPTIONS
  */
 

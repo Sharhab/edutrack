@@ -16,6 +16,7 @@ import {
   listPaymentsHandler,
   listSubscriptionsHandler,
   updateSubscriptionHandler,
+  verifySuperAdminSubscriptionPaymentHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -53,6 +54,12 @@ router.patch(
 router.delete(
   "/subscriptions/:id",
   asyncHandler(deleteSubscriptionHandler)
+);
+
+// Verify an existing subscription payment without tenant resolution.
+router.get(
+  "/paystack/verify/:reference",
+  asyncHandler(verifySuperAdminSubscriptionPaymentHandler)
 );
 
 // Payments
