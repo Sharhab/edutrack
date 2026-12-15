@@ -696,6 +696,26 @@ if (!paymentRecord.paidAt && transaction?.paid_at) {
       // Recover a payment marked successful before reconciliation completed.
       // Do not calculate another billing period from an uncertain state.
       if (paymentRecord.status === "success") {
+        if (
+          !paymentRecord.reconciled &&
+          action === "new_subscription" &&
+          intendedCycle === "termly" &&
+          paymentRecord.metadata?.activationPendingReason === "academic_term_dates_required" &&
+          school.onboardingStatus === "payment_initiated"
+        ) {
+          result = {
+            alreadyPaid: true,
+            activationPending: true,
+            setupRequired: true,
+            reference,
+            schoolId: String(school._id),
+            message: "Payment is verified. Complete academic setup to unlock the dashboard.",
+          };
+          receiptPaymentId = paymentRecord._id;
+          receiptSchoolId = school._id;
+          return;
+        }
+
         const schoolAlreadyMatches =
           subscription.status === "active" &&
           subscription.plan === intendedPlan &&
@@ -871,6 +891,7 @@ const startsAt =
         };
         paymentRecord.metadata = {
           ...(paymentRecord.metadata || {}),
+          action: "new_subscription",
           activationPendingReason: "academic_term_dates_required",
         };
         await paymentRecord.save({ session });
