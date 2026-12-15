@@ -37,3 +37,11 @@ export async function setCurrentTerm(id: string) {
   return res.data?.data ?? res.data;
 }
 
+export async function updateTermDates(
+  id: string,
+  payload: { startDate?: string; endDate?: string }
+) {
+  const res = await api.patch(`/terms/${id}`, payload);
+  return res.data?.data ?? res.data;
+}
+
