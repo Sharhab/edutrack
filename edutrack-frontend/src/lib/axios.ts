@@ -63,12 +63,20 @@ api.interceptors.response.use(
       method: error.config?.method,
     });
 
-    // Don't automatically logout here.
-    //
-    // Some requests can legitimately return 401,
-    // and automatically clearing the session can create
-    // redirect loops.
+    // A verified termly payment with missing academic dates grants
+    // the school admin setup-only access. Send them directly to the
+    // academic-period page; setup API calls remain allowed by the backend.
+    if (
+      typeof window !== "undefined" &&
+      error.response?.status === 403 &&
+      error.response?.data?.code === "PAID_SETUP_REQUIRED" &&
+      window.location.pathname !== "/school-admin/academic-periods"
+    ) {
+      window.location.assign("/school-admin/academic-periods");
+    }
 
+    // Don't automatically logout here. Some requests can legitimately
+    // return 401, and clearing the session can create redirect loops.
     return Promise.reject(error);
   }
 );
