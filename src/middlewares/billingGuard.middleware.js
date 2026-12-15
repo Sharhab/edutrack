@@ -1,11 +1,9 @@
-
 import { School } from "../modules/schools/school.model.js";
+import { SubPayment } from "../modules/billing/sub-payment.model.js";
 
 export async function billingGuard(req, res, next) {
   try {
-    const schoolId =
-      req.user?.schoolId ||
-      req.tenant?.schoolId;
+    const schoolId = req.user?.schoolId || req.tenant?.schoolId;
 
     if (!schoolId) {
       return res.status(403).json({
@@ -25,21 +23,56 @@ export async function billingGuard(req, res, next) {
 
     const now = new Date();
 
+    // A verified termly payment without configured closing dates is a
+    // paid setup state, not an expired subscription. Only the school admin
+    // may enter the academic setup routes until activation is finalized.
+    const pendingPaidTermlySetup =
+      school.onboardingStatus === "payment_initiated" &&
+      school.subscriptionStatus === "pending" &&
+      school.billingStatus === "pending_payment" &&
+      school.billingCycle === "termly" &&
+      await SubPayment.exists({
+        schoolId: school._id,
+        status: "success",
+        reconciled: false,
+        "metadata.purpose": "edutrack_subscription",
+        "metadata.action": "new_subscription",
+        "metadata.billingCycle": "termly",
+      });
+
+    if (pendingPaidTermlySetup) {
+      const isAcademicSetupRoute =
+        /^\/(sessions|terms)(?:\/|$)/.test(req.path);
+
+      if (req.user?.role === "school_admin" && isAcademicSetupRoute) {
+        req.school = school;
+        req.billing = {
+          status: "payment_verified_setup_required",
+          isTrial: false,
+          setupOnly: true,
+          daysLeft: null,
+        };
+        return next();
+      }
+
+      return res.status(403).json({
+        success: false,
+        code: "PAID_SETUP_REQUIRED",
+        message:
+          "Your payment is verified. Complete your academic session and term closing dates to unlock the full school dashboard.",
+        setupRequired: true,
+        allowedRoutes: ["/sessions", "/terms"],
+      });
+    }
+
     const trialExpired =
       school.subscriptionStatus === "trial" &&
-      (
-        !school.trialEndsAt ||
-        new Date(school.trialEndsAt) <= now
-      );
+      (!school.trialEndsAt || new Date(school.trialEndsAt) <= now);
 
     const paidSubscriptionExpired =
-      ["active", "past_due"].includes(
-        school.subscriptionStatus
-      ) &&
-      (
-        !school.subscriptionExpiresAt ||
-        new Date(school.subscriptionExpiresAt) <= now
-      );
+      ["active", "past_due"].includes(school.subscriptionStatus) &&
+      (!school.subscriptionExpiresAt ||
+        new Date(school.subscriptionExpiresAt) <= now);
 
     const subscriptionBlocked = [
       "expired",
@@ -47,46 +80,33 @@ export async function billingGuard(req, res, next) {
       "suspended",
     ].includes(school.subscriptionStatus);
 
-    if (
-      trialExpired ||
-      paidSubscriptionExpired ||
-      subscriptionBlocked
-    ) {
+    if (trialExpired || paidSubscriptionExpired || subscriptionBlocked) {
       school.billingStatus = "expired";
       school.subscriptionStatus = "expired";
       school.onboardingStatus = "suspended";
       school.isActive = false;
       school.isTrial = false;
-
       await school.save();
 
       return res.status(403).json({
         success: false,
-        code: trialExpired
-          ? "TRIAL_EXPIRED"
-          : "SUBSCRIPTION_REQUIRED",
+        code: trialExpired ? "TRIAL_EXPIRED" : "SUBSCRIPTION_REQUIRED",
         message: trialExpired
           ? "Your free trial has expired. Please upgrade to continue."
           : "Your school's subscription has expired. Please renew to continue.",
       });
     }
 
-    // Preserve school context for downstream handlers.
     req.school = school;
-
     req.billing = {
       status: school.subscriptionStatus || school.billingStatus,
       isTrial: school.subscriptionStatus === "trial",
       daysLeft:
-        school.subscriptionStatus === "trial" &&
-        school.trialEndsAt
+        school.subscriptionStatus === "trial" && school.trialEndsAt
           ? Math.max(
               0,
               Math.ceil(
-                (
-                  new Date(school.trialEndsAt).getTime() -
-                  now.getTime()
-                ) /
+                (new Date(school.trialEndsAt).getTime() - now.getTime()) /
                   (1000 * 60 * 60 * 24)
               )
             )
@@ -96,7 +116,6 @@ export async function billingGuard(req, res, next) {
     return next();
   } catch (error) {
     console.error("❌ BILLING GUARD ERROR:", error);
-
     return res.status(500).json({
       success: false,
       message: "Billing check failed",

@@ -12,6 +12,7 @@ import {
   createTerm,
   getTerms,
   setCurrentTerm,
+  updateTermDates,
 } from "../../../../lib/terms";
 
 function formatDate(value?: string | null) {
@@ -37,6 +38,10 @@ export default function AcademicPeriodsPage() {
   const [termStart, setTermStart] = useState("");
   const [termEnd, setTermEnd] = useState("");
   const [termCurrent, setTermCurrent] = useState(false);
+  const [editingTermId, setEditingTermId] = useState("");
+  const [editingTermStart, setEditingTermStart] = useState("");
+  const [editingTermEnd, setEditingTermEnd] = useState("");
+  const [savingTermDates, setSavingTermDates] = useState(false);
 
   const [loading, setLoading] = useState(true);
   const [savingSession, setSavingSession] = useState(false);
@@ -188,6 +193,41 @@ export default function AcademicPeriodsPage() {
         err?.response?.data?.message ??
           "Could not change the current term."
       );
+    }
+  }
+
+  function startEditingTerm(term: AcademicTerm) {
+    setEditingTermId(term._id);
+    setEditingTermStart(term.startDate ? term.startDate.slice(0, 10) : "");
+    setEditingTermEnd(term.endDate ? term.endDate.slice(0, 10) : "");
+    setError("");
+    setMessage("");
+  }
+
+  async function handleSaveTermDates(term: AcademicTerm) {
+    setError("");
+    setMessage("");
+    if (!editingTermStart || !editingTermEnd) {
+      setError("Enter both the term start date and closing date.");
+      return;
+    }
+    if (editingTermEnd < editingTermStart) {
+      setError("Term closing date must be on or after its start date.");
+      return;
+    }
+    try {
+      setSavingTermDates(true);
+      await updateTermDates(term._id, {
+        startDate: editingTermStart,
+        endDate: editingTermEnd,
+      });
+      setEditingTermId("");
+      await loadData(selectedSessionId);
+      setMessage("Term dates saved. Your full dashboard access will be activated automatically when the required closing date is valid.");
+    } catch (err: any) {
+      setError(err?.response?.data?.message ?? "Could not save term dates.");
+    } finally {
+      setSavingTermDates(false);
     }
   }
 
@@ -456,17 +496,66 @@ export default function AcademicPeriodsPage() {
                   <p className="mt-1 text-sm text-slate-400">
                     {formatDate(term.startDate)} – {formatDate(term.endDate)}
                   </p>
+                  {editingTermId === term._id && (
+                    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                      <label className="text-xs text-slate-400">
+                        Start date
+                        <input
+                          type="date"
+                          value={editingTermStart}
+                          onChange={(event) => setEditingTermStart(event.target.value)}
+                          className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white"
+                        />
+                      </label>
+                      <label className="text-xs text-slate-400">
+                        Closing date
+                        <input
+                          type="date"
+                          min={editingTermStart || undefined}
+                          value={editingTermEnd}
+                          onChange={(event) => setEditingTermEnd(event.target.value)}
+                          className="mt-1 w-full rounded-lg border border-white/10 bg-slate-900 p-2 text-sm text-white"
+                        />
+                      </label>
+                      <div className="flex gap-2 sm:col-span-2">
+                        <button
+                          type="button"
+                          disabled={savingTermDates}
+                          onClick={() => void handleSaveTermDates(term)}
+                          className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                        >
+                          {savingTermDates ? "Saving..." : "Save term dates"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingTermId("")}
+                          className="rounded-lg border border-white/15 px-4 py-2 text-sm text-white"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
-                {!term.isCurrent && (
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => void handleSetCurrentTerm(term)}
+                    onClick={() => startEditingTerm(term)}
                     className="rounded-lg border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/5"
                   >
-                    Set as current
+                    Edit dates
                   </button>
-                )}
+                  {!term.isCurrent && (
+                    <button
+                      type="button"
+                      onClick={() => void handleSetCurrentTerm(term)}
+                      className="rounded-lg border border-white/15 px-4 py-2 text-sm text-white hover:bg-white/5"
+                    >
+                      Set as current
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

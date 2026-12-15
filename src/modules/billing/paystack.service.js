@@ -325,6 +325,112 @@ async function sendVerifiedSubscriptionReceipt(paymentRecord, school) {
 }
 
 /**
+ * Finalize a new termly subscription after its school has configured
+ * a future term closing date. The payment is already verified with
+ * Paystack and stored as successful; this function never charges again.
+ */
+export async function finalizePendingTermlyActivation(schoolId) {
+  const payment = await SubPayment.findOne({
+    schoolId,
+    status: "success",
+    reconciled: false,
+    "metadata.purpose": "edutrack_subscription",
+    "metadata.action": "new_subscription",
+    "metadata.billingCycle": "termly",
+  }).sort({ paidAt: -1, createdAt: -1 });
+
+  if (!payment) {
+    return { activated: false, reason: "no_pending_verified_payment" };
+  }
+  if (!payment.paidAt || !payment.subscriptionId) {
+    throw new ApiError(409, "Verified payment is missing its paid date or subscription reference.");
+  }
+
+  const expiresAt = await calculateSubscriptionExpiry(payment.paidAt, "termly", schoolId);
+  const session = await mongoose.startSession();
+  let result;
+
+  try {
+    await session.withTransaction(async () => {
+      const currentPayment = await SubPayment.findOne({ _id: payment._id, schoolId }).session(session);
+      if (!currentPayment) throw new ApiError(404, "Verified payment record was not found.");
+      if (currentPayment.reconciled === true) {
+        result = { activated: true, alreadyActivated: true };
+        return;
+      }
+      if (
+        currentPayment.status !== "success" ||
+        currentPayment.metadata?.action !== "new_subscription" ||
+        currentPayment.metadata?.billingCycle !== "termly"
+      ) {
+        throw new ApiError(409, "Payment is not eligible for termly activation.");
+      }
+
+      const school = await School.findById(schoolId).session(session);
+      const subscription = await Subscription.findOne({
+        _id: currentPayment.subscriptionId,
+        schoolId,
+      }).session(session);
+      if (!school || !subscription) throw new ApiError(404, "School or subscription record was not found.");
+
+      if (
+        school.subscriptionStatus === "active" &&
+        subscription.status === "active" &&
+        school.subscriptionExpiresAt &&
+        subscription.expiresAt &&
+        new Date(school.subscriptionExpiresAt).getTime() === new Date(subscription.expiresAt).getTime()
+      ) {
+        currentPayment.reconciled = true;
+        currentPayment.reconciledAt = new Date();
+        await currentPayment.save({ session });
+        result = { activated: true, alreadyActivated: true };
+        return;
+      }
+
+      const startsAt = new Date(currentPayment.paidAt);
+      subscription.plan = currentPayment.metadata.plan;
+      subscription.billingCycle = "termly";
+      subscription.status = "active";
+      subscription.isTrial = false;
+      subscription.startsAt = startsAt;
+      subscription.expiresAt = expiresAt;
+      subscription.trialEndsAt = null;
+      subscription.amount = Number(currentPayment.amount);
+      subscription.failedPaymentAttempts = 0;
+      await subscription.save({ session });
+
+      school.plan = subscription.plan;
+      school.billingCycle = "termly";
+      school.subscriptionStatus = "active";
+      school.billingStatus = "active";
+      school.subscriptionStartedAt = startsAt;
+      school.subscriptionExpiresAt = expiresAt;
+      school.trialStartAt = null;
+      school.trialEndsAt = null;
+      school.onboardingStatus = "active";
+      school.isActive = true;
+      await school.save({ session });
+
+      currentPayment.reconciled = true;
+      currentPayment.reconciledAt = new Date();
+      delete currentPayment.metadata.activationPendingReason;
+      await currentPayment.save({ session });
+
+      result = {
+        activated: true,
+        schoolId: String(school._id),
+        plan: subscription.plan,
+        billingCycle: subscription.billingCycle,
+        expiresAt,
+      };
+    });
+  } finally {
+    await session.endSession();
+  }
+  return result;
+}
+
+/**
  * =========================================
  * HANDLE PAYSTACK SUBSCRIPTION WEBHOOK
  *
@@ -590,6 +696,26 @@ if (!paymentRecord.paidAt && transaction?.paid_at) {
       // Recover a payment marked successful before reconciliation completed.
       // Do not calculate another billing period from an uncertain state.
       if (paymentRecord.status === "success") {
+        if (
+          !paymentRecord.reconciled &&
+          action === "new_subscription" &&
+          intendedCycle === "termly" &&
+          paymentRecord.metadata?.activationPendingReason === "academic_term_dates_required" &&
+          school.onboardingStatus === "payment_initiated"
+        ) {
+          result = {
+            alreadyPaid: true,
+            activationPending: true,
+            setupRequired: true,
+            reference,
+            schoolId: String(school._id),
+            message: "Payment is verified. Complete academic setup to unlock the dashboard.",
+          };
+          receiptPaymentId = paymentRecord._id;
+          receiptSchoolId = school._id;
+          return;
+        }
+
         const schoolAlreadyMatches =
           subscription.status === "active" &&
           subscription.plan === intendedPlan &&
@@ -742,11 +868,69 @@ const startsAt =
     ? currentExpiry
     : paidAt;
 
-      const expiresAt = await calculateSubscriptionExpiry(
-        startsAt,
-        intendedCycle,
-        school._id
-      );
+      let expiresAt;
+      try {
+        expiresAt = await calculateSubscriptionExpiry(startsAt, intendedCycle, school._id);
+      } catch (error) {
+        // Paid new termly schools may finish academic setup after checkout.
+        // Keep the verified payment and grant only setup access until then.
+        if (intendedCycle !== "termly" || action !== "new_subscription" || error?.statusCode !== 409) {
+          throw error;
+        }
+
+        paymentRecord.status = "success";
+        paymentRecord.paidAt = paidAt;
+        paymentRecord.reconciled = false;
+        paymentRecord.reconciledAt = null;
+        paymentRecord.gatewayResponse = {
+          status: transaction.status,
+          reference: transaction.reference,
+          amount: transaction.amount,
+          currency: transaction.currency,
+          paid_at: transaction.paid_at,
+        };
+        paymentRecord.metadata = {
+          ...(paymentRecord.metadata || {}),
+          action: "new_subscription",
+          activationPendingReason: "academic_term_dates_required",
+        };
+        await paymentRecord.save({ session });
+
+        subscription.plan = intendedPlan;
+        subscription.billingCycle = intendedCycle;
+        subscription.status = "pending";
+        subscription.isTrial = false;
+        subscription.startsAt = paidAt;
+        subscription.expiresAt = null;
+        subscription.amount = verifiedAmount;
+        await subscription.save({ session });
+
+        school.plan = intendedPlan;
+        school.billingCycle = intendedCycle;
+        school.subscriptionStatus = "pending";
+        school.billingStatus = "pending_payment";
+        school.subscriptionStartedAt = paidAt;
+        school.subscriptionExpiresAt = null;
+        school.trialStartAt = null;
+        school.trialEndsAt = null;
+        school.onboardingStatus = "payment_initiated";
+        school.isActive = true;
+        await school.save({ session });
+
+        result = {
+          processed: true,
+          activationPending: true,
+          setupRequired: true,
+          reference,
+          schoolId: String(school._id),
+          plan: intendedPlan,
+          billingCycle: intendedCycle,
+          message: "Payment verified. Configure your current academic session and term closing date to unlock the full dashboard.",
+        };
+        receiptPaymentId = paymentRecord._id;
+        receiptSchoolId = school._id;
+        return;
+      }
 
       // Save verified payment data in the same transaction.
       paymentRecord.status = "success";

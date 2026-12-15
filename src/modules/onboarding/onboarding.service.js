@@ -894,6 +894,7 @@ if (!school) {
       initiatedAt: new Date(),
       metadata: {
         purpose: "edutrack_subscription",
+        action: "new_subscription",
         plan,
         billingCycle,
         adminEmail: email,
