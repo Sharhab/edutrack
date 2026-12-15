@@ -11,9 +11,9 @@ import {
   Trash2,
   Settings,
   ExternalLink,
-  KeyRound,
+  KeyRound,\n  CalendarDays,
 } from "lucide-react";
-import PlanBadge from "../../components/tenants/PlanBadge";
+import PlanBadge from "../../components/tenants/PlanBadge";\nimport Link from "next/link";
 
 type TenantsTableProps = {
   data: Tenant[];
@@ -319,6 +319,15 @@ export default function TenantsTable({
           title: "Manage",
           render: (row: Tenant) => (
             <div className="flex items-center gap-2">
+              <Link
+                href={`/super-admin/tenants/${row._id}/academic-periods`}
+                className="rounded-xl border border-violet-400/20 bg-violet-500/10 p-2 text-violet-300 transition hover:bg-violet-500/20"
+                title="Manage academic sessions and term dates"
+                aria-label={`Manage academic dates for ${row.schoolName}`}
+              >
+                <CalendarDays size={16} />
+              </Link>
+
               <button
                 type="button"
                 onClick={() => onControl(row)}
