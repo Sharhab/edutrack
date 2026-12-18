@@ -1,7 +1,8 @@
 
 
 import mongoose from "mongoose";
-import { School } from "../schools/school.model.js";\nimport { SchoolGroup } from "../school-groups/school-group.model.js";
+import { School } from "../schools/school.model.js";
+import { SchoolGroup } from "../school-groups/school-group.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
 import { ApiError } from "../../utils/apiError.js";
