@@ -6,7 +6,8 @@ import { Building2, CreditCard, Plus, RefreshCw, Users } from "lucide-react";
 import {
   BillingCycle, GroupBillingQuote, GroupBranch, SchoolGroup,
   createGroupBranch, createSchoolGroup, getGroupBillingQuote,
-  initializeGroupCheckout, listGroupBranches, listMySchoolGroups, verifyGroupCheckout,\n  switchToGroupBranch, returnToHomeSchool,
+  initializeGroupCheckout, listGroupBranches, listMySchoolGroups, verifyGroupCheckout,
+  switchToGroupBranch, returnToHomeSchool,
 } from "../../../../lib/school-groups";
 
 const money = (amount: number | null) => amount == null
@@ -22,7 +23,9 @@ export default function SchoolGroupsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");\n  const [activeBranch, setActiveBranch] = useState<{ groupId: string; branchId: string; branchName: string } | null>(null);\n  const { user, setSession } = useAuth();
+  const [notice, setNotice] = useState("");
+  const [activeBranch, setActiveBranch] = useState<{ groupId: string; branchId: string; branchName: string } | null>(null);
+  const { user, setSession } = useAuth();
   const [groupName, setGroupName] = useState("");
   const [groupSlug, setGroupSlug] = useState("");
   const [branchForm, setBranchForm] = useState({
@@ -55,7 +58,18 @@ export default function SchoolGroupsPage() {
     } finally { setLoading(false); }
   }, [selectedId, cycle]);
 
-  useEffect(() => {\n    try {\n      const saved = sessionStorage.getItem("edutrack-active-group-branch");\n      if (saved) setActiveBranch(JSON.parse(saved));\n    } catch { sessionStorage.removeItem("edutrack-active-group-branch"); }\n    void refresh();\n  }, []);\n\n  useEffect(() => {\n    if (activeBranch) sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(activeBranch));\n    else sessionStorage.removeItem("edutrack-active-group-branch");\n  }, [activeBranch]);
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem("edutrack-active-group-branch");
+      if (saved) setActiveBranch(JSON.parse(saved));
+    } catch { sessionStorage.removeItem("edutrack-active-group-branch"); }
+    void refresh();
+  }, []);
+
+  useEffect(() => {
+    if (activeBranch) sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(activeBranch));
+    else sessionStorage.removeItem("edutrack-active-group-branch");
+  }, [activeBranch]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -116,7 +130,31 @@ export default function SchoolGroupsPage() {
     finally { setBusy(false); }
   }
 
-  async function switchBranch(branch: GroupBranch) {\n    if (!selectedId || !user) return;\n    setBusy(true); setError(""); setNotice("");\n    try {\n      const result = await switchToGroupBranch(selectedId, branch._id);\n      setSession(result.token, user);\n      setActiveBranch({ groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName });\n      setNotice(`You are now working in ${result.context.branchName}.`);\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }\n    finally { setBusy(false); }\n  }\n\n  async function goHome() {\n    if (!activeBranch || !user) return;\n    setBusy(true); setError("");\n    try {\n      const result = await returnToHomeSchool(activeBranch.groupId);\n      setSession(result.token, user);\n      setActiveBranch(null);\n      setNotice("Returned to your original school.");\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }\n    finally { setBusy(false); }\n  }\n\n  async function checkout() {
+  async function switchBranch(branch: GroupBranch) {
+    if (!selectedId || !user) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await switchToGroupBranch(selectedId, branch._id);
+      setSession(result.token, user);
+      setActiveBranch({ groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName });
+      setNotice(`You are now working in ${result.context.branchName}.`);
+    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }
+    finally { setBusy(false); }
+  }
+
+  async function goHome() {
+    if (!activeBranch || !user) return;
+    setBusy(true); setError("");
+    try {
+      const result = await returnToHomeSchool(activeBranch.groupId);
+      setSession(result.token, user);
+      setActiveBranch(null);
+      setNotice("Returned to your original school.");
+    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }
+    finally { setBusy(false); }
+  }
+
+  async function checkout() {
     if (!selectedId || !quote?.supported || !quote.amount) return;
     setBusy(true); setError("");
     try {
@@ -163,7 +201,8 @@ export default function SchoolGroupsPage() {
         {selected && <>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2"><Building2 size={19}/><h2 className="font-semibold">{selected.group.name} branches</h2></div>
-            {activeBranch && <p className="mt-3 rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">Active branch context: <strong>{activeBranch.branchName}</strong>.</p>}\n            {branches.length === 0 ? <p className="mt-4 text-sm text-slate-500">No branches have been added yet.</p> :
+            {activeBranch && <p className="mt-3 rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">Active branch context: <strong>{activeBranch.branchName}</strong>.</p>}
+            {branches.length === 0 ? <p className="mt-4 text-sm text-slate-500">No branches have been added yet.</p> :
               <div className="mt-4 divide-y divide-slate-100">
                 {branches.map((branch) => <div key={branch._id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div><p className="font-medium text-slate-800">{branch.name}</p><p className="text-xs text-slate-500">{branch.address || "Address not provided"} · {branch.slug}</p></div>
