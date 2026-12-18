@@ -6,6 +6,9 @@ import { Subscription } from "./subscription.model.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { Term } from "../terms/term.model.js";
 import { Session } from "../sessions/session.model.js";
+import { GroupPayment } from "../school-groups/group-payment.model.js";
+import { GroupSubscription } from "../school-groups/group-subscription.model.js";
+import { GroupBillingSnapshot } from "../school-groups/group-billing-snapshot.model.js";
 import { sendSubscriptionPaymentReceiptEmail } from "../../services/email.service.js";
 import mongoose from "mongoose";
 
@@ -430,6 +433,142 @@ export async function finalizePendingTermlyActivation(schoolId) {
   return result;
 }
 
+
+async function calculateGroupSubscriptionExpiry(startDate, billingCycle, groupId) {
+  const expiry = new Date(startDate);
+  if (billingCycle === "monthly") {
+    expiry.setMonth(expiry.getMonth() + 1);
+    return expiry;
+  }
+  if (billingCycle === "annually") {
+    expiry.setFullYear(expiry.getFullYear() + 1);
+    return expiry;
+  }
+  if (billingCycle !== "termly") {
+    throw new ApiError(400, "Invalid group billing cycle.");
+  }
+
+  const branches = await School.find({ groupId, isActive: true })
+    .select("_id currentSession")
+    .lean();
+  if (!branches.length) throw new ApiError(409, "The group has no active branches.");
+
+  const branchEndDates = await Promise.all(branches.map(async (branch) => {
+    let session = branch.currentSession
+      ? await Session.findOne({ schoolId: branch._id, name: branch.currentSession }).select("_id").lean()
+      : null;
+    if (!session) {
+      session = await Session.findOne({ schoolId: branch._id, isCurrent: true }).select("_id").lean();
+    }
+    if (!session) {
+      throw new ApiError(409, "Every branch must have a selected academic session before termly group activation.");
+    }
+    const term = await Term.findOne({
+      schoolId: branch._id,
+      sessionId: session._id,
+      endDate: { $gt: expiry },
+    }).sort({ endDate: 1, order: 1 }).select("endDate").lean();
+    if (!term?.endDate || new Date(term.endDate) <= expiry) {
+      throw new ApiError(409, "Every branch must have a future term closing date before termly group activation.");
+    }
+    return new Date(term.endDate);
+  }));
+
+  // The group entitlement ends when the earliest branch term closes,
+  // ensuring no branch receives access beyond its configured academic term.
+  return new Date(Math.min(...branchEndDates.map((date) => date.getTime())));
+}
+
+async function handleGroupSubscriptionWebhook(reference, eventMetadata) {
+  const payment = await GroupPayment.findOne({ reference });
+  if (!payment) throw new ApiError(404, "Group subscription payment was not found.");
+  if (payment.metadata?.purpose !== "edutrack_group_subscription") {
+    throw new ApiError(400, "Payment is not a group subscription payment.");
+  }
+
+  const metadataMatches =
+    String(payment.groupId) === String(eventMetadata.groupId) &&
+    String(payment._id) === String(eventMetadata.groupPaymentId) &&
+    String(payment.snapshotId) === String(eventMetadata.snapshotId) &&
+    String(payment.billingCycle) === String(eventMetadata.billingCycle) &&
+    String(payment.metadata?.snapshotId) === String(eventMetadata.snapshotId);
+  if (!metadataMatches) throw new ApiError(409, "Paystack group metadata does not match the saved payment.");
+
+  const verification = await verifyPaystackPayment(reference);
+  const transaction = verification?.data;
+  if (
+    verification?.status !== true ||
+    transaction?.status !== "success" ||
+    String(transaction?.reference) !== reference ||
+    String(transaction?.currency).toUpperCase() !== "NGN"
+  ) throw new ApiError(409, "Paystack group transaction verification failed.");
+
+  const verifiedAmount = Number(transaction.amount) / 100;
+  if (!Number.isFinite(verifiedAmount) || Math.abs(verifiedAmount - Number(payment.amount)) > 0.01) {
+    throw new ApiError(409, "Verified group payment amount does not match the saved amount.");
+  }
+
+  if (payment.status === "success" && payment.reconciled) {
+    return { alreadyProcessed: true, groupId: String(payment.groupId), reference };
+  }
+
+  const paidAt = transaction.paid_at ? new Date(transaction.paid_at) : new Date();
+  if (Number.isNaN(paidAt.getTime())) throw new ApiError(409, "Invalid Paystack payment date.");
+  const expiresAt = await calculateGroupSubscriptionExpiry(paidAt, payment.billingCycle, payment.groupId);
+  const snapshot = await GroupBillingSnapshot.findById(payment.snapshotId);
+  if (!snapshot || String(snapshot.groupId) !== String(payment.groupId) ||
+      Number(snapshot.amount) !== Number(payment.amount) ||
+      snapshot.billingCycle !== payment.billingCycle) {
+    throw new ApiError(409, "Group billing snapshot does not match the payment.");
+  }
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const currentPayment = await GroupPayment.findOne({ _id: payment._id, reference }).session(session);
+      if (!currentPayment) throw new ApiError(404, "Group payment disappeared during reconciliation.");
+      if (currentPayment.reconciled) return;
+
+      const currentSnapshot = await GroupBillingSnapshot.findById(currentPayment.snapshotId).session(session);
+      if (!currentSnapshot || currentSnapshot.amount !== currentPayment.amount) {
+        throw new ApiError(409, "Group billing snapshot changed during reconciliation.");
+      }
+
+      let groupSubscription = await GroupSubscription.findOne({ groupId: currentPayment.groupId })
+        .sort({ createdAt: -1 }).session(session);
+      if (!groupSubscription) {
+        groupSubscription = new GroupSubscription({ groupId: currentPayment.groupId });
+      }
+      groupSubscription.billingCycle = currentPayment.billingCycle;
+      groupSubscription.status = "active";
+      groupSubscription.amount = currentPayment.amount;
+      groupSubscription.currency = "NGN";
+      groupSubscription.studentCount = currentSnapshot.studentCount;
+      groupSubscription.startsAt = paidAt;
+      groupSubscription.expiresAt = expiresAt;
+      groupSubscription.currentSnapshotId = currentSnapshot._id;
+      groupSubscription.createdBy = currentSnapshot.capturedBy || null;
+      await groupSubscription.save({ session });
+
+      currentPayment.status = "success";
+      currentPayment.paidAt = paidAt;
+      currentPayment.reconciled = true;
+      currentPayment.reconciledAt = new Date();
+      currentPayment.gatewayResponse = {
+        reference,
+        transactionId: transaction.id || null,
+        channel: transaction.channel || "",
+        paidAt: transaction.paid_at || null,
+      };
+      await currentPayment.save({ session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return { activated: true, groupId: String(payment.groupId), reference, expiresAt };
+}
+
 /**
  * =========================================
  * HANDLE PAYSTACK SUBSCRIPTION WEBHOOK
@@ -463,6 +602,9 @@ export async function handlePaystackWebhook(event) {
   }
 
   const eventMetadata = event?.data?.metadata || {};
+  if (eventMetadata.purpose === "edutrack_group_subscription") {
+    return handleGroupSubscriptionWebhook(reference, eventMetadata);
+  }
   const paymentId = String(eventMetadata.paymentId || "").trim();
 
   // Find the payment by its exact EduTrack reference first.
