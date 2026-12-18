@@ -8,7 +8,7 @@ export async function getGroupBillingQuote(groupId, billingCycle) {
     throw new ApiError(400, "Unsupported group billing cycle.");
   }
 
-  const branches = await School.find({ groupId })
+  const branches = await School.find({ groupId, isActive: true })
     .select("_id name declaredStudentCount")
     .sort({ name: 1 })
     .lean();
