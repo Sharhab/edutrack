@@ -18,7 +18,7 @@ export function requireGroupMembership(options = {}) {
         });
       }
 
-      const group = await SchoolGroup.findById(groupId).select("_id status ownerUserId");
+      const group = await SchoolGroup.findById(groupId).select("_id name slug sharedBranding status ownerUserId");
       if (!group || (group.status === "suspended" && !allowSuspended)) {
         return res.status(404).json({
           success: false,
