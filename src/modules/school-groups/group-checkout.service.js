@@ -56,7 +56,6 @@ export async function initializeGroupSubscriptionCheckout(group, user, input = {
       email,
       amount: quote.amount,
       reference,
-      callbackUrl: input.callbackUrl,
       metadata: {
         purpose: "edutrack_group_subscription",
         groupId: String(group._id),
