@@ -52,6 +52,7 @@ import traitAssessmentRoutes from "../modules/trait-assessments/trait-assessment
 import superAdminRoutes from "../modules/super-admin/super-admin.routes.js";
 import billingRoutes from "../modules/billing/billing.routes.js";
 import superAdminBillingRoutes from "../modules/billing/super-admin-billing.routes.js";
+import schoolGroupRoutes from "../modules/school-groups/school-group.routes.js";
 
 // Notifications and activity
 import notificationRoutes from "../modules/notifications/notification.routes.js";
@@ -132,6 +133,9 @@ router.use(protect);
  */
 router.use("/super-admin/billing", superAdminBillingRoutes);
 router.use("/super-admin", superAdminRoutes);
+
+// Group APIs authorize membership independently and do not depend on a single-school tenant context.
+router.use("/school-groups", schoolGroupRoutes);
 
 /**
  * EXISTING SCHOOL BILLING
