@@ -1,6 +1,7 @@
 import { createSchoolGroup } from "./school-group-create.controller.js";
 import { createGroupBranch } from "./school-group-branch.controller.js";
 import { getGroupBillingQuoteHandler } from "./group-billing.controller.js";
+import { initializeGroupCheckoutHandler } from "./group-checkout.controller.js";
 import express from "express";
 import {
   getGroupBranch,
@@ -20,6 +21,7 @@ router.post("/", createSchoolGroup);
 router.get("/mine", listMySchoolGroups);
 router.get("/:groupId", requireGroupMembership(), getSchoolGroup);
 router.get("/:groupId/billing/quote", requireGroupMembership(), getGroupBillingQuoteHandler);
+router.post("/:groupId/billing/checkout", requireGroupMembership(), initializeGroupCheckoutHandler);
 router.get("/:groupId/branches", requireGroupMembership(), listGroupBranches);
 router.post("/:groupId/branches", requireGroupMembership(), createGroupBranch);
 router.get(
