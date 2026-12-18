@@ -1,3 +1,4 @@
+import { createSchoolGroup } from "./school-group-create.controller.js";
 import express from "express";
 import {
   getGroupBranch,
@@ -13,6 +14,7 @@ import {
 const router = express.Router();
 
 // The parent router applies protect before mounting this router.
+router.post("/", createSchoolGroup);
 router.get("/mine", listMySchoolGroups);
 router.get("/:groupId", requireGroupMembership(), getSchoolGroup);
 router.get("/:groupId/branches", requireGroupMembership(), listGroupBranches);
