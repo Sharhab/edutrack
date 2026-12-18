@@ -6,7 +6,7 @@ import {
   BillingCycle, GroupBillingQuote, GroupBranch, SchoolGroup,
   createGroupBranch, createSchoolGroup, getGroupBillingQuote,
   initializeGroupCheckout, listGroupBranches, listMySchoolGroups,
-} from "../../../../../lib/school-groups";
+} from "../../../../lib/school-groups";
 
 const money = (amount: number | null) => amount == null
   ? "Custom pricing"
