@@ -2,6 +2,7 @@ import { createSchoolGroup } from "./school-group-create.controller.js";
 import { createGroupBranch } from "./school-group-branch.controller.js";
 import { getGroupBillingQuoteHandler } from "./group-billing.controller.js";
 import { initializeGroupCheckoutHandler, verifyGroupCheckoutHandler } from "./group-checkout.controller.js";
+import { switchGroupBranchContext, returnToHomeSchoolContext } from "./group-context.controller.js";
 import express from "express";
 import {
   getGroupBranch,
@@ -25,6 +26,13 @@ router.post("/:groupId/billing/checkout", requireGroupMembership(), initializeGr
 router.get("/:groupId/billing/verify/:reference", requireGroupMembership(), verifyGroupCheckoutHandler);
 router.get("/:groupId/branches", requireGroupMembership(), listGroupBranches);
 router.post("/:groupId/branches", requireGroupMembership(), createGroupBranch);
+router.post(
+  "/:groupId/branches/:branchId/switch-context",
+  requireGroupMembership(),
+  requireGroupBranchAccess(),
+  switchGroupBranchContext
+);
+router.post("/:groupId/return-home", requireGroupMembership(), returnToHomeSchoolContext);
 router.get(
   "/:groupId/branches/:branchId",
   requireGroupMembership(),
