@@ -5,7 +5,7 @@ import { Building2, CreditCard, Plus, RefreshCw, Users } from "lucide-react";
 import {
   BillingCycle, GroupBillingQuote, GroupBranch, SchoolGroup,
   createGroupBranch, createSchoolGroup, getGroupBillingQuote,
-  initializeGroupCheckout, listGroupBranches, listMySchoolGroups,
+  initializeGroupCheckout, listGroupBranches, listMySchoolGroups, verifyGroupCheckout,
 } from "../../../../lib/school-groups";
 
 const money = (amount: number | null) => amount == null
@@ -60,6 +60,32 @@ export default function SchoolGroupsPage() {
     if (!selectedId) return;
     getGroupBillingQuote(selectedId, cycle).then(setQuote).catch(() => setQuote(null));
   }, [selectedId, cycle]);
+  useEffect(() => {
+    if (!selectedId || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") || params.get("trxref");
+    if (!reference) return;
+
+    let active = true;
+    verifyGroupCheckout(selectedId, reference)
+      .then(() => {
+        if (!active) return;
+        setNotice("Group payment verified. Subscription status is being refreshed.");
+        void refresh(selectedId);
+      })
+      .catch((e: any) => {
+        if (!active) return;
+        setError(e?.response?.data?.message || "Payment verification is pending. Refresh this page to check again.");
+      })
+      .finally(() => {
+        params.delete("reference");
+        params.delete("trxref");
+        const query = params.toString();
+        window.history.replaceState({}, "", window.location.pathname + (query ? "?" + query : ""));
+      });
+
+    return () => { active = false; };
+  }, [selectedId, refresh]);
 
   async function submitGroup(event: FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
