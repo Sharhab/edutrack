@@ -101,3 +101,30 @@ export async function verifyGroupCheckout(groupId: string, reference: string) {
   );
   return data.data;
 }
+
+
+export async function switchToGroupBranch(groupId: string, branchId: string): Promise<{
+  token: string;
+  context: { groupId: string; branchId: string; branchName: string; branchSlug: string };
+}> {
+  const { data } = await api.post<{
+    success: boolean;
+    token: string;
+    context: { groupId: string; branchId: string; branchName: string; branchSlug: string };
+  }>(`/school-groups/${groupId}/branches/${branchId}/switch-context`);
+  if (!data?.token) throw new Error("The server did not return a branch session.");
+  return { token: data.token, context: data.context };
+}
+
+export async function returnToHomeSchool(groupId: string): Promise<{
+  token: string;
+  context: { schoolId: string; groupId: null; branchId: null };
+}> {
+  const { data } = await api.post<{
+    success: boolean;
+    token: string;
+    context: { schoolId: string; groupId: null; branchId: null };
+  }>(`/school-groups/${groupId}/return-home`);
+  if (!data?.token) throw new Error("The server did not return your original school session.");
+  return { token: data.token, context: data.context };
+}
