@@ -54,6 +54,7 @@ export async function initializeGroupSubscriptionCheckout(group, user, input = {
       email,
       amount: quote.amount,
       reference,
+      callbackUrl: `${process.env.CLIENT_URL || "http://localhost:3000"}/school-admin/school-groups`,
       metadata: {
         purpose: "edutrack_group_subscription",
         groupId: String(group._id),
