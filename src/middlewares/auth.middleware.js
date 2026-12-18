@@ -2,6 +2,9 @@ import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { User } from "../modules/users/user.model.js";
 import { MobileDeviceSession } from "../modules/auth/mobile-device-session.model.js";
+import { GroupMembership } from "../modules/school-groups/group-membership.model.js";
+import { SchoolGroup } from "../modules/school-groups/school-group.model.js";
+import { School } from "../modules/schools/school.model.js";
 
 export async function protect(req, res, next) {
   try {
@@ -38,10 +41,6 @@ export async function protect(req, res, next) {
       });
     }
 
-    // Accounts issued temporary credentials may only inspect their session,
-    // log out, or change the password until the first-login requirement is cleared.
-    // Teachers may enter their dashboard immediately and change their password whenever they choose.
-    // Keep first-login enforcement for other account roles.
     if (user.mustChangePassword && user.role !== "teacher") {
       const requestPath = String(req.originalUrl || req.path || "").split("?")[0];
       const allowedPasswordSetupSuffixes = [
@@ -65,8 +64,6 @@ export async function protect(req, res, next) {
       }
     }
 
-    // Only tokens carrying a mobile session id use this additional check;
-    // existing browser JWTs continue to follow the existing authentication path.
     if (decoded.sid) {
       const deviceSession = await MobileDeviceSession.findOne({
         _id: decoded.sid,
@@ -83,6 +80,52 @@ export async function protect(req, res, next) {
         });
       }
       req.authSessionId = String(deviceSession._id);
+    }
+
+    // Never accept a client-selected schoolId. A group branch context is
+    // accepted only from a signed token and revalidated against live records.
+    if (decoded.groupContext) {
+      const { groupId, branchId } = decoded.groupContext;
+      if (decoded.sid || user.role !== "school_admin" || !groupId || !branchId) {
+        return res.status(403).json({
+          success: false,
+          code: "INVALID_GROUP_CONTEXT",
+          message: "This branch context is not valid for this account.",
+        });
+      }
+
+      const [group, membership, branch] = await Promise.all([
+        SchoolGroup.findOne({ _id: groupId, status: "active" }).select("_id"),
+        GroupMembership.findOne({
+          groupId,
+          userId: user._id,
+          isActive: true,
+        }).select("role branchIds"),
+        School.findOne({
+          _id: branchId,
+          groupId,
+          isActive: true,
+        }).select("_id"),
+      ]);
+
+      const canAccessBranch =
+        membership &&
+        (membership.role === "owner" ||
+          membership.role === "group_admin" ||
+          membership.branchIds.some((id) => String(id) === String(branchId)));
+
+      if (!group || !membership || !branch || !canAccessBranch) {
+        return res.status(403).json({
+          success: false,
+          code: "GROUP_BRANCH_ACCESS_REVOKED",
+          message: "Your access to this group branch is no longer available.",
+        });
+      }
+
+      req.authHomeSchoolId = user.schoolId ? String(user.schoolId) : null;
+      // In-memory only: do not save this tenant override to the user's record.
+      user.schoolId = branch._id;
+      req.groupContext = { groupId: String(groupId), branchId: String(branchId) };
     }
 
     req.user = user;
