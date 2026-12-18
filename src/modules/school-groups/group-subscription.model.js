@@ -40,6 +40,8 @@ const groupSubscriptionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// A group has one authoritative subscription record; renewals update this record.
+groupSubscriptionSchema.index({ groupId: 1 }, { unique: true });
 groupSubscriptionSchema.index({ groupId: 1, status: 1, expiresAt: -1 });
 
 export const GroupSubscription =
