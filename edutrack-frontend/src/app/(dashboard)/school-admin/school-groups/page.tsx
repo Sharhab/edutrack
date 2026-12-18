@@ -55,7 +55,7 @@ export default function SchoolGroupsPage() {
     } finally { setLoading(false); }
   }, [selectedId, cycle]);
 
-  useEffect(() => { void refresh(); }, []);
+  useEffect(() => {\n    try {\n      const saved = sessionStorage.getItem("edutrack-active-group-branch");\n      if (saved) setActiveBranch(JSON.parse(saved));\n    } catch { sessionStorage.removeItem("edutrack-active-group-branch"); }\n    void refresh();\n  }, []);\n\n  useEffect(() => {\n    if (activeBranch) sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(activeBranch));\n    else sessionStorage.removeItem("edutrack-active-group-branch");\n  }, [activeBranch]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -116,7 +116,7 @@ export default function SchoolGroupsPage() {
     finally { setBusy(false); }
   }
 
-  async function switchBranch(branch: GroupBranch) {\n    if (!selectedId || !user) return;\n    setBusy(true); setError(""); setNotice("");\n    try {\n      const result = await switchToGroupBranch(selectedId, branch._id);\n      setSession(result.token, user);\n      setActiveBranch({ groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName });\n      window.location.reload();\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }\n    finally { setBusy(false); }\n  }\n\n  async function goHome() {\n    if (!activeBranch || !user) return;\n    setBusy(true); setError("");\n    try {\n      const result = await returnToHomeSchool(activeBranch.groupId);\n      setSession(result.token, user);\n      setActiveBranch(null);\n      window.location.reload();\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }\n    finally { setBusy(false); }\n  }\n\n  async function checkout() {
+  async function switchBranch(branch: GroupBranch) {\n    if (!selectedId || !user) return;\n    setBusy(true); setError(""); setNotice("");\n    try {\n      const result = await switchToGroupBranch(selectedId, branch._id);\n      setSession(result.token, user);\n      setActiveBranch({ groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName });\n      setNotice(`You are now working in ${result.context.branchName}.`);\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }\n    finally { setBusy(false); }\n  }\n\n  async function goHome() {\n    if (!activeBranch || !user) return;\n    setBusy(true); setError("");\n    try {\n      const result = await returnToHomeSchool(activeBranch.groupId);\n      setSession(result.token, user);\n      setActiveBranch(null);\n      setNotice("Returned to your original school.");\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }\n    finally { setBusy(false); }\n  }\n\n  async function checkout() {
     if (!selectedId || !quote?.supported || !quote.amount) return;
     setBusy(true); setError("");
     try {
