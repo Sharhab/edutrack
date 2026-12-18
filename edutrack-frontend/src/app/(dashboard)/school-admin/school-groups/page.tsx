@@ -135,7 +135,7 @@ export default function SchoolGroupsPage() {
       const nextContext = { groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName };
       setActiveBranch(nextContext);
       sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(nextContext));
-      setNotice(`You are now working in ${result.context.branchName}.`);
+      window.location.assign("/school-admin");
     } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }
     finally { setBusy(false); }
   }
@@ -148,7 +148,7 @@ export default function SchoolGroupsPage() {
       setSession(result.token, user);
       setActiveBranch(null);
       sessionStorage.removeItem("edutrack-active-group-branch");
-      setNotice("Returned to your original school.");
+      window.location.assign("/school-admin");
     } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }
     finally { setBusy(false); }
   }
