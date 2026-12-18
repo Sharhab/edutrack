@@ -1,7 +1,5 @@
 import crypto from "node:crypto";
 import { School } from "../schools/school.model.js";
-import { Session } from "../sessions/session.model.js";
-import { Term } from "../terms/term.model.js";
 import { GroupPayment } from "./group-payment.model.js";
 import { GroupBillingSnapshot } from "./group-billing-snapshot.model.js";
 import { GroupSubscription } from "./group-subscription.model.js";
@@ -72,8 +70,13 @@ export async function initializeGroupSubscriptionCheckout(group, user, input = {
       snapshotId: String(snapshot._id),
     };
   } catch (error) {
-    payment.status = "failed";
-    payment.gatewayResponse = { initializationError: String(error.message || error).slice(0, 500) };
+    // A timeout or dropped connection does not prove Paystack rejected initialization.
+    // Keep the reference pending so it can be reconciled before another checkout,
+    // avoiding duplicate charges if Paystack accepted the request but its response was lost.
+    payment.gatewayResponse = {
+      initializationError: String(error.message || error).slice(0, 500),
+      initializationOutcome: "unknown",
+    };
     await payment.save();
     throw error;
   }
