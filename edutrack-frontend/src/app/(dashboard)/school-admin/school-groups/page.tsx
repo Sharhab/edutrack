@@ -177,7 +177,7 @@ export default function SchoolGroupsPage() {
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-slate-900"><Plus size={18}/> Create a school group</h2>
         <form onSubmit={submitGroup} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
           <input required minLength={2} maxLength={160} value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Group name" className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>
-          <input value={groupSlug} onChange={(e) => setGroupSlug(e.target.value)} placeholder="Group portal ID (optional)" className="rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+          <input value={groupSlug} onChange={(e) => setGroupSlug(e.target.value)} placeholder="Group portal ID (optional)" className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>
           <button disabled={busy || !groupName.trim()} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Create group</button>
         </form>
         <p className="mt-2 text-xs text-slate-500">Creating a group does not move or alter your current school or its subscription.</p>
@@ -215,7 +215,7 @@ export default function SchoolGroupsPage() {
             <form onSubmit={submitBranch} className="grid gap-3 md:grid-cols-2">
               {([
                 ["name","Branch name"],["slug","Branch portal ID (optional)"],["email","Branch email"],["phone","Phone"],["address","Address"],["principalName","Principal name"],["declaredStudentCount","Initial student count"],["adminFirstName","Admin first name"],["adminLastName","Admin last name"],["adminEmail","Admin email"],["adminPassword","Admin password (min 8 characters)"],
-              ] as const).map(([key,label]) => <input key={key} required={["name","email","adminFirstName","adminLastName","adminEmail","adminPassword"].includes(key)} type={key === "adminPassword" ? "password" : key === "declaredStudentCount" ? "number" : "text"} min={key === "adminPassword" ? 8 : undefined} value={branchForm[key]} onChange={(e) => setBranchForm((prev) => ({...prev,[key]:e.target.value}))} placeholder={label} className="rounded-lg border border-slate-300 px-3 py-2 text-sm"/>)}
+              ] as const).map(([key,label]) => <input key={key} required={["name","email","adminFirstName","adminLastName","adminEmail","adminPassword"].includes(key)} type={key === "adminPassword" ? "password" : key === "declaredStudentCount" ? "number" : "text"} min={key === "adminPassword" ? 8 : undefined} value={branchForm[key]} onChange={(e) => setBranchForm((prev) => ({...prev,[key]:e.target.value}))} placeholder={label} className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>)}
               <button disabled={busy} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 md:col-span-2">Create branch and administrator</button>
             </form>
           </section>}
