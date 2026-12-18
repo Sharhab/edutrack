@@ -181,7 +181,7 @@ export default function SchoolGroupsPage() {
             </form>
           </section>}
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          {canManage && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div><h2 className="flex items-center gap-2 font-semibold"><CreditCard size={18}/> Group subscription</h2><p className="text-sm text-slate-500">One subscription calculated from the combined active enrolment.</p></div>
               <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="monthly">Monthly</option><option value="termly">Termly</option><option value="annually">Annually</option></select>
@@ -198,7 +198,7 @@ export default function SchoolGroupsPage() {
                 <button onClick={() => void checkout()} disabled={busy || !canManage || !quote.amount || quote.totalStudents === 0} className="mt-4 rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Preparing checkout…" : "Continue to secure payment"}</button>}
               <p className="mt-2 text-xs text-slate-500">This estimate is refreshed from branch enrolment. Payment only starts after you continue.</p>
             </> : <p className="mt-4 text-sm text-slate-500">Billing quote is unavailable until the group has at least one branch.</p>}
-          </section>
+          </section>}
         </>}
       </>}
     </div>
