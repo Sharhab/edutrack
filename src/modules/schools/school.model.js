@@ -4,6 +4,14 @@ const schoolSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
 
+    // Optional group association. Existing standalone schools remain unchanged.
+    groupId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "SchoolGroup",
+      default: null,
+      index: true,
+    },
+
     slug: {
       type: String,
       required: true,

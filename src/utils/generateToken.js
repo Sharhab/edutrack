@@ -3,7 +3,9 @@ import { env } from "../config/env.js";
 
 // Existing web sessions retain their seven-day lifetime. Mobile sessions
 // carry a server-checked session id and use short-lived access tokens.
-export function generateToken(user, mobileSessionId = null) {
+// Group context tokens are short-lived and re-authorized against DB membership
+// on every request by the authentication middleware.
+export function generateToken(user, mobileSessionId = null, groupContext = null) {
   return jwt.sign(
     {
       id: user._id,
@@ -13,8 +15,9 @@ export function generateToken(user, mobileSessionId = null) {
         ? { studentId: String(user.studentId) }
         : {}),
       ...(mobileSessionId ? { sid: String(mobileSessionId) } : {}),
+      ...(groupContext ? { groupContext } : {}),
     },
     env.JWT_SECRET,
-    { expiresIn: mobileSessionId ? "15m" : "7d" }
+    { expiresIn: groupContext ? "8h" : mobileSessionId ? "15m" : "7d" }
   );
 }

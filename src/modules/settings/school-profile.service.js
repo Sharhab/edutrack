@@ -2,6 +2,7 @@
 
 import mongoose from "mongoose";
 import { School } from "../schools/school.model.js";
+import { SchoolGroup } from "../school-groups/school-group.model.js";
 import { Session } from "../sessions/session.model.js";
 import { Term } from "../terms/term.model.js";
 import { ApiError } from "../../utils/apiError.js";
@@ -199,6 +200,27 @@ function mapProfile(
   };
 }
 
+async function getSharedGroupBranding(school) {
+  if (!school?.groupId) return null;
+  const group = await SchoolGroup.findById(school.groupId)
+    .select("name sharedBranding")
+    .lean();
+  if (!group) return null;
+
+  const branding = group.sharedBranding || {};
+  return {
+    schoolName: branding.name || group.name || school.name || "",
+    logoUrl: getSchoolLogoUrl(branding.logo || school.logo),
+    motto: branding.motto || school.motto || "",
+    themeColor: branding.themeColor || school.themeColor || "#06b6d4",
+    brandColors: {
+      ...getSchoolBrandColors(school),
+      ...(branding.brandColors || {}),
+      primary: branding.brandColors?.primary || branding.themeColor || school.themeColor || "#06b6d4",
+    },
+  };
+}
+
 /**
  * =========================================
  * GET SCHOOL BRANDING
@@ -241,10 +263,12 @@ export async function getSchoolBranding(user) {
     throw new ApiError(404, "School not found");
   }
 
+  const sharedBranding = await getSharedGroupBranding(school);
+
   return {
     _id: String(school._id),
 
-    schoolName: school.name || "",
+    schoolName: sharedBranding?.schoolName || school.name || "",
     email: school.email || "",
     phone: school.phone || "",
     address: school.address || "",
@@ -253,9 +277,9 @@ export async function getSchoolBranding(user) {
     domain: school.domain || "",
     fullDomain: school.fullDomain || "",
 
-    logoUrl: getSchoolLogoUrl(school.logo),
+    logoUrl: sharedBranding?.logoUrl || getSchoolLogoUrl(school.logo),
 
-    motto: school.motto || "",
+    motto: sharedBranding?.motto || school.motto || "",
 
     principalSignature:
       school.principalSignature || "",
@@ -264,10 +288,10 @@ export async function getSchoolBranding(user) {
 
     // Legacy theme support.
     themeColor:
-      school.themeColor || "#06b6d4",
+      sharedBranding?.themeColor || school.themeColor || "#06b6d4",
 
     // Full school branding palette.
-    brandColors: getSchoolBrandColors(school),
+    brandColors: sharedBranding?.brandColors || getSchoolBrandColors(school),
 
     currentSession: school.currentSession || "",
     currentTerm: school.currentTerm || "",
@@ -302,11 +326,18 @@ export async function getSchoolProfile(user) {
     currentTerm,
   } = await resolveAcademicContext(school);
 
-  return mapProfile(
-    school,
-    currentSession,
-    currentTerm
-  );
+  const profile = mapProfile(school, currentSession, currentTerm);
+  const sharedBranding = await getSharedGroupBranding(school);
+  if (!sharedBranding) return profile;
+
+  return {
+    ...profile,
+    schoolName: sharedBranding.schoolName,
+    logoUrl: sharedBranding.logoUrl,
+    motto: sharedBranding.motto,
+    themeColor: sharedBranding.themeColor,
+    brandColors: sharedBranding.brandColors,
+  };
 }
 
 /**

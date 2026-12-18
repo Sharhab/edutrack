@@ -48,7 +48,8 @@ export async function tenantMiddleware(
     
     // Enforce subscription and trial access for school users.
     // Super Admins must retain access to manage school billing.
-    if (user.role !== "super_admin") {
+    // Group branches are billed only by the group subscription guard.
+    if (user.role !== "super_admin" && !school.groupId) {
       const now = new Date();
 
       const trialValid =
