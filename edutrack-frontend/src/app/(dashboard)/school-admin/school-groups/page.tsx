@@ -66,10 +66,6 @@ export default function SchoolGroupsPage() {
     void refresh();
   }, []);
 
-  useEffect(() => {
-    if (activeBranch) sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(activeBranch));
-    else sessionStorage.removeItem("edutrack-active-group-branch");
-  }, [activeBranch]);
 
   useEffect(() => {
     if (!selectedId) return;
@@ -136,7 +132,9 @@ export default function SchoolGroupsPage() {
     try {
       const result = await switchToGroupBranch(selectedId, branch._id);
       setSession(result.token, user);
-      const nextContext = { groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName };\n      setActiveBranch(nextContext);\n      sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(nextContext));
+      const nextContext = { groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName };
+      setActiveBranch(nextContext);
+      sessionStorage.setItem("edutrack-active-group-branch", JSON.stringify(nextContext));
       setNotice(`You are now working in ${result.context.branchName}.`);
     } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }
     finally { setBusy(false); }
