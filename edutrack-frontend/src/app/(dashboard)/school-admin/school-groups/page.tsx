@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../../components/providers/AuthProvider";
 import { Building2, CreditCard, Plus, RefreshCw, Users } from "lucide-react";
 import {
   BillingCycle, GroupBillingQuote, GroupBranch, SchoolGroup,
   createGroupBranch, createSchoolGroup, getGroupBillingQuote,
-  initializeGroupCheckout, listGroupBranches, listMySchoolGroups, verifyGroupCheckout,
+  initializeGroupCheckout, listGroupBranches, listMySchoolGroups, verifyGroupCheckout,\n  switchToGroupBranch, returnToHomeSchool,
 } from "../../../../lib/school-groups";
 
 const money = (amount: number | null) => amount == null
@@ -21,7 +22,7 @@ export default function SchoolGroupsPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState("");\n  const [activeBranch, setActiveBranch] = useState<{ groupId: string; branchId: string; branchName: string } | null>(null);\n  const { user, setSession } = useAuth();
   const [groupName, setGroupName] = useState("");
   const [groupSlug, setGroupSlug] = useState("");
   const [branchForm, setBranchForm] = useState({
@@ -115,7 +116,7 @@ export default function SchoolGroupsPage() {
     finally { setBusy(false); }
   }
 
-  async function checkout() {
+  async function switchBranch(branch: GroupBranch) {\n    if (!selectedId || !user) return;\n    setBusy(true); setError(""); setNotice("");\n    try {\n      const result = await switchToGroupBranch(selectedId, branch._id);\n      setSession(result.token, user);\n      setActiveBranch({ groupId: result.context.groupId, branchId: result.context.branchId, branchName: result.context.branchName });\n      window.location.reload();\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not switch to this branch."); }\n    finally { setBusy(false); }\n  }\n\n  async function goHome() {\n    if (!activeBranch || !user) return;\n    setBusy(true); setError("");\n    try {\n      const result = await returnToHomeSchool(activeBranch.groupId);\n      setSession(result.token, user);\n      setActiveBranch(null);\n      window.location.reload();\n    } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }\n    finally { setBusy(false); }\n  }\n\n  async function checkout() {
     if (!selectedId || !quote?.supported || !quote.amount) return;
     setBusy(true); setError("");
     try {
@@ -162,11 +163,11 @@ export default function SchoolGroupsPage() {
         {selected && <>
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-2"><Building2 size={19}/><h2 className="font-semibold">{selected.group.name} branches</h2></div>
-            {branches.length === 0 ? <p className="mt-4 text-sm text-slate-500">No branches have been added yet.</p> :
+            {activeBranch && <p className="mt-3 rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">Active branch context: <strong>{activeBranch.branchName}</strong>.</p>}\n            {branches.length === 0 ? <p className="mt-4 text-sm text-slate-500">No branches have been added yet.</p> :
               <div className="mt-4 divide-y divide-slate-100">
                 {branches.map((branch) => <div key={branch._id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                   <div><p className="font-medium text-slate-800">{branch.name}</p><p className="text-xs text-slate-500">{branch.address || "Address not provided"} · {branch.slug}</p></div>
-                  <span className="text-xs text-slate-500">{branch.isActive ? "Active record" : "Inactive"}</span>
+                  <div className="flex items-center gap-3"><span className="text-xs text-slate-500">{branch.isActive ? "Active record" : "Inactive"}</span>{branch.isActive && <button type="button" onClick={() => void switchBranch(branch)} disabled={busy} className="rounded-lg border border-cyan-700 px-3 py-1.5 text-xs font-semibold text-cyan-800 disabled:opacity-50">Open branch</button>}</div>
                 </div>)}
               </div>}
           </section>
