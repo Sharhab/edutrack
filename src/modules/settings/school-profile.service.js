@@ -200,6 +200,27 @@ function mapProfile(
   };
 }
 
+async function getSharedGroupBranding(school) {
+  if (!school?.groupId) return null;
+  const group = await SchoolGroup.findById(school.groupId)
+    .select("name sharedBranding")
+    .lean();
+  if (!group) return null;
+
+  const branding = group.sharedBranding || {};
+  return {
+    schoolName: branding.name || group.name || school.name || "",
+    logoUrl: getSchoolLogoUrl(branding.logo || school.logo),
+    motto: branding.motto || school.motto || "",
+    themeColor: branding.themeColor || school.themeColor || "#06b6d4",
+    brandColors: {
+      ...getSchoolBrandColors(school),
+      ...(branding.brandColors || {}),
+      primary: branding.brandColors?.primary || branding.themeColor || school.themeColor || "#06b6d4",
+    },
+  };
+}
+
 /**
  * =========================================
  * GET SCHOOL BRANDING
