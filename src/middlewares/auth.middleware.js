@@ -94,8 +94,9 @@ export async function protect(req, res, next) {
         });
       }
 
+      const isReturnHomeRequest = String(req.originalUrl || "").split("?")[0].endsWith(`/school-groups/${groupId}/return-home`);
       const [group, membership, branch] = await Promise.all([
-        SchoolGroup.findOne({ _id: groupId, status: "active" }).select("_id"),
+        SchoolGroup.findById(groupId).select("_id status"),
         GroupMembership.findOne({
           groupId,
           userId: user._id,
