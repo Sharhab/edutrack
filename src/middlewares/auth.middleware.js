@@ -112,7 +112,7 @@ export async function protect(req, res, next) {
         membership &&
         (membership.role === "owner" ||
           membership.role === "group_admin" ||
-          membership.branchIds.some((id) => String(id) === String(branchId)));
+          (membership.branchIds || []).some((id) => String(id) === String(branchId)));
 
       if (!group || !membership || !branch || !canAccessBranch) {
         return res.status(403).json({
