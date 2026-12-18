@@ -114,7 +114,7 @@ export async function protect(req, res, next) {
           membership.role === "group_admin" ||
           (membership.branchIds || []).some((id) => String(id) === String(branchId)));
 
-      if (!group || !membership || !branch || !canAccessBranch) {
+      if (!group || (group.status !== "active" && !isReturnHomeRequest) || !membership || !branch || !canAccessBranch) {
         return res.status(403).json({
           success: false,
           code: "GROUP_BRANCH_ACCESS_REVOKED",
