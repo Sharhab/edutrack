@@ -147,6 +147,7 @@ export default function SchoolGroupsPage() {
       const result = await returnToHomeSchool(activeBranch.groupId);
       setSession(result.token, user);
       setActiveBranch(null);
+      sessionStorage.removeItem("edutrack-active-group-branch");
       setNotice("Returned to your original school.");
     } catch (e: any) { setError(e?.response?.data?.message || e?.message || "Could not return to your original school."); }
     finally { setBusy(false); }
