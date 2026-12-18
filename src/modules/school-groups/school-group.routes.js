@@ -1,0 +1,26 @@
+import express from "express";
+import {
+  getGroupBranch,
+  getSchoolGroup,
+  listGroupBranches,
+  listMySchoolGroups,
+} from "./school-group.controller.js";
+import {
+  requireGroupBranchAccess,
+  requireGroupMembership,
+} from "./group-access.middleware.js";
+
+const router = express.Router();
+
+// The parent router applies protect before mounting this router.
+router.get("/mine", listMySchoolGroups);
+router.get("/:groupId", requireGroupMembership(), getSchoolGroup);
+router.get("/:groupId/branches", requireGroupMembership(), listGroupBranches);
+router.get(
+  "/:groupId/branches/:branchId",
+  requireGroupMembership(),
+  requireGroupBranchAccess(),
+  getGroupBranch
+);
+
+export default router;
