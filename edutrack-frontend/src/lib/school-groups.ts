@@ -4,7 +4,7 @@ export type GroupRole = "owner" | "group_admin" | "branch_admin";
 export type BillingCycle = "monthly" | "termly" | "annually";
 
 export type SchoolGroup = {
-  id: string;
+  id?: string;
   _id?: string;
   name: string;
   slug: string;
