@@ -167,16 +167,16 @@ export default function SchoolGroupsPage() {
   return (
     <div className="space-y-6 p-4 md:p-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">School Groups & Branches</h1>
-        <p className="mt-1 text-sm text-slate-500">Manage separate school branches under one group subscription.</p>
+        <h1 className="text-2xl font-bold text-white">School Groups & Branches</h1>
+        <p className="mt-1 text-sm text-slate-300">Manage separate school branches under one group subscription.</p>
       </div>
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
       {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
 
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-3 flex items-center gap-2 font-semibold"><Plus size={18}/> Create a school group</h2>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
+        <h2 className="mb-3 flex items-center gap-2 font-semibold text-slate-900"><Plus size={18}/> Create a school group</h2>
         <form onSubmit={submitGroup} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-          <input required minLength={2} maxLength={160} value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Group name" className="rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
+          <input required minLength={2} maxLength={160} value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Group name" className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>
           <input value={groupSlug} onChange={(e) => setGroupSlug(e.target.value)} placeholder="Group portal ID (optional)" className="rounded-lg border border-slate-300 px-3 py-2 text-sm"/>
           <button disabled={busy || !groupName.trim()} className="rounded-lg bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Create group</button>
         </form>
@@ -184,7 +184,7 @@ export default function SchoolGroupsPage() {
       </section>
 
       {groups.length > 0 && <>
-        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 text-slate-900 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="font-semibold">Your school groups</h2><p className="text-sm text-slate-500">Select a group to manage its branches and billing.</p></div>
             <button onClick={() => void refresh(selectedId)} className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm"><RefreshCw size={15}/> Refresh</button>
@@ -223,7 +223,7 @@ export default function SchoolGroupsPage() {
           {canManage && <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div><h2 className="flex items-center gap-2 font-semibold"><CreditCard size={18}/> Group subscription</h2><p className="text-sm text-slate-500">One subscription calculated from the combined active enrolment.</p></div>
-              <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm"><option value="monthly">Monthly</option><option value="termly">Termly</option><option value="annually">Annually</option></select>
+              <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900"><option value="monthly">Monthly</option><option value="termly">Termly</option><option value="annually">Annually</option></select>
             </div>
             {quote ? <>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
