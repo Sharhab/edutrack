@@ -32,7 +32,7 @@ router.post(
   requireGroupBranchAccess(),
   switchGroupBranchContext
 );
-router.post("/:groupId/return-home", requireGroupMembership(), returnToHomeSchoolContext);
+router.post("/:groupId/return-home", requireGroupMembership({ allowSuspended: true }), returnToHomeSchoolContext);
 router.get(
   "/:groupId/branches/:branchId",
   requireGroupMembership(),
