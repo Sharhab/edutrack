@@ -19,7 +19,7 @@ export function requireGroupMembership(options = {}) {
       }
 
       const group = await SchoolGroup.findById(groupId).select("_id status ownerUserId");
-      if (!group || (!allowSuspended && group.status !== "active")) {
+      if (!group || (group.status === "suspended" && !allowSuspended)) {
         return res.status(404).json({
           success: false,
           message: "School group not found.",
