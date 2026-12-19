@@ -123,10 +123,14 @@ export async function protect(req, res, next) {
         });
       }
 
-      req.authHomeSchoolId = user.schoolId ? String(user.schoolId) : null;
+      req.authHomeSchoolId = decoded.groupContext.homeSchoolId
+        ? String(decoded.groupContext.homeSchoolId)
+        : user.schoolId ? String(user.schoolId) : null;
+      // The home-school claim is signed into the branch token by the server.
       // In-memory only: do not save this tenant override to the user's record.
       user.schoolId = branch._id;
       req.groupContext = { groupId: String(groupId), branchId: String(branchId) };
+      user.groupContext = req.groupContext;
     }
 
     req.user = user;
