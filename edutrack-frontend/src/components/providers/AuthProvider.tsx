@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-} from "react";
-
+import { createContext, useContext, useEffect, useState } from "react";
 import { AuthUser } from "../../types/auth";
 
 type AuthContextType = {
@@ -19,29 +13,17 @@ type AuthContextType = {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-export default function AuthProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
-  /**
-   * =========================
-   * RESTORE SESSION
-   * =========================
-   */
   useEffect(() => {
     try {
       const savedToken = localStorage.getItem("token");
       const savedUser = localStorage.getItem("user");
-
       if (savedToken && savedUser) {
         const parsedUser: AuthUser = JSON.parse(savedUser);
-
-        // 🔥 FIX: ensure _id exists
         if (!parsedUser?._id) {
           console.warn("Invalid user in storage, clearing session");
           localStorage.removeItem("token");
@@ -49,13 +31,11 @@ export default function AuthProvider({
           setHydrated(true);
           return;
         }
-
         setToken(savedToken);
         setUser(parsedUser);
       }
     } catch (error) {
       console.error("Session restore failed", error);
-
       localStorage.removeItem("token");
       localStorage.removeItem("user");
     } finally {
@@ -63,89 +43,66 @@ export default function AuthProvider({
     }
   }, []);
 
-  /**
-   * =========================
-   * CREATE SESSION
-   * =========================
-   */
-      function setSession(nextToken: string, nextUser: AuthUser) {
-  localStorage.setItem("token", nextToken);
-  localStorage.setItem("user", JSON.stringify(nextUser));
+  function setSession(nextToken: string, nextUser: AuthUser) {
+    // The signed token is authoritative for the active school. This matters
+    // when switching between the original school and a group branch.
+    let sessionUser = nextUser;
+    try {
+      const encodedPayload = nextToken.split(".")[1];
+      if (encodedPayload) {
+        const normalized = encodedPayload.replace(/-/g, "+").replace(/_/g, "/");
+        const payload = JSON.parse(atob(normalized));
+        if (payload.schoolId) {
+          sessionUser = { ...nextUser, schoolId: String(payload.schoolId) };
+        } else {
+          const { schoolId: _staleSchoolId, ...userWithoutSchool } = nextUser;
+          sessionUser = userWithoutSchool as AuthUser;
+        }
+      }
+    } catch (error) {
+      console.error("Could not read active school from session token:", error);
+    }
 
-  // Middleware requires these cookies to protect routes.
-  document.cookie = `token=${encodeURIComponent(
-    nextToken
-  )}; path=/; max-age=86400; SameSite=Lax`;
+    localStorage.setItem("token", nextToken);
+    localStorage.setItem("user", JSON.stringify(sessionUser));
 
-  document.cookie = `role=${encodeURIComponent(
-    nextUser.role
-  )}; path=/; max-age=86400; SameSite=Lax`;
+    document.cookie = `token=${encodeURIComponent(nextToken)}; path=/; max-age=86400; SameSite=Lax`;
+    document.cookie = `role=${encodeURIComponent(sessionUser.role)}; path=/; max-age=86400; SameSite=Lax`;
 
-  if (nextUser.schoolId) {
-    document.cookie = `schoolId=${encodeURIComponent(
-      nextUser.schoolId
-    )}; path=/; max-age=86400; SameSite=Lax`;
+    if (sessionUser.schoolId) {
+      document.cookie = `schoolId=${encodeURIComponent(sessionUser.schoolId)}; path=/; max-age=86400; SameSite=Lax`;
+    } else {
+      document.cookie = "schoolId=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    }
+
+    setToken(nextToken);
+    setUser(sessionUser);
   }
 
-  setToken(nextToken);
-  setUser(nextUser);
-
-  console.log("SESSION CREATED ✅", {
-    _id: nextUser._id,
-    role: nextUser.role,
-    schoolId: nextUser.schoolId,
-    tokenPresent: Boolean(nextToken),
-  });
-}  
-  /**
-   * =========================
-   * LOGOUT
-   * =========================
-   */
   function logout() {
     try {
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-
       document.cookie = "token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       document.cookie = "role=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
       document.cookie = "schoolId=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     } catch (error) {
       console.error(error);
     }
-
     setToken(null);
     setUser(null);
-
     window.location.href = "/login";
   }
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        hydrated,
-        setSession,
-        logout,
-      }}
-    >
+    <AuthContext.Provider value={{ user, token, hydrated, setSession, logout }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
-/**
- * =========================
- * HOOK
- * =========================
- */
 export function useAuth() {
   const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used inside AuthProvider");
-  }
-
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
   return context;
 }
