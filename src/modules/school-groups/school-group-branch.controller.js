@@ -123,7 +123,7 @@ export async function createGroupBranch(req, res, next) {
 
     return res.status(201).json({
       success: true,
-      message: "Branch and administrator created. The branch remains locked until the group subscription is active.",
+      message: "Branch and administrator created. You can access empty branches without payment; group billing starts when active students are enrolled.",
       data: {
         branch: {
           id: school._id,
@@ -142,7 +142,7 @@ export async function createGroupBranch(req, res, next) {
           email: admin.email,
           role: admin.role,
         },
-        billing: { mode: "group", status: "subscription_required" },
+        billing: { mode: "group", status: "empty_branch_access", paymentRequired: false },
       },
     });
   } catch (error) {
