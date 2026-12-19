@@ -228,6 +228,16 @@ export function TenantProvider({
 
     let cancelled = false;
 
+    // A branch switch changes the authenticated tenant while the app may
+    // remain mounted. Do not keep displaying the previous school's cached
+    // branding while the active school's profile is being fetched.
+    setTenantState(null);
+    try {
+      saveResolvedTenant(null);
+    } catch (error) {
+      console.error("Failed to clear stale tenant branding:", error);
+    }
+
     async function loadSchoolAdminBranding() {
       try {
         const profile = await getSchoolProfile();

@@ -82,6 +82,11 @@ export async function protect(req, res, next) {
       req.authSessionId = String(deviceSession._id);
     }
 
+    // Preserve the authenticated user's original school before applying
+    // any branch override. The switch-context endpoint uses this to issue a
+    // signed homeSchoolId claim for a reliable return to the main account.
+    req.authHomeSchoolId = user.schoolId ? String(user.schoolId) : null;
+
     // Never accept a client-selected schoolId. A group branch context is
     // accepted only from a signed token and revalidated against live records.
     if (decoded.groupContext) {
@@ -123,10 +128,14 @@ export async function protect(req, res, next) {
         });
       }
 
-      req.authHomeSchoolId = user.schoolId ? String(user.schoolId) : null;
+      req.authHomeSchoolId = decoded.groupContext.homeSchoolId
+        ? String(decoded.groupContext.homeSchoolId)
+        : user.schoolId ? String(user.schoolId) : null;
+      // The home-school claim is signed into the branch token by the server.
       // In-memory only: do not save this tenant override to the user's record.
       user.schoolId = branch._id;
       req.groupContext = { groupId: String(groupId), branchId: String(branchId) };
+      user.groupContext = req.groupContext;
     }
 
     req.user = user;
