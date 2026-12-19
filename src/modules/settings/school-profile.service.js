@@ -263,7 +263,9 @@ export async function getSchoolBranding(user) {
     throw new ApiError(404, "School not found");
   }
 
-  const sharedBranding = await getSharedGroupBranding(school);
+  // Branches own their profile and branding just like standalone schools.
+  // Do not let group branding mask branch settings in an active branch context.
+  const sharedBranding = user?.groupContext ? null : await getSharedGroupBranding(school);
 
   return {
     _id: String(school._id),
@@ -327,7 +329,8 @@ export async function getSchoolProfile(user) {
   } = await resolveAcademicContext(school);
 
   const profile = mapProfile(school, currentSession, currentTerm);
-  const sharedBranding = await getSharedGroupBranding(school);
+  // Branch-specific profile values remain visible and editable independently.
+  const sharedBranding = user?.groupContext ? null : await getSharedGroupBranding(school);
   if (!sharedBranding) return profile;
 
   return {
