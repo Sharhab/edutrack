@@ -2,6 +2,7 @@ import { Subscription } from "./subscription.model.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { SuperInvoice } from "./super-invoice.model.js";
 import { School } from "../schools/school.model.js";
+import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 import { Student } from "../students/student.model.js";
 import { getEnrolmentPrice } from "./enrolment-pricing.js";
 import { ApiError } from "../../utils/apiError.js";
@@ -925,6 +926,80 @@ export async function getCurrentBilling(schoolId) {
 
   if (!school) {
     throw new ApiError(404, "School not found");
+  }
+
+  // Group branches never have individual subscriptions. Do not run the
+  // standalone synchronizer here: it would mark a newly created branch as
+  // expired/inactive and invalidate its signed branch context. Group billing
+  // is evaluated once against active enrolment across every active branch.
+  if (school.groupId) {
+    const now = new Date();
+    const branches = await School.find({
+      groupId: school.groupId,
+      isActive: true,
+    }).select("_id").lean();
+    const branchIds = branches.map((branch) => branch._id);
+    const [activeStudentCount, groupSubscription] = await Promise.all([
+      branchIds.length
+        ? Student.countDocuments({
+            schoolId: { $in: branchIds },
+            status: "active",
+          })
+        : 0,
+      GroupSubscription.findOne({
+        groupId: school.groupId,
+        status: "active",
+        startsAt: { $lte: now },
+        expiresAt: { $gt: now },
+      }).sort({ expiresAt: -1, createdAt: -1 }).lean(),
+    ]);
+
+    const daysLeft = groupSubscription?.expiresAt
+      ? Math.max(0, Math.ceil(
+          (new Date(groupSubscription.expiresAt).getTime() - now.getTime()) /
+            (1000 * 60 * 60 * 24)
+        ))
+      : null;
+
+    const pricingQuotes = Object.fromEntries(
+      ["monthly", "termly", "annually"].map((cycle) => [
+        cycle,
+        getEnrolmentPrice(activeStudentCount, cycle),
+      ])
+    );
+
+    const groupBillingStatus = groupSubscription
+      ? "active"
+      : activeStudentCount === 0
+        ? "group_empty"
+        : "group_payment_required";
+
+    return {
+      plan: school.plan,
+      billingCycle: groupSubscription?.billingCycle || school.billingCycle,
+      subscriptionStatus: groupBillingStatus,
+      billingStatus: groupBillingStatus,
+      onboardingStatus: school.onboardingStatus,
+      isActive: school.isActive,
+      isTrial: false,
+      trialStartAt: null,
+      trialEndsAt: null,
+      daysLeft,
+      subscriptionStartedAt: groupSubscription?.startsAt || null,
+      subscriptionExpiresAt: groupSubscription?.expiresAt || null,
+      billingMode: "group",
+      groupId: String(school.groupId),
+      activeStudentCount,
+      groupSubscriptionRequired: activeStudentCount > 0 && !groupSubscription,
+      pricingQuotes,
+      studentPlan: {
+        studentCount: activeStudentCount,
+        currentPlan: String(school.plan || "starter").toLowerCase(),
+        planLimit: null,
+        requiredPlan: null,
+        needsPlanUpgrade: false,
+      },
+    };
   }
 
   const syncedSchool = await syncSchoolFromSubscription(schoolId);
