@@ -215,7 +215,7 @@ export default function SchoolGroupsPage() {
             <form onSubmit={submitBranch} className="grid gap-3 md:grid-cols-2">
               {([
                 ["name","Branch name"],["slug","Branch portal ID (optional)"],["email","Branch email"],["phone","Phone"],["address","Address"],["principalName","Principal name"],["adminFirstName","Admin first name"],["adminLastName","Admin last name"],["adminEmail","Admin email"],["adminPassword","Admin password (min 8 characters)"],
-              ] as const).map(([key,label]) => <input key={key} required={["name","email","adminFirstName","adminLastName","adminEmail","adminPassword"].includes(key)} type={key === "adminPassword" ? "password" : key === "declaredStudentCount" ? "number" : "text"} min={key === "adminPassword" ? 8 : undefined} value={branchForm[key]} onChange={(e) => setBranchForm((prev) => ({...prev,[key]:e.target.value}))} placeholder={label} className="input w-full"/>)}
+              ] as const).map(([key,label]) => <input key={key} required={["name","email","adminFirstName","adminLastName","adminEmail","adminPassword"].includes(key)} type={key === "adminPassword" ? "password" : "text"} min={key === "adminPassword" ? 8 : undefined} value={branchForm[key]} onChange={(e) => setBranchForm((prev) => ({...prev,[key]:e.target.value}))} placeholder={label} className="input w-full"/>)}
               <button disabled={busy} className="btn-primary disabled:opacity-50 md:col-span-2">Create branch and administrator</button>
             </form>
           </section>}
