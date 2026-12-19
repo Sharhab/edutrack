@@ -39,6 +39,8 @@ export type GroupBillingQuote = {
   amount: number | null;
   supported: boolean;
   customPricingRequired: boolean;
+  billingRequired?: boolean;
+  note?: string;
   reason?: string | null;
   branchBreakdown: Array<{
     schoolId: string;
