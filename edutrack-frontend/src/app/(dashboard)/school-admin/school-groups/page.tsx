@@ -228,13 +228,14 @@ export default function SchoolGroupsPage() {
             {quote ? <>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Combined active enrolment</p><p className="mt-1 text-2xl font-bold">{quote.totalStudents.toLocaleString()}</p></div>
-                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Group subscription price</p><p className="mt-1 text-2xl font-bold">{money(quote.amount)}</p></div>
+                <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs text-slate-500">Group subscription price</p><p className="mt-1 text-2xl font-bold">{quote.totalStudents === 0 ? "No payment yet" : money(quote.amount)}</p></div>
               </div>
               <div className="mt-4"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users size={16}/> Branch contribution</h3>
-                <div className="divide-y divide-slate-100">{quote.branchBreakdown.map((item) => <div key={item.schoolId} className="flex justify-between gap-3 py-2 text-sm"><span>{item.branchName}</span><span className="font-medium">{item.activeStudentCount.toLocaleString()} students{item.usedDeclaredCount ? " (declared count)" : ""}</span></div>)}</div>
+                <div className="divide-y divide-slate-100">{quote.branchBreakdown.map((item) => <div key={item.schoolId} className="flex justify-between gap-3 py-2 text-sm"><span>{item.branchName}</span><span className="font-medium">{item.activeStudentCount.toLocaleString()} active students</span></div>)}</div>
               </div>
-              {quote.customPricingRequired ? <p className="mt-3 text-sm text-amber-700">{quote.reason || "Please contact EduTrack for custom group pricing."}</p> :
-                <button onClick={() => void checkout()} disabled={busy || !canManage || !quote.amount || quote.totalStudents === 0} className="mt-4 rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Preparing checkout…" : "Continue to secure payment"}</button>}
+              {quote.totalStudents === 0 ? <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">No payment is required yet. You can create, open and configure branches freely. Once students are enrolled, EduTrack will combine active students across every branch and calculate one group subscription.</p> :
+                quote.customPricingRequired ? <p className="mt-3 text-sm text-amber-700">{quote.reason || "Please contact EduTrack for custom group pricing."}</p> :
+                <button onClick={() => void checkout()} disabled={busy || !canManage || !quote.amount} className="mt-4 rounded-lg bg-cyan-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{busy ? "Preparing checkout…" : "Continue to secure payment"}</button>}
               <p className="mt-2 text-xs text-slate-500">This estimate is refreshed from branch enrolment. Payment only starts after you continue.</p>
             </> : <p className="mt-4 text-sm text-slate-500">Billing quote is unavailable until the group has at least one branch.</p>}
           </section>}
