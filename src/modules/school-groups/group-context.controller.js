@@ -30,6 +30,7 @@ export async function switchGroupBranchContext(req, res, next) {
     const token = generateToken(req.user, null, {
       groupId: String(req.schoolGroup._id),
       branchId: String(branch._id),
+      homeSchoolId: req.authHomeSchoolId || null,
     });
 
     return res.json({
