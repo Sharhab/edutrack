@@ -19,18 +19,15 @@ export async function getGroupBillingQuote(groupId, billingCycle) {
 
   const branchBreakdown = await Promise.all(
     branches.map(async (branch) => {
-      const [recordCount, activeStudentCount] = await Promise.all([
-        Student.countDocuments({ schoolId: branch._id }),
-        Student.countDocuments({ schoolId: branch._id, status: "active" }),
-      ]);
-      const usedDeclaredCount = recordCount === 0;
+      const activeStudentCount = await Student.countDocuments({
+        schoolId: branch._id,
+        status: "active",
+      });
       return {
         schoolId: branch._id,
         branchName: branch.name,
-        activeStudentCount: usedDeclaredCount
-          ? Number(branch.declaredStudentCount || 0)
-          : activeStudentCount,
-        usedDeclaredCount,
+        activeStudentCount,
+        usedDeclaredCount: false,
       };
     })
   );
@@ -39,7 +36,17 @@ export async function getGroupBillingQuote(groupId, billingCycle) {
     (total, branch) => total + branch.activeStudentCount,
     0
   );
-  const quote = getEnrolmentPrice(totalStudents, billingCycle);
+  // Empty branches are free to create and operate. Declared enrolment is
+  // never charged; only actual active student records count toward billing.
+  const quote = totalStudents > 0
+    ? getEnrolmentPrice(totalStudents, billingCycle)
+    : {
+        supported: false,
+        customPricingRequired: false,
+        reason: "No active students have been enrolled yet. Group billing starts when the first active student is added.",
+        studentCount: 0,
+        billingCycle,
+      };
 
   return {
     groupId: String(groupId),
@@ -59,6 +66,9 @@ export async function getGroupBillingQuote(groupId, billingCycle) {
           annualDiscountPercent: quote.annualDiscountPercent,
         }
       : null,
-    note: "This is a live estimate only. It does not create an invoice, start a subscription, or charge a payment method.",
+    billingRequired: totalStudents > 0,
+    note: totalStudents > 0
+      ? "This is a live estimate only. It does not create an invoice, start a subscription, or charge a payment method."
+      : "No payment is required until active students are enrolled in the group branches.",
   };
 }
