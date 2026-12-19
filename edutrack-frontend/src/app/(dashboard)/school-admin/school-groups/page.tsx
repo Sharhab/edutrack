@@ -171,13 +171,13 @@ export default function SchoolGroupsPage() {
         <p className="mt-1 text-sm text-slate-300">Manage separate school branches under one group subscription.</p>
       </div>
       {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</div>}
-      {notice && <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+      {notice && <div className="rounded-xl border border-emerald-400/20 bg-emerald-500/10 p-3 text-sm text-emerald-200">{notice}</div>}
 
       <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-sm">
         <h2 className="mb-3 flex items-center gap-2 font-semibold text-white"><Plus size={18}/> Create a school group</h2>
         <form onSubmit={submitGroup} className="grid gap-3 md:grid-cols-[1fr_1fr_auto]">
-          <input required minLength={2} maxLength={160} value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Group name" className="w-full rounded-lg border border-slate-300 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>
-          <input value={groupSlug} onChange={(e) => setGroupSlug(e.target.value)} placeholder="Group portal ID (optional)" className="w-full rounded-lg border border-slate-300 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>
+          <input required minLength={2} maxLength={160} value={groupName} onChange={(e) => setGroupName(e.target.value)} placeholder="Group name" className="input w-full"/>
+          <input value={groupSlug} onChange={(e) => setGroupSlug(e.target.value)} placeholder="Group portal ID (optional)" className="input w-full"/>
           <button disabled={busy || !groupName.trim()} className="btn-primary disabled:opacity-50">Create group</button>
         </form>
         <p className="mt-2 text-xs text-slate-400">Creating a group does not move or alter your current school or its subscription.</p>
@@ -187,7 +187,7 @@ export default function SchoolGroupsPage() {
         <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="font-semibold">Your school groups</h2><p className="text-sm text-slate-400">Select a group to manage its branches and billing.</p></div>
-            <button onClick={() => void refresh(selectedId)} className="inline-flex items-center gap-2 btn-secondary inline-flex items-center gap-2"><RefreshCw size={15}/> Refresh</button>
+            <button onClick={() => void refresh(selectedId)} className="btn-secondary inline-flex items-center gap-2"><RefreshCw size={15}/> Refresh</button>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {groups.map(({ group }) => {
@@ -200,7 +200,7 @@ export default function SchoolGroupsPage() {
         {selected && <>
           <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-sm">
             <div className="flex items-center gap-2"><Building2 size={19}/><h2 className="font-semibold">{selected.group.name} branches</h2></div>
-            {activeBranch && <p className="mt-3 rounded-lg bg-cyan-50 p-3 text-sm text-cyan-900">Active branch context: <strong>{activeBranch.branchName}</strong>.</p>}
+            {activeBranch && <p className="mt-3 rounded-xl border border-cyan-400/20 bg-cyan-400/10 p-3 text-sm text-cyan-200">Active branch context: <strong>{activeBranch.branchName}</strong>.</p>}
             {branches.length === 0 ? <p className="mt-4 text-sm text-slate-400">No branches have been added yet.</p> :
               <div className="mt-4 divide-y divide-white/10">
                 {branches.map((branch) => <div key={branch._id} className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -215,7 +215,7 @@ export default function SchoolGroupsPage() {
             <form onSubmit={submitBranch} className="grid gap-3 md:grid-cols-2">
               {([
                 ["name","Branch name"],["slug","Branch portal ID (optional)"],["email","Branch email"],["phone","Phone"],["address","Address"],["principalName","Principal name"],["adminFirstName","Admin first name"],["adminLastName","Admin last name"],["adminEmail","Admin email"],["adminPassword","Admin password (min 8 characters)"],
-              ] as const).map(([key,label]) => <input key={key} required={["name","email","adminFirstName","adminLastName","adminEmail","adminPassword"].includes(key)} type={key === "adminPassword" ? "password" : key === "declaredStudentCount" ? "number" : "text"} min={key === "adminPassword" ? 8 : undefined} value={branchForm[key]} onChange={(e) => setBranchForm((prev) => ({...prev,[key]:e.target.value}))} placeholder={label} className="w-full rounded-lg border border-slate-300 bg-white/[0.04] px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100"/>)}
+              ] as const).map(([key,label]) => <input key={key} required={["name","email","adminFirstName","adminLastName","adminEmail","adminPassword"].includes(key)} type={key === "adminPassword" ? "password" : key === "declaredStudentCount" ? "number" : "text"} min={key === "adminPassword" ? 8 : undefined} value={branchForm[key]} onChange={(e) => setBranchForm((prev) => ({...prev,[key]:e.target.value}))} placeholder={label} className="input w-full"/>)}
               <button disabled={busy} className="btn-primary disabled:opacity-50 md:col-span-2">Create branch and administrator</button>
             </form>
           </section>}
@@ -223,7 +223,7 @@ export default function SchoolGroupsPage() {
           {canManage && <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 shadow-sm">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div><h2 className="flex items-center gap-2 font-semibold"><CreditCard size={18}/> Group subscription</h2><p className="text-sm text-slate-400">One subscription calculated from the combined active enrolment.</p></div>
-              <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="rounded-lg border border-slate-300 bg-white/[0.04] px-3 py-2 text-sm text-white"><option value="monthly">Monthly</option><option value="termly">Termly</option><option value="annually">Annually</option></select>
+              <select value={cycle} onChange={(e) => setCycle(e.target.value as BillingCycle)} className="input"><option value="monthly">Monthly</option><option value="termly">Termly</option><option value="annually">Annually</option></select>
             </div>
             {quote ? <>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -233,7 +233,7 @@ export default function SchoolGroupsPage() {
               <div className="mt-4"><h3 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Users size={16}/> Branch contribution</h3>
                 <div className="divide-y divide-white/10">{quote.branchBreakdown.map((item) => <div key={item.schoolId} className="flex justify-between gap-3 py-2 text-sm"><span>{item.branchName}</span><span className="font-medium">{item.activeStudentCount.toLocaleString()} active students</span></div>)}</div>
               </div>
-              {quote.totalStudents === 0 ? <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">No payment is required yet. You can create, open and configure branches freely. Once students are enrolled, EduTrack will combine active students across every branch and calculate one group subscription.</p> :
+              {quote.totalStudents === 0 ? <p className="mt-3 rounded-xl border border-emerald-400/20 bg-emerald-400/10 p-3 text-sm text-emerald-200">No payment is required yet. You can create, open and configure branches freely. Once students are enrolled, EduTrack will combine active students across every branch and calculate one group subscription.</p> :
                 quote.customPricingRequired ? <p className="mt-3 text-sm text-amber-700">{quote.reason || "Please contact EduTrack for custom group pricing."}</p> :
                 <button onClick={() => void checkout()} disabled={busy || !canManage || !quote.amount} className="mt-4 btn-primary disabled:opacity-50">{busy ? "Preparing checkout…" : "Continue to secure payment"}</button>}
               <p className="mt-2 text-xs text-slate-400">This estimate is refreshed from branch enrolment. Payment only starts after you continue.</p>
