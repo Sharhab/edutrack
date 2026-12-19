@@ -1,6 +1,7 @@
 import { School } from "../modules/schools/school.model.js";
 import { SubPayment } from "../modules/billing/sub-payment.model.js";
 import { GroupSubscription } from "../modules/school-groups/group-subscription.model.js";
+import { Student } from "../modules/students/student.model.js";
 
 export async function billingGuard(req, res, next) {
   try {
@@ -27,18 +28,42 @@ export async function billingGuard(req, res, next) {
     // Group branches are billed only through their parent group. Never
     // fall back to an individual school subscription or trial for them.
     if (school.groupId) {
-      const groupSubscription = await GroupSubscription.findOne({
-        groupId: school.groupId,
-        status: "active",
-        startsAt: { $lte: now },
-        expiresAt: { $gt: now },
-      }).sort({ expiresAt: -1, createdAt: -1 });
+      const [groupSubscription, branchIds] = await Promise.all([
+        GroupSubscription.findOne({
+          groupId: school.groupId,
+          status: "active",
+          startsAt: { $lte: now },
+          expiresAt: { $gt: now },
+        }).sort({ expiresAt: -1, createdAt: -1 }),
+        School.find({ groupId: school.groupId, isActive: true }).distinct("_id"),
+      ]);
+
+      // A group with no actual active student records can create, configure,
+      // and switch between empty branches without a subscription.
+      const activeStudentCount = branchIds.length
+        ? await Student.countDocuments({ schoolId: { $in: branchIds }, status: "active" })
+        : 0;
+
+      if (activeStudentCount === 0) {
+        req.school = school;
+        req.billing = {
+          status: "empty_group",
+          billingMode: "group",
+          groupId: String(school.groupId),
+          isTrial: false,
+          paymentRequired: false,
+          activeStudentCount: 0,
+        };
+        return next();
+      }
 
       if (!groupSubscription) {
         return res.status(403).json({
           success: false,
           code: "GROUP_SUBSCRIPTION_REQUIRED",
-          message: "This branch is managed by a school group. The group owner must activate or renew the group subscription.",
+          message: "Your group now has active students. The group owner must review the combined enrolment and activate the group subscription to continue.",
+          paymentRequired: true,
+          activeStudentCount,
         });
       }
 
@@ -48,6 +73,8 @@ export async function billingGuard(req, res, next) {
         billingMode: "group",
         groupId: String(school.groupId),
         isTrial: false,
+        paymentRequired: false,
+        activeStudentCount,
         daysLeft: Math.max(0, Math.ceil((new Date(groupSubscription.expiresAt).getTime() - now.getTime()) / (1000 * 60 * 60 * 24))),
       };
       return next();

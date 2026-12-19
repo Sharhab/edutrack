@@ -7,10 +7,10 @@ import { School } from "../schools/school.model.js";
  */
 export async function switchGroupBranchContext(req, res, next) {
   try {
-    if (req.schoolGroup?.status !== "active") {
+    if (!req.schoolGroup || req.schoolGroup.status === "suspended") {
       return res.status(403).json({
         success: false,
-        message: "Activate the school group before switching branches.",
+        message: "This school group is unavailable for branch switching.",
       });
     }
 
