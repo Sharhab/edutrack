@@ -323,7 +323,9 @@ export default function LoginPageClient({ superAdminAccess = false }: { superAdm
 
       window.location.href = user.mustChangePassword
         ? "/force-password-change"
-        : getDashboardRoute(user.role);
+        : user.role === "school_admin"
+          ? "/school-admin/setup"
+          : getDashboardRoute(user.role);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
         const serverMessage =

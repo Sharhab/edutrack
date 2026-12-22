@@ -75,6 +75,9 @@ export async function previewSmartStudentImport(req, res, next) {
       ClassModel.find({ schoolId }).select("_id name").lean(),
       School.findById(schoolId).select("name slug").lean(),
     ]);
+    if (!classes.length) {
+      return res.status(409).json({ success: false, message: "Create at least one class in EduTrack before importing students." });
+    }
     const missingAdmission = rows.filter((row) => !row.admissionNumber);
     const generated = await nextAdmissionNumbers(schoolId, missingAdmission.length);
     let generatedIndex = 0;
