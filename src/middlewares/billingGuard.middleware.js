@@ -41,7 +41,7 @@ export async function billingGuard(req, res, next) {
       // A group with no actual active student records can create, configure,
       // and switch between empty branches without a subscription.
       const activeStudentCount = branchIds.length
-        ? await Student.countDocuments({ schoolId: { $in: branchIds }, status: "active" })
+        ? await Student.countDocuments({ schoolId: { $in: branchIds }, $or: [{ status: "active" }, { status: { $exists: false } }, { status: null }] })
         : 0;
 
       if (activeStudentCount === 0) {
