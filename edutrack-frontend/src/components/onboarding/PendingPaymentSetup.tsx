@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, Circle, CreditCard, Loader2, RefreshCw } from "lucide-react";
 import api from "../../lib/axios";
@@ -52,7 +52,7 @@ export default function PendingPaymentSetup() {
     teachers: 0,
   });
 
-  async function loadProgress(isRefresh = false) {
+  const loadProgress = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
 
@@ -71,7 +71,7 @@ export default function PendingPaymentSetup() {
         ? unwrap(requests[index].value)
         : null;
 
-    const profile = value(0);
+    const profile = value(0)?.profile;
     setCounts({
       profile: Boolean(profile && typeof profile === "object"),
       sessions: extractCount(value(1), ["sessions"]),
