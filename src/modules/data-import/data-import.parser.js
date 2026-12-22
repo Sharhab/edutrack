@@ -146,20 +146,20 @@ export function parseImportXLSX(buffer, customMapping = {}) {
   const workbook = entries.get("xl/workbook.xml");
   if (!workbook) throw new Error("The Excel workbook does not contain a readable workbook.");
   const rels = entries.get("xl/_rels/workbook.xml.rels") || "";
-  const relationships = [...rels.matchAll(/<Relationship\\b([^>]*)\\/>/g)].map((match) => ({
-    id: match[1].match(/\\bId="([^"]+)"/)?.[1],
-    target: match[1].match(/\\bTarget="([^"]+)"/)?.[1],
+  const relationships = [...rels.matchAll(/<Relationship\b([^>]*)\/>/g)].map((match) => ({
+    id: match[1].match(/\bId="([^"]+)"/)?.[1],
+    target: match[1].match(/\bTarget="([^"]+)"/)?.[1],
   }));
   const sharedStrings = parseSharedStrings(entries.get("xl/sharedStrings.xml") || "");
-  const sheets = [...workbook.matchAll(/<sheet\\b([^>]*)\\/>/g)];
+  const sheets = [...workbook.matchAll(/<sheet\b([^>]*)\/>/g)];
   if (!sheets.length) throw new Error("No worksheets were found in this Excel workbook.");
   const output = [];
   for (const sheet of sheets) {
-    const name = decodeXml(sheet[1].match(/\\bname="([^"]+)"/)?.[1] || "");
-    const relationId = sheet[1].match(/\\br:id="([^"]+)"/)?.[1];
+    const name = decodeXml(sheet[1].match(/\bname="([^"]+)"/)?.[1] || "");
+    const relationId = sheet[1].match(/\br:id="([^"]+)"/)?.[1];
     const target = relationships.find((item) => item.id === relationId)?.target;
     if (!target) continue;
-    const worksheetPath = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\\.\\//, "");
+    const worksheetPath = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\.\//, "");
     const worksheet = entries.get(worksheetPath);
     if (!worksheet) continue;
     const grid = parseWorksheet(worksheet, sharedStrings).filter((row) => row.some((value) => String(value ?? "").trim() !== ""));
