@@ -357,6 +357,22 @@ export default function OnboardingPage() {
           </p>
         </header>
 
+        <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["Less paperwork", "Keep student, staff and school records organised in one place."],
+            ["Better fee control", "Track invoices, payments and outstanding balances."],
+            ["Clear academic progress", "Manage attendance, results and professional report cards."],
+            ["Connected school community", "Keep teachers, parents and students connected to school updates."],
+            ["Faster administration", "Reduce repetitive work with imports, summaries and central records."],
+            ["Better decisions", "See the information school leaders need to manage confidently."],
+          ].map(([title, description]) => (
+            <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <h2 className="font-semibold text-white">{title}</h2>
+              <p className="mt-1 text-sm leading-5 text-slate-400">{description}</p>
+            </div>
+          ))}
+        </section>
+
         {error && (
           <div
             role="alert"
