@@ -38,6 +38,111 @@ type ImportResult = {
   results: Array<{ rowNumber: number | null; student?: string; error?: string; admissionNumber?: string }>;
 };
 
+
+function crc32(bytes: Uint8Array) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function makeStoredZip(files: Array<{ name: string; content: string }>) {
+  const encoder = new TextEncoder();
+  const localParts: Uint8Array[] = [];
+  const centralParts: Uint8Array[] = [];
+  let offset = 0;
+  const write16 = (view: DataView, at: number, value: number) => view.setUint16(at, value, true);
+  const write32 = (view: DataView, at: number, value: number) => view.setUint32(at, value, true);
+  for (const file of files) {
+    const name = encoder.encode(file.name);
+    const data = encoder.encode(file.content);
+    const crc = crc32(data);
+    const local = new Uint8Array(30 + name.length + data.length);
+    const lv = new DataView(local.buffer);
+    write32(lv, 0, 0x04034b50); write16(lv, 4, 20); write16(lv, 6, 0x0800);
+    write16(lv, 8, 0); write16(lv, 10, 0); write16(lv, 12, 0);
+    write32(lv, 14, crc); write32(lv, 18, data.length); write32(lv, 22, data.length);
+    write16(lv, 26, name.length); write16(lv, 28, 0);
+    local.set(name, 30); local.set(data, 30 + name.length);
+    localParts.push(local);
+    const central = new Uint8Array(46 + name.length);
+    const cv = new DataView(central.buffer);
+    write32(cv, 0, 0x02014b50); write16(cv, 4, 20); write16(cv, 6, 20);
+    write16(cv, 8, 0x0800); write16(cv, 10, 0); write16(cv, 12, 0); write16(cv, 14, 0);
+    write32(cv, 16, crc); write32(cv, 20, data.length); write32(cv, 24, data.length);
+    write16(cv, 28, name.length); write16(cv, 30, 0); write16(cv, 32, 0);
+    write16(cv, 34, 0); write16(cv, 36, 0); write32(cv, 38, 0); write32(cv, 42, offset);
+    central.set(name, 46); centralParts.push(central);
+    offset += local.length;
+  }
+  const centralSize = centralParts.reduce((sum, part) => sum + part.length, 0);
+  const end = new Uint8Array(22);
+  const ev = new DataView(end.buffer);
+  write32(ev, 0, 0x06054b50); write16(ev, 4, 0); write16(ev, 6, 0);
+  write16(ev, 8, files.length); write16(ev, 10, files.length);
+  write32(ev, 12, centralSize); write32(ev, 16, offset); write16(ev, 20, 0);
+  const totalSize = offset + centralSize + end.length;
+  const combined = new Uint8Array(totalSize);
+  let cursor = 0;
+  for (const part of [...localParts, ...centralParts, end]) { combined.set(part, cursor); cursor += part.length; }
+  return new Blob([combined.buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+
+function xmlEscape(value: string) {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+}
+
+function worksheetXml(rows: string[][]) {
+  const column = (index: number) => {
+    let value = index + 1, label = "";
+    while (value) { const remainder = (value - 1) % 26; label = String.fromCharCode(65 + remainder) + label; value = Math.floor((value - 1) / 26); }
+    return label;
+  };
+  const body = rows.map((row, rowIndex) => {
+    const cells = row.map((value, colIndex) => {
+      const ref = column(colIndex) + (rowIndex + 1);
+      const style = rowIndex === 0 ? ' s="1"' : "";
+      return '<c r="' + ref + '" t="inlineStr"' + style + '><is><t>' + xmlEscape(value) + '</t></is></c>';
+    }).join("");
+    return '<row r="' + (rowIndex + 1) + '">' + cells + '</row>';
+  }).join("");
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="5" width="22" customWidth="1"/></cols><sheetData>' + body + '</sheetData><autoFilter ref="A1:E' + rows.length + '"/></worksheet>';
+}
+
+function downloadStudentRegisterWorkbook() {
+  const firstNames = ["Amina", "Musa", "Zainab", "Ibrahim", "Fatima", "Abdullahi", "Maryam", "Yusuf", "Hauwa", "Sani"];
+  const middleNames = ["Fatima", "Ibrahim", "Maryam", "Abdullahi", "Aisha", "Musa", "Hassan", "Zainab", "Umar", "Khadija"];
+  const lastNames = ["Yusuf", "Abdullahi", "Ibrahim", "Musa", "Sani", "Bello", "Mohammed", "Usman", "Garba", "Aliyu"];
+  const makeRows = (schoolClass: (index: number) => string): string[][] => Array.from({ length: 50 }, (_, index) => ({
+    firstName: firstNames[index % firstNames.length],
+    middleName: middleNames[(index * 3 + 2) % middleNames.length],
+    lastName: lastNames[(index * 7 + 1) % lastNames.length],
+    gender: index % 2 === 0 ? "Female" : "Male",
+    className: schoolClass(index),
+  })).map((student) => [student.firstName, student.middleName, student.lastName, student.gender, student.className]);
+  const headers = ["First name", "Middle name", "Last name", "Gender", "Class"];
+  const primary = [headers, ...makeRows((index) => "Primary " + (Math.floor(index / 9) + 1 > 6 ? 6 : Math.floor(index / 9) + 1))];
+  const jss1 = [headers, ...makeRows(() => "JSS 1")];
+  const files = [
+    { name: "[Content_Types].xml", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>' },
+    { name: "_rels/.rels", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
+    { name: "xl/workbook.xml", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Primary Students" sheetId="1" r:id="rId1"/><sheet name="JSS 1 Students" sheetId="2" r:id="rId2"/></sheets></workbook>' },
+    { name: "xl/_rels/workbook.xml.rels", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>' },
+    { name: "xl/styles.xml", content: '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0E7490"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>' },
+    { name: "xl/worksheets/sheet1.xml", content: worksheetXml(primary) },
+    { name: "xl/worksheets/sheet2.xml", content: worksheetXml(jss1) },
+  ];
+  const blob = makeStoredZip(files);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = "edutrack-student-register-template.xlsx";
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 export default function SmartDataImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [rows, setRows] = useState<ImportRow[]>([]);
@@ -123,9 +228,9 @@ export default function SmartDataImportPage() {
       </div>
 
       <section className="rounded-2xl border border-cyan-200 bg-cyan-50 p-5 text-slate-900 dark:border-cyan-900 dark:bg-cyan-950/30 dark:text-white">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold">Use this simple student format</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">First, middle and last names, plus class. Middle name is optional. Admission number is generated by EduTrack.</p></div><button type="button" onClick={downloadSample} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-cyan-700 px-4 py-2.5 text-sm font-semibold text-cyan-800 dark:text-cyan-200"><Download size={16}/> Download sample CSV</button></div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="font-semibold">Use this simple student format</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">This Excel workbook has two sheets: Primary Students (50 examples across Primary 1–6) and JSS 1 Students (50 examples). It contains only names, gender and class — no admission numbers or dates of birth.</p></div><button type="button" onClick={downloadStudentRegisterWorkbook} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-cyan-700 px-4 py-2.5 text-sm font-semibold text-cyan-800 dark:text-cyan-200"><Download size={16}/> Download Excel workbook</button></div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{[{ first: "Amina", middle: "Fatima", last: "Yusuf", schoolClass: "Primary 1" }, { first: "Musa", middle: "Ibrahim", last: "Abdullahi", schoolClass: "JSS 1" }, { first: "Zainab", middle: "Maryam", last: "Ibrahim", schoolClass: "Primary 2" }].map((student) => <div key={student.first} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-slate-900"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Student name</p><p className="mt-1 font-semibold">{student.first} {student.middle} {student.last}</p><p className="mt-3 text-xs text-slate-500">Class</p><p className="font-medium">{student.schoolClass}</p></div>)}</div>
-        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">Create your classes in EduTrack first. Every class name in this file must match an existing class.</p>
+        <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">IMPORTANT: These 100 names are examples only. Replace them with your real students, and add ALL students in each class — do not stop at 50. Keep each student under the correct class. Create your classes in EduTrack first.</p>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900">
