@@ -12,6 +12,21 @@ import {
   verifyPaystackPayment,
   handlePaystackWebhook,
 } from "./paystack.service.js";
+
+// Older imported student documents may predate the status field. Treat a
+// missing/null status as active for billing; explicitly inactive, suspended
+// and graduated records are never billable enrolments.
+async function countBillableStudents(schoolFilter) {
+  return Student.countDocuments({
+    ...schoolFilter,
+    $or: [
+      { status: "active" },
+      { status: { $exists: false } },
+      { status: null },
+    ],
+  });
+}
+
 function generateInvoiceNumber() {
   return `INV-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 }
@@ -272,7 +287,7 @@ if (action === "upgrade") {
   // a stale onboarding estimate after students become inactive/graduated.
   const [studentRecordCount, activeStudentCount] = await Promise.all([
     Student.countDocuments({ schoolId: school._id }),
-    Student.countDocuments({ schoolId: school._id, status: "active" }),
+    countBillableStudents({ schoolId: school._id }),
   ]);
   const studentCount =
     studentRecordCount > 0
@@ -954,10 +969,7 @@ export async function getCurrentBilling(schoolId) {
     const branchIds = branches.map((branch) => branch._id);
     const [activeStudentCount, groupSubscription] = await Promise.all([
       branchIds.length
-        ? Student.countDocuments({
-            schoolId: { $in: branchIds },
-            status: "active",
-          })
+        ? countBillableStudents({ schoolId: { $in: branchIds } })
         : 0,
       GroupSubscription.findOne({
         groupId: school.groupId,
@@ -1042,7 +1054,7 @@ export async function getCurrentBilling(schoolId) {
   // and retain access while they review the recommended upgrade.
   const [studentRecordCount, activeStudentCount] = await Promise.all([
     Student.countDocuments({ schoolId: syncedSchool._id }),
-    Student.countDocuments({ schoolId: syncedSchool._id, status: "active" }),
+    countBillableStudents({ schoolId: syncedSchool._id }),
   ]);
   // The declared count is only an onboarding fallback before the first
   // student record is created. Thereafter, the active roster is authoritative.
