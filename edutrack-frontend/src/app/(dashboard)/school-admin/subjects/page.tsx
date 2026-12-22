@@ -497,9 +497,6 @@ export default function SubjectsPage() {
         return `Invalid category for "${row.name}".`;
       }
 
-      if (!row.classIds.length) {
-        return `Select at least one class for "${row.name}".`;
-      }
     }
 
     return "";
@@ -735,7 +732,7 @@ export default function SubjectsPage() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm font-medium text-slate-300">
-            Assign to Classes
+            Assign to Classes (optional)
           </p>
 
           <div className="flex gap-3 text-xs">
@@ -952,7 +949,7 @@ Computer\t\tgeneral`}
         <div>
           <h2 className="text-lg font-semibold">Add Subject</h2>
           <p className="text-sm text-slate-400">
-            Create one subject and choose the classes where it is taught.
+            Create a subject now; class assignment is optional and can be completed later.
           </p>
         </div>
 
@@ -1061,7 +1058,7 @@ Computer\t\tgeneral`}
         <div>
           <h2 className="text-lg font-semibold">Bulk Subject Entry</h2>
           <p className="text-sm text-slate-400">
-            Review subjects and assign classes before saving.
+            Review subjects before saving. Class assignments can be added now or later.
           </p>
         </div>
 
