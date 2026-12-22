@@ -122,6 +122,41 @@ export async function billingGuard(req, res, next) {
       });
     }
 
+    // Newly registered paid schools may sign in before payment so they can
+    // complete a tightly limited setup checklist. Operational modules remain
+    // blocked until Paystack confirms the subscription.
+    const unpaidOnboarding =
+      school.subscriptionStatus === "pending" &&
+      school.billingStatus === "pending_payment" &&
+      school.onboardingStatus === "pending";
+
+    if (unpaidOnboarding) {
+      const setupMethods = new Set(["GET", "POST", "PUT", "PATCH"]);
+      const setupRoute =
+        /^\\/(settings\\/school-profile|sessions|terms|classes|subjects|students|teachers|data-import)(?:\\/|$)/.test(req.path);
+
+      if (req.user?.role === "school_admin" && setupMethods.has(req.method) && setupRoute) {
+        req.school = school;
+        req.billing = {
+          status: "pending_payment",
+          isTrial: false,
+          setupOnly: true,
+          paymentRequired: true,
+          daysLeft: null,
+        };
+        return next();
+      }
+
+      return res.status(403).json({
+        success: false,
+        code: "PAYMENT_REQUIRED",
+        message: "Your school account is created. Complete payment to unlock attendance, results, fees, report cards and the rest of EduTrack. You can continue with the limited school setup first.",
+        paymentRequired: true,
+        setupOnly: true,
+        allowedRoutes: ["/settings/school-profile", "/sessions", "/terms", "/classes", "/subjects", "/students", "/teachers", "/data-import"],
+      });
+    }
+
     const trialExpired =
       school.subscriptionStatus === "trial" &&
       (!school.trialEndsAt || new Date(school.trialEndsAt) <= now);
