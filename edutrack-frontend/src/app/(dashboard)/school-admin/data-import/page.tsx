@@ -49,7 +49,17 @@ export default function SmartDataImportPage() {
   const [headers, setHeaders] = useState<string[]>([]);
   const [columnMapping, setColumnMapping] = useState<Record<string, string>>({});
 
-  function downloadSample() {\n    const csv = "firstName,lastName,className\\nAmina,Yusuf,Primary 1\\nMusa,Abdullahi,JSS 1\\nZainab,Ibrahim,Primary 2\\n";\n    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));\n    const anchor = document.createElement("a"); anchor.href = url; anchor.download = "edutrack-student-import-sample.csv"; anchor.click(); URL.revokeObjectURL(url);\n  }\n\n  async function preview() {
+  function downloadSample() {
+    const csv = ["firstName,lastName,className", "Amina,Yusuf,Primary 1", "Musa,Abdullahi,JSS 1", "Zainab,Ibrahim,Primary 2"].join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = "edutrack-student-import-sample.csv";
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function preview() {
     if (!file) {
       setError("Select a CSV, XLSX or DOCX file first.");
       return;
