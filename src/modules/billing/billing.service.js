@@ -60,6 +60,7 @@ export async function syncSchoolFromSubscription(schoolId) {
     school.onboardingStatus === "pending"
   ) {
     school.isActive = true;
+    await school.save();
     return school;
   }
 
