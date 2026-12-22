@@ -122,6 +122,54 @@ export async function billingGuard(req, res, next) {
       });
     }
 
+    // Newly registered paid schools may sign in before payment so they can
+    // complete a tightly limited setup checklist. Operational modules remain
+    // blocked until Paystack confirms the subscription.
+    const unpaidOnboarding =
+      school.subscriptionStatus === "pending" &&
+      school.billingStatus === "pending_payment" &&
+      school.onboardingStatus === "pending";
+
+    if (unpaidOnboarding) {
+      const method = String(req.method || "").toUpperCase();
+      const path = String(req.path || "").replace(/\/+$/, "") || "/";
+      const setupRoute =
+        (path === "/settings/school-profile" && ["GET", "PUT"].includes(method)) ||
+        (/^\/sessions(?:\/[^/]+(?:\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        (/^\/terms(?:\/[^/]+(?:\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        ((path === "/classes" || path === "/classes/bulk-upsert" || /^\/classes\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" && path !== "/classes/undefined" || method === "PUT" && /^\/classes\/[^/]+$/.test(path))) ||
+        ((path === "/subjects" || path === "/subjects/bulk" || /^\/subjects\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\/subjects\/[^/]+$/.test(path))) ||
+        ((path === "/students" || path === "/students/bulk-upsert" || path === "/students/import/preview" ||
+          path === "/students/import/execute" || /^\/students\/class\/[^/]+$/.test(path) || /^\/students\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\/students\/[^/]+$/.test(path))) ||
+        ((path === "/teachers" || path === "/teachers/bulk" || /^\/teachers\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\/teachers\/[^/]+$/.test(path))) ||
+        (["/data-import/students/preview", "/data-import/students/execute"].includes(path) && method === "POST");
+
+      if (req.user?.role === "school_admin" && setupRoute) {
+        req.school = school;
+        req.billing = {
+          status: "pending_payment",
+          isTrial: false,
+          setupOnly: true,
+          paymentRequired: true,
+          daysLeft: null,
+        };
+        return next();
+      }
+
+      return res.status(403).json({
+        success: false,
+        code: "PAYMENT_REQUIRED",
+        message: "Your school account is created. Complete payment to unlock attendance, results, fees, report cards and the rest of EduTrack. You can continue with the limited school setup first.",
+        paymentRequired: true,
+        setupOnly: true,
+        allowedRoutes: ["/settings/school-profile", "/sessions", "/terms", "/classes", "/subjects", "/students", "/teachers", "/data-import"],
+      });
+    }
+
     const trialExpired =
       school.subscriptionStatus === "trial" &&
       (!school.trialEndsAt || new Date(school.trialEndsAt) <= now);

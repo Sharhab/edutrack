@@ -357,6 +357,22 @@ export default function OnboardingPage() {
           </p>
         </header>
 
+        <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["Less paperwork", "Keep student, staff and school records organised in one place."],
+            ["Better fee control", "Track invoices, payments and outstanding balances."],
+            ["Clear academic progress", "Manage attendance, results and professional report cards."],
+            ["Connected school community", "Keep teachers, parents and students connected to school updates."],
+            ["Faster administration", "Reduce repetitive work with imports, summaries and central records."],
+            ["Better decisions", "See the information school leaders need to manage confidently."],
+          ].map(([title, description]) => (
+            <div key={title} className="rounded-2xl border border-white/10 bg-white/[0.04] p-4">
+              <h2 className="font-semibold text-white">{title}</h2>
+              <p className="mt-1 text-sm leading-5 text-slate-400">{description}</p>
+            </div>
+          ))}
+        </section>
+
         {error && (
           <div
             role="alert"
@@ -443,34 +459,41 @@ export default function OnboardingPage() {
           </div>
         </section>
 
-        {/* Free trial */}
-        <section className="mb-6 rounded-3xl border border-cyan-400/25 bg-cyan-400/[0.07] p-5 shadow-lg shadow-cyan-950/20 backdrop-blur">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="font-semibold">
-                Start a 7-Day Free Trial
-              </h2>
-              <p className="mt-1 text-sm text-slate-400">
-                Create your school account without paying now.
-              </p>
-            </div>
-
+        {/* Explicit start option: paid subscription is the default. */}
+        <section className="mb-6 rounded-3xl border border-white/10 bg-slate-900/85 p-5 shadow-xl backdrop-blur sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-xl font-bold">How would you like to start?</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-300">
+              Choose a 7-day free trial to explore EduTrack, or start with a paid subscription. If you do not select the trial, you will continue to Paystack checkout. Registration alone does not activate a free trial.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <button
+              type="button"
+              aria-pressed={!isTrial}
+              onClick={() => { setIsTrial(false); setError(""); }}
+              className={`rounded-2xl border p-5 text-left transition ${!isTrial ? "border-cyan-400 bg-cyan-400/10 ring-1 ring-cyan-400/40" : "border-white/10 bg-white/[0.03] hover:border-white/25"}`}
+            >
+              <span className="text-xs font-bold uppercase tracking-wider text-cyan-300">Paid subscription · selected by default</span>
+              <span className="mt-2 block text-lg font-bold text-white">Start with a subscription</span>
+              <span className="mt-2 block text-sm leading-6 text-slate-300">Choose monthly, per-term or annual billing. Complete payment to unlock the full school management system.</span>
+              <span className="mt-3 block text-xs font-semibold text-cyan-200">Limited setup access is available before payment.</span>
+            </button>
             <button
               type="button"
               aria-pressed={isTrial}
-              onClick={() => {
-                setIsTrial((current) => !current);
-                setError("");
-              }}
-              className={`rounded-lg px-4 py-2.5 text-sm font-semibold ${
-                isTrial
-                  ? "bg-emerald-400 text-slate-950"
-                  : "border border-white/15 bg-white/5 text-white hover:bg-white/10"
-              }`}
+              onClick={() => { setIsTrial(true); setError(""); }}
+              className={`rounded-2xl border p-5 text-left transition ${isTrial ? "border-emerald-400 bg-emerald-400/10 ring-1 ring-emerald-400/40" : "border-white/10 bg-white/[0.03] hover:border-white/25"}`}
             >
-              {isTrial ? "Free trial enabled" : "Enable free trial"}
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-300">Optional trial</span>
+              <span className="mt-2 block text-lg font-bold text-white">Try EduTrack free for 7 days</span>
+              <span className="mt-2 block text-sm leading-6 text-slate-300">Explore the platform and complete your school setup before deciding to subscribe.</span>
+              <span className="mt-3 block text-xs font-semibold text-emerald-200">{isTrial ? "Free trial selected" : "Select this option to activate the trial"}</span>
             </button>
           </div>
+          <p className="mt-4 text-xs leading-5 text-slate-500">
+            Your choice is applied when you submit registration. Paid accounts remain in setup-only mode until payment is verified; trial accounts receive the 7-day trial.
+          </p>
         </section>
 
         {/* Onboarding steps */}

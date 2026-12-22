@@ -236,8 +236,13 @@ export async function syncSchoolBilling(schoolId, subscription) {
     if (verifiedPaidSetupPending) {
       school.isActive = true;
       school.onboardingStatus = "payment_initiated";
+    } else if (school.onboardingStatus === "pending") {
+      // Keep a newly registered paid school resolvable so its administrator
+      // can sign in and complete the restricted setup checklist. The billing
+      // guard, not tenant activation, blocks all operational modules.
+      school.isActive = true;
     } else {
-      // An unpaid checkout must remain blocked.
+      // Other unpaid or incomplete billing states remain blocked.
       school.isActive = false;
     }
   } else {
@@ -1031,19 +1036,9 @@ if (!school) {
       });
     }
 
-    // Do not grant trial access for an uncertain payment outcome.
-    if (
-      isDefinitiveFailure &&
-      school &&
-      !["active", "trial"].includes(school.subscriptionStatus)
-    ) {
-      await moveSchoolToTrial(
-        school._id,
-        `Paystack initialization rejected: ${error.message}`
-      ).catch(() => {
-        // Trial fallback failure should not mask the payment error.
-      });
-    }
+    // A failed paid checkout must never silently convert the school to a
+    // free trial. Keep the account in setup-only pending state so the admin
+    // can retry payment or contact support.
     if (error instanceof ApiError) {
       throw error;
     }
