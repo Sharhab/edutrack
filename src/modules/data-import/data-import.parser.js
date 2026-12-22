@@ -145,31 +145,39 @@ export function parseImportXLSX(buffer, customMapping = {}) {
   const entries = unzipEntries(buffer);
   const workbook = entries.get("xl/workbook.xml");
   if (!workbook) throw new Error("The Excel workbook does not contain a readable workbook.");
-  const sheetPath = workbook.match(/<sheet\b[^>]*r:id="([^"]+)"/)?.[1];
-  if (!sheetPath) throw new Error("No worksheet was found in this Excel workbook.");
   const rels = entries.get("xl/_rels/workbook.xml.rels") || "";
-  const relation = [...rels.matchAll(/<Relationship\b([^>]*)\/>/g)].find((match) => match[1].includes('Id="' + sheetPath + '"'));
-  const target = relation?.[1].match(/Target="([^"]+)"/)?.[1];
-  if (!target) throw new Error("The first worksheet could not be located.");
-  const worksheetPath = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\.\//, "");
-  const worksheet = entries.get(worksheetPath);
-  if (!worksheet) throw new Error("The first worksheet is missing from the workbook.");
+  const relationships = [...rels.matchAll(/<Relationship\\b([^>]*)\\/>/g)].map((match) => ({
+    id: match[1].match(/\\bId="([^"]+)"/)?.[1],
+    target: match[1].match(/\\bTarget="([^"]+)"/)?.[1],
+  }));
   const sharedStrings = parseSharedStrings(entries.get("xl/sharedStrings.xml") || "");
-  const grid = parseWorksheet(worksheet, sharedStrings).filter((row) => row.some((value) => String(value ?? "").trim() !== ""));
-  if (grid.length < 2) return [];
-  const headers = grid[0].map((value) => String(value ?? "").trim());
-  if (!headers.some(Boolean)) throw new Error("The first worksheet needs a header row.");
-  return grid.slice(1).map((cells) => {
-    const row = {};
-    headers.forEach((header, index) => { if (header) row[header] = cells[index] ?? ""; });
-    const dateAliases = ALIASES.dateOfBirth.map(normalizeHeader);
-    const selectedDateHeader = customMapping.dateOfBirth ? normalizeHeader(customMapping.dateOfBirth) : normalizeHeader(headers.find((header) => dateAliases.includes(normalizeHeader(header))) || "");
-    const dateColumn = headers.find((header) => normalizeHeader(header) === selectedDateHeader);
-    if (dateColumn && row[dateColumn] !== undefined) row[dateColumn] = excelSerialToISO(row[dateColumn]);
-    return { ...mapRow(row, customMapping), __sourceHeaders: headers };
-  });
+  const sheets = [...workbook.matchAll(/<sheet\\b([^>]*)\\/>/g)];
+  if (!sheets.length) throw new Error("No worksheets were found in this Excel workbook.");
+  const output = [];
+  for (const sheet of sheets) {
+    const name = decodeXml(sheet[1].match(/\\bname="([^"]+)"/)?.[1] || "");
+    const relationId = sheet[1].match(/\\br:id="([^"]+)"/)?.[1];
+    const target = relationships.find((item) => item.id === relationId)?.target;
+    if (!target) continue;
+    const worksheetPath = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\\.\\//, "");
+    const worksheet = entries.get(worksheetPath);
+    if (!worksheet) continue;
+    const grid = parseWorksheet(worksheet, sharedStrings).filter((row) => row.some((value) => String(value ?? "").trim() !== ""));
+    if (grid.length < 2) continue;
+    const headers = grid[0].map((value) => String(value ?? "").trim());
+    if (!headers.some(Boolean)) continue;
+    for (const cells of grid.slice(1)) {
+      const row = {};
+      headers.forEach((header, index) => { if (header) row[header] = cells[index] ?? ""; });
+      const dateAliases = ALIASES.dateOfBirth.map(normalizeHeader);
+      const selectedDateHeader = customMapping.dateOfBirth ? normalizeHeader(customMapping.dateOfBirth) : normalizeHeader(headers.find((header) => dateAliases.includes(normalizeHeader(header))) || "");
+      const dateColumn = headers.find((header) => normalizeHeader(header) === selectedDateHeader);
+      if (dateColumn && row[dateColumn] !== undefined) row[dateColumn] = excelSerialToISO(row[dateColumn]);
+      output.push({ ...mapRow(row, customMapping), className: mapRow(row, customMapping).className || name, __sourceHeaders: headers });
+    }
+  }
+  return output;
 }
-
 
 function extractWordText(xml = "") {
   return [...xml.matchAll(/<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g)]
