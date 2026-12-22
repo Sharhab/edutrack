@@ -84,11 +84,11 @@ export default function PendingPaymentSetup() {
 
     setLoading(false);
     setRefreshing(false);
-  }
+  }, []);
 
   useEffect(() => {
     void loadProgress();
-  }, []);
+  }, [loadProgress]);
 
   const steps: Step[] = useMemo(() => [
     {
