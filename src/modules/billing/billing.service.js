@@ -51,6 +51,18 @@ export async function syncSchoolFromSubscription(schoolId) {
 
   if (!school) return null;
 
+  // A newly registered paid school stays in setup-only pending state until
+  // Paystack confirms payment. Do not convert this state to expired merely
+  // because no active subscription exists yet.
+  if (
+    school.subscriptionStatus === "pending" &&
+    school.billingStatus === "pending_payment" &&
+    school.onboardingStatus === "pending"
+  ) {
+    school.isActive = true;
+    return school;
+  }
+
   // Preserve an intentional administrative block.
   if (school.billingStatus === "blocked") {
     school.isActive = false;
