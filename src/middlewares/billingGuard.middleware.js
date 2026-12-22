@@ -132,20 +132,20 @@ export async function billingGuard(req, res, next) {
 
     if (unpaidOnboarding) {
       const method = String(req.method || "").toUpperCase();
-      const path = String(req.path || "").replace(/\\/+$/, "") || "/";
+      const path = String(req.path || "").replace(/\/+$/, "") || "/";
       const setupRoute =
         (path === "/settings/school-profile" && ["GET", "PUT"].includes(method)) ||
-        (/^\\/sessions(?:\\/[^/]+(?:\\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
-        (/^\\/terms(?:\\/[^/]+(?:\\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
-        ((path === "/classes" || path === "/classes/bulk-upsert" || /^\\/classes\\/[^/]+$/.test(path)) &&
-          (method === "GET" || method === "POST" && path !== "/classes/undefined" || method === "PUT" && /^\\/classes\\/[^/]+$/.test(path))) ||
-        ((path === "/subjects" || path === "/subjects/bulk" || /^\\/subjects\\/[^/]+$/.test(path)) &&
-          (method === "GET" || method === "POST" || method === "PUT" && /^\\/subjects\\/[^/]+$/.test(path))) ||
+        (/^\/sessions(?:\/[^/]+(?:\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        (/^\/terms(?:\/[^/]+(?:\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        ((path === "/classes" || path === "/classes/bulk-upsert" || /^\/classes\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" && path !== "/classes/undefined" || method === "PUT" && /^\/classes\/[^/]+$/.test(path))) ||
+        ((path === "/subjects" || path === "/subjects/bulk" || /^\/subjects\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\/subjects\/[^/]+$/.test(path))) ||
         ((path === "/students" || path === "/students/bulk-upsert" || path === "/students/import/preview" ||
-          path === "/students/import/execute" || /^\\/students\\/class\\/[^/]+$/.test(path) || /^\\/students\\/[^/]+$/.test(path)) &&
-          (method === "GET" || method === "POST" || method === "PUT" && /^\\/students\\/[^/]+$/.test(path))) ||
-        ((path === "/teachers" || path === "/teachers/bulk" || /^\\/teachers\\/[^/]+$/.test(path)) &&
-          (method === "GET" || method === "POST" || method === "PUT" && /^\\/teachers\\/[^/]+$/.test(path))) ||
+          path === "/students/import/execute" || /^\/students\/class\/[^/]+$/.test(path) || /^\/students\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\/students\/[^/]+$/.test(path))) ||
+        ((path === "/teachers" || path === "/teachers/bulk" || /^\/teachers\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\/teachers\/[^/]+$/.test(path))) ||
         (["/data-import/students/preview", "/data-import/students/execute"].includes(path) && method === "POST");
 
       if (req.user?.role === "school_admin" && setupRoute) {
