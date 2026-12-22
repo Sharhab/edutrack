@@ -108,8 +108,10 @@ export async function executeSmartStudentImport(rows, schoolId) {
         const matches = classByNormalizedName.get(key) || [];
         if (matches.length > 1) throw new Error("Class name is ambiguous; choose the correct class before importing");
         if (matches.length === 1) safeClassId = matches[0]._id;
-        // An unmatched class is permitted; the student remains unassigned.
+        else throw new Error("Class does not match an existing class in this school. Create the class first.");
       }
+
+      if (!safeClassId) throw new Error("A class is required. Create the class in EduTrack before importing students.");
 
       // The unique schoolId/admissionNumber index is the final concurrency guard.
       const student = await Student.create({
