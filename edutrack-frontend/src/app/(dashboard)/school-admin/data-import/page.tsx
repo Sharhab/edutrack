@@ -85,7 +85,11 @@ function makeStoredZip(files: Array<{ name: string; content: string }>) {
   write32(ev, 0, 0x06054b50); write16(ev, 4, 0); write16(ev, 6, 0);
   write16(ev, 8, files.length); write16(ev, 10, files.length);
   write32(ev, 12, centralSize); write32(ev, 16, offset); write16(ev, 20, 0);
-  return new Blob([...localParts, ...centralParts, end], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const totalSize = offset + centralSize + end.length;
+  const combined = new Uint8Array(totalSize);
+  let cursor = 0;
+  for (const part of [...localParts, ...centralParts, end]) { combined.set(part, cursor); cursor += part.length; }
+  return new Blob([combined.buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
 function xmlEscape(value: string) {
