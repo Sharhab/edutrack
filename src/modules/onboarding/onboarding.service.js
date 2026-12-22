@@ -1036,19 +1036,9 @@ if (!school) {
       });
     }
 
-    // Do not grant trial access for an uncertain payment outcome.
-    if (
-      isDefinitiveFailure &&
-      school &&
-      !["active", "trial"].includes(school.subscriptionStatus)
-    ) {
-      await moveSchoolToTrial(
-        school._id,
-        `Paystack initialization rejected: ${error.message}`
-      ).catch(() => {
-        // Trial fallback failure should not mask the payment error.
-      });
-    }
+    // A failed paid checkout must never silently convert the school to a
+    // free trial. Keep the account in setup-only pending state so the admin
+    // can retry payment or contact support.
     if (error instanceof ApiError) {
       throw error;
     }
