@@ -14,6 +14,26 @@ type OnboardingFormProps = {
   onBack: () => void;
 };
 
+const enrolmentTiers = [
+  { min: 1, max: 49, termly: 15000 },
+  { min: 50, max: 100, termly: 20000 },
+  { min: 101, max: 200, termly: 27000 },
+  { min: 201, max: 350, termly: 40000 },
+  { min: 351, max: 500, termly: 60000 },
+  { min: 501, max: 750, termly: 80000 },
+  { min: 751, max: 1000, termly: 100000 },
+  { min: 1001, max: 1500, termly: 130000 },
+  { min: 1501, max: 2000, termly: 160000 },
+];
+
+function getDisplayedPrice(studentCount: number, billingCycle: EduTrackBillingCycle) {
+  const tier = enrolmentTiers.find((item) => studentCount >= item.min && studentCount <= item.max);
+  if (!tier) return null;
+  if (billingCycle === "monthly") return Math.ceil(tier.termly / 3);
+  if (billingCycle === "annually") return Math.round(tier.termly * 3 * 0.9);
+  return tier.termly;
+}
+
 const cycles: { label: string; value: EduTrackBillingCycle; hint: string }[] = [
   { label: "Monthly", value: "monthly", hint: "Pay every month" },
   { label: "Per term", value: "termly", hint: "Pay once each academic term" },
@@ -30,7 +50,7 @@ export default function OnboardingForm({
   onBack,
 }: OnboardingFormProps) {
   const cycle = (values.billingCycle || "monthly") as EduTrackBillingCycle;
-  const studentCount = Number(values.studentCount || 0);
+  const studentCount = Number(values.studentCount || 0);\n  const displayedPrice = getDisplayedPrice(studentCount, cycle);
 
   return (
     <div className="space-y-7">
@@ -120,7 +140,15 @@ export default function OnboardingForm({
           </div>
 
           <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/5 p-4 text-sm text-slate-300">
-            Your exact subscription quote is calculated by EduTrack’s secure billing service using your declared student count and selected billing period. The amount is confirmed before Paystack checkout.
+            <p className="font-semibold text-white">Your estimated subscription price</p>
+            {displayedPrice === null ? (
+              <p className="mt-2 text-amber-200">Enter a student count from 1 to 2,000 to see your price. Larger schools can request a custom quote.</p>
+            ) : (
+              <p className="mt-2 text-2xl font-bold text-cyan-300">₦{displayedPrice.toLocaleString("en-NG")} <span className="text-sm font-medium text-slate-300">/ {cycle === "termly" ? "term" : cycle === "monthly" ? "month" : "year"}</span></p>
+            )}
+            <p className="mt-2 text-xs leading-5 text-slate-400">
+              Pricing is based on active student enrolment. Annual subscriptions include a 10% discount. EduTrack confirms the final amount securely before Paystack checkout.
+            </p>
           </div>
 
           {studentCount > 2000 && (
@@ -146,7 +174,7 @@ export default function OnboardingForm({
               <p>School: <strong>{values.schoolName || "-"}</strong></p>
               <p>Students: <strong>{studentCount.toLocaleString("en-NG")}</strong></p>
               <p>Billing period: <strong className="capitalize">{cycle}</strong></p>
-              <p>Price: <strong className="text-cyan-300">Calculated securely by EduTrack before payment</strong></p>
+              <p>Price: <strong className="text-cyan-300">{displayedPrice === null ? "Custom quote required" : `₦${displayedPrice.toLocaleString("en-NG")} / ${cycle === "termly" ? "term" : cycle === "monthly" ? "month" : "year"}`}</strong></p>
               {cycle === "annually" && <p className="text-emerald-300">Includes a 10% annual prepayment discount.</p>}
             </div>
           </div>
