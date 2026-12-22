@@ -307,13 +307,6 @@ export default function SubjectsPage() {
       return;
     }
 
-    if (!classes.length) {
-      setPasteMessage(
-        "No classes are available. Create classes before importing subjects."
-      );
-      return;
-    }
-
     const matrix = pasteText
       .replace(/^\uFEFF/, "")
       .split(/\r?\n/)
@@ -433,12 +426,6 @@ export default function SubjectsPage() {
           `Data row ${index + 1}: one or more class names were not found for "${name}".`
         );
         return;
-      }
-
-      if (!classIds.length) {
-        errors.push(
-          `Data row ${index + 1}: assign classes to "${name}" in the table before saving.`
-        );
       }
 
       batchNames.add(nameKey);
@@ -604,11 +591,6 @@ export default function SubjectsPage() {
 
     if (!row.name.trim()) {
       setError("Subject name is required.");
-      return;
-    }
-
-    if (!row.classIds.length) {
-      setError("Select at least one class for this subject.");
       return;
     }
 
@@ -916,12 +898,11 @@ export default function SubjectsPage() {
           <p className="mb-2 font-medium">Supported columns</p>
 
           <p className="break-words">
-            Subject Name | Subject Code | Category | Core | Status | Classes
+            Subject Name | Subject Code (optional) | Category | Core | Status | Classes (optional)
           </p>
 
           <p className="mt-2 text-xs text-slate-400">
-            Separate multiple class names with commas in the Classes column.
-            Class names must match the school's existing classes.
+            Subject Code and Classes are optional. Leave the code blank or omit the Classes column; you can assign classes later. If supplied, class names must match existing school classes.
           </p>
         </div>
 
@@ -929,10 +910,10 @@ export default function SubjectsPage() {
           value={pasteText}
           onChange={(event) => setPasteText(event.target.value)}
           rows={7}
-          placeholder={`Subject Name\tSubject Code\tCategory\tCore\tStatus\tClasses
-Mathematics\tMTH\tcore\tyes\tactive\tJSS1, JSS2, JSS3
-English Language\tENG\tcore\tyes\tactive\tJSS1, JSS2
-Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
+          placeholder={`Subject Name\tSubject Code\tCategory
+English Language\t\tgeneral
+Mathematics\t\tgeneral
+Computer\t\tgeneral`}
           className="input w-full font-mono text-sm"
           aria-label="Paste subjects from Excel"
         />
@@ -993,7 +974,7 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
 
           <div>
             <label className="mb-1 block text-sm text-slate-300">
-              Subject Code
+              Subject Code (optional)
             </label>
 
             <input
@@ -1068,7 +1049,7 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
         <button
           type="button"
           onClick={addSingleSubject}
-          disabled={loading || loadingClasses || !classes.length}
+          disabled={loading}
           className="btn-primary disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? "Processing..." : "Add Subject"}
@@ -1194,7 +1175,7 @@ Basic Science\tBSC\tscience\tno\tactive\tJSS1, JSS2`}
           <button
             type="button"
             onClick={saveAllSubjects}
-            disabled={loading || loadingClasses || !classes.length}
+            disabled={loading}
             className="btn-primary inline-flex items-center gap-2 disabled:opacity-50"
           >
             <Save size={16} />
