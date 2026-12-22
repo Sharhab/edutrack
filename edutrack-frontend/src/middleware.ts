@@ -160,7 +160,7 @@ console.log("PATH:", pathname);
 
     if (role === "school_admin") {
       return NextResponse.redirect(
-        new URL("/school-admin", req.url)
+        new URL("/school-admin/setup", req.url)
       );
     }
 
