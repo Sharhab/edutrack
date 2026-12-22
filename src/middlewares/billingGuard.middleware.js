@@ -131,11 +131,24 @@ export async function billingGuard(req, res, next) {
       school.onboardingStatus === "pending";
 
     if (unpaidOnboarding) {
-      const setupMethods = new Set(["GET", "POST", "PUT", "PATCH"]);
+      const method = String(req.method || "").toUpperCase();
+      const path = String(req.path || "").replace(/\\/+$/, "") || "/";
       const setupRoute =
-        /^\\/(settings\\/school-profile|sessions|terms|classes|subjects|students|teachers|data-import)(?:\\/|$)/.test(req.path);
+        (path === "/settings/school-profile" && ["GET", "PUT"].includes(method)) ||
+        (/^\\/sessions(?:\\/[^/]+(?:\\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        (/^\\/terms(?:\\/[^/]+)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        ((path === "/classes" || path === "/classes/bulk-upsert" || /^\\/classes\\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" && path !== "/classes/undefined" || method === "PUT" && /^\\/classes\\/[^/]+$/.test(path))) ||
+        ((path === "/subjects" || path === "/subjects/bulk" || /^\\/subjects\\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\\/subjects\\/[^/]+$/.test(path))) ||
+        ((path === "/students" || path === "/students/bulk-upsert" || path === "/students/import/preview" ||
+          path === "/students/import/execute" || /^\\/students\\/class\\/[^/]+$/.test(path) || /^\\/students\\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\\/students\\/[^/]+$/.test(path))) ||
+        ((path === "/teachers" || path === "/teachers/bulk" || /^\\/teachers\\/[^/]+$/.test(path)) &&
+          (method === "GET" || method === "POST" || method === "PUT" && /^\\/teachers\\/[^/]+$/.test(path))) ||
+        (["/data-import/students/preview", "/data-import/students/execute"].includes(path) && method === "POST");
 
-      if (req.user?.role === "school_admin" && setupMethods.has(req.method) && setupRoute) {
+      if (req.user?.role === "school_admin" && setupRoute) {
         req.school = school;
         req.billing = {
           status: "pending_payment",
