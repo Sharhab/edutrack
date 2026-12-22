@@ -34,12 +34,14 @@ import { useBilling } from "../../../hooks/useBillingStatus";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import api from "../../../lib/axios";
+import PendingPaymentSetup from "../../../components/onboarding/PendingPaymentSetup";
 
 type SubscriptionData = {
   plan: string;
   billingCycle?: string;
   subscriptionStatus: string;
   onboardingStatus?: string;
+  billingStatus?: string;
   isActive: boolean;
 
   daysLeft?: number | null;
@@ -164,6 +166,14 @@ const {
         stats.paymentsTotal
       ) || 0,
   };
+
+  const isPendingPaymentSetup =
+    subscription?.subscriptionStatus === "pending" &&
+    (subscription?.billingStatus === "pending_payment" || subscription?.onboardingStatus === "pending");
+
+  if (isPendingPaymentSetup) {
+    return <PendingPaymentSetup />;
+  }
 
   return (
     <div className="space-y-6">
