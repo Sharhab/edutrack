@@ -136,7 +136,7 @@ export async function billingGuard(req, res, next) {
       const setupRoute =
         (path === "/settings/school-profile" && ["GET", "PUT"].includes(method)) ||
         (/^\\/sessions(?:\\/[^/]+(?:\\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
-        (/^\\/terms(?:\\/[^/]+)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
+        (/^\\/terms(?:\\/[^/]+(?:\\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
         ((path === "/classes" || path === "/classes/bulk-upsert" || /^\\/classes\\/[^/]+$/.test(path)) &&
           (method === "GET" || method === "POST" && path !== "/classes/undefined" || method === "PUT" && /^\\/classes\\/[^/]+$/.test(path))) ||
         ((path === "/subjects" || path === "/subjects/bulk" || /^\\/subjects\\/[^/]+$/.test(path)) &&
