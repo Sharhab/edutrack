@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, GraduationCap, RefreshCw, School, Users, FileSpreadsheet, Sparkles } from "lucide-react";
-import api from "../../../../../lib/axios";
+import api from "../../../../lib/axios";
 
 type Progress = { sessions: number; terms: number; classes: number; students: number };
 function unwrap(response: any) { return response?.data?.data ?? response?.data ?? null; }
