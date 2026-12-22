@@ -50,7 +50,8 @@ export default function OnboardingForm({
   onBack,
 }: OnboardingFormProps) {
   const cycle = (values.billingCycle || "monthly") as EduTrackBillingCycle;
-  const studentCount = Number(values.studentCount || 0);\n  const displayedPrice = getDisplayedPrice(studentCount, cycle);
+  const studentCount = Number(values.studentCount || 0);
+  const displayedPrice = getDisplayedPrice(studentCount, cycle);
 
   return (
     <div className="space-y-7">
