@@ -39,8 +39,6 @@ type ImportResult = {
 };
 
 
-type RegisterStudent = { firstName: string; middleName: string; lastName: string; gender: string; className: string };
-
 function crc32(bytes: Uint8Array) {
   let crc = 0xffffffff;
   for (const byte of bytes) {
@@ -117,7 +115,7 @@ function downloadStudentRegisterWorkbook() {
   const firstNames = ["Amina", "Musa", "Zainab", "Ibrahim", "Fatima", "Abdullahi", "Maryam", "Yusuf", "Hauwa", "Sani"];
   const middleNames = ["Fatima", "Ibrahim", "Maryam", "Abdullahi", "Aisha", "Musa", "Hassan", "Zainab", "Umar", "Khadija"];
   const lastNames = ["Yusuf", "Abdullahi", "Ibrahim", "Musa", "Sani", "Bello", "Mohammed", "Usman", "Garba", "Aliyu"];
-  const makeRows = (schoolClass: (index: number) => string): RegisterStudent[][] => Array.from({ length: 50 }, (_, index) => ({
+  const makeRows = (schoolClass: (index: number) => string): string[][] => Array.from({ length: 50 }, (_, index) => ({
     firstName: firstNames[index % firstNames.length],
     middleName: middleNames[(index * 3 + 2) % middleNames.length],
     lastName: lastNames[(index * 7 + 1) % lastNames.length],
