@@ -109,6 +109,7 @@ export default function SuperAdminTenantsPage() {
       return (
         tenant.schoolName.toLowerCase().includes(query) ||
         tenant.adminEmail.toLowerCase().includes(query) ||
+        (tenant.phone || "").toLowerCase().includes(query) ||
         tenant.slug.toLowerCase().includes(query)
       );
     });
@@ -384,7 +385,7 @@ function openControlModal(tenant: Tenant) {
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search by school, email, slug..."
+                  placeholder="Search by school, email, phone, slug..."
                   className="input pl-11"
                 />
               </div>
