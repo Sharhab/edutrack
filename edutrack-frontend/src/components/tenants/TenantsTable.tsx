@@ -63,7 +63,8 @@ function getWhatsAppNumber(phone?: string): string {
   if (digits.length === 10) return `234${digits}`;
   return digits;
 }
-\nfunction getTenantWarnings(row: Tenant): string[] {
+
+function getTenantWarnings(row: Tenant): string[] {
   const warnings: string[] = [];
   const now = new Date();
 
