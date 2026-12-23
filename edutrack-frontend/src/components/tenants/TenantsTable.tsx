@@ -50,7 +50,20 @@ function StatusBadge({ label }: { label: string }) {
 }
 
 
-function getTenantWarnings(row: Tenant): string[] {
+
+
+function getWhatsAppNumber(phone?: string): string {
+  const digits = (phone || "").replace(/\\D/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.startsWith("234")) return digits;
+  if (digits.startsWith("0") && digits.length === 11) {
+    return `234${digits.slice(1)}`;
+  }
+  if (digits.length === 10) return `234${digits}`;
+  return digits;
+}
+\nfunction getTenantWarnings(row: Tenant): string[] {
   const warnings: string[] = [];
   const now = new Date();
 
@@ -150,9 +163,25 @@ export default function TenantsTable({
               <p className="text-xs text-slate-400">
                 {row.email || row.adminEmail || "No email"}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {row.phone || "No phone"}
-              </p>
+              {row.phone ? (
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-400">{row.phone}</span>
+                  {getWhatsAppNumber(row.phone) ? (
+                    <a
+                      href={`https://wa.me/${getWhatsAppNumber(row.phone)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-green-500/30 bg-green-500/10 px-2 py-1 text-xs font-medium text-green-300 transition hover:bg-green-500/20"
+                      title={`Chat with ${row.schoolName} on WhatsApp`}
+                      aria-label={`Open WhatsApp chat with ${row.schoolName} at ${row.phone}`}
+                    >
+                      WhatsApp
+                    </a>
+                  ) : null}
+                </div>
+              ) : (
+                <p className="mt-1 text-xs text-slate-500">No phone number registered</p>
+              )}
             </div>
           ),
         },
