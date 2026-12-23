@@ -53,7 +53,7 @@ function StatusBadge({ label }: { label: string }) {
 
 
 function getWhatsAppNumber(phone?: string): string {
-  const digits = (phone || "").replace(/\\D/g, "");
+  const digits = (phone || "").replace(/\D/g, "");
   if (!digits) return "";
   if (digits.startsWith("00")) return digits.slice(2);
   if (digits.startsWith("234")) return digits;
