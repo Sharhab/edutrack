@@ -34,6 +34,16 @@ type ClassBundle = {
   sessionId: string;
   termId: string;
   generatedAt?: string;
+  totalClassStudents?: number;
+  bundleAccess?: {
+    billingEnabled: boolean;
+    unlocked: boolean;
+    sampleLimit: number;
+    sampleUsed: number;
+    sampleRemaining: number;
+    isSampleBundle: boolean;
+    message?: string;
+  };
   reports: BundleReportItem[];
 };
 
@@ -76,6 +86,16 @@ export default function ClassReportBundlePage() {
 
   const [schoolProfile, setSchoolProfile] =
     useState<SchoolProfile | null>(null);
+  const [billingLoading, setBillingLoading] = useState(false);
+  const [billingError, setBillingError] = useState<string | null>(null);
+  const [billingQuote, setBillingQuote] = useState<{
+    billingPeriodId: string;
+    amount: number;
+    currency: string;
+    status: string;
+    invoiceNumber: string;
+    studentCount: number;
+  } | null>(null);
 
   /* =========================================
      FETCH REPORT BUNDLE
@@ -132,6 +152,69 @@ console.log(
       setLoading(false);
     }
   }, [classId, sessionId, termId]);
+
+  const prepareReportBillingQuote = useCallback(async () => {
+    setBillingLoading(true);
+    setBillingError(null);
+    try {
+      if (!isValidObjectId(sessionId) || !isValidObjectId(termId)) {
+        throw new Error("Select a valid academic session and term first.");
+      }
+      const response = await api.post("/billing/report-cards/quote", {
+        sessionId,
+        termId,
+        billingCycle: "termly",
+      });
+      const payload = response.data?.data ?? response.data;
+      setBillingQuote(payload);
+    } catch (err: unknown) {
+      setBillingError(getErrorMessage(err));
+    } finally {
+      setBillingLoading(false);
+    }
+  }, [sessionId, termId]);
+
+  const startReportBillingCheckout = useCallback(async () => {
+    if (!billingQuote?.billingPeriodId) return;
+    setBillingLoading(true);
+    setBillingError(null);
+    try {
+      const response = await api.post("/billing/report-cards/paystack/initialize", {
+        billingPeriodId: billingQuote.billingPeriodId,
+        callbackUrl: window.location.href,
+      });
+      const payload = response.data?.data ?? response.data;
+      if (!payload?.authorizationUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(payload.authorizationUrl)) {
+        throw new Error("The payment provider returned an invalid checkout link.");
+      }
+      window.location.assign(payload.authorizationUrl);
+    } catch (err: unknown) {
+      setBillingError(getErrorMessage(err));
+      setBillingLoading(false);
+    }
+  }, [billingQuote]);
+
+  useEffect(() => {
+    const reference = searchParams.get("reference") || searchParams.get("trxref");
+    if (!reference) return;
+    let active = true;
+    void (async () => {
+      setBillingLoading(true);
+      setBillingError(null);
+      try {
+        await api.get(`/billing/report-cards/paystack/verify/${encodeURIComponent(reference)}`);
+        if (active) {
+          await fetchBundle();
+          setBillingQuote(null);
+        }
+      } catch (err: unknown) {
+        if (active) setBillingError(getErrorMessage(err));
+      } finally {
+        if (active) setBillingLoading(false);
+      }
+    })();
+    return () => { active = false; };
+  }, [searchParams, fetchBundle]);
 
   /* =========================================
      FETCH SCHOOL PROFILE
@@ -387,9 +470,27 @@ const reports = bundle.reports
           <p className="text-sm text-gray-500">
             Reports ready: {reports.length}
           </p>
+          {bundle.bundleAccess?.billingEnabled && (
+            <p className="mt-2 text-sm text-amber-700" role="status">
+              {bundle.bundleAccess.message ||
+                (bundle.bundleAccess.unlocked
+                  ? "Full class report-card access is active for this term."
+                  : `Free samples used: ${bundle.bundleAccess.sampleUsed} of ${bundle.bundleAccess.sampleLimit}. Pay to unlock all ${bundle.totalClassStudents ?? bundle.totalStudents} students.`)}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {bundle.bundleAccess?.billingEnabled && !bundle.bundleAccess.unlocked && (
+            <button
+              type="button"
+              onClick={() => void prepareReportBillingQuote()}
+              disabled={billingLoading}
+              className="rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {billingLoading ? "Please wait..." : "View term payment"}
+            </button>
+          )}
           <PrintButton />
 
           <DownloadPdfButton
@@ -397,6 +498,36 @@ const reports = bundle.reports
           />
         </div>
       </header>
+
+      {billingError && (
+        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+          {billingError}
+        </div>
+      )}
+      {billingQuote && (
+        <section className="mb-6 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
+          <h2 className="font-semibold text-gray-900">Report-card payment for this term</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} students ·
+            {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
+          </p>
+          <p className="mt-2 text-xs text-gray-500">
+            This payment unlocks bulk report-card generation for this school, session and term only. Individual report previews and normal school operations remain available.
+          </p>
+          {billingQuote.status === "paid" || billingQuote.status === "waived" ? (
+            <p className="mt-3 text-sm font-medium text-green-700">This term is already settled.</p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => void startReportBillingCheckout()}
+              disabled={billingLoading}
+              className="mt-3 rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {billingLoading ? "Connecting to Paystack..." : "Pay securely with Paystack"}
+            </button>
+          )}
+        </section>
+      )}
 
       {/* REPORTS — ONE WRAPPER PER STUDENT */}
 

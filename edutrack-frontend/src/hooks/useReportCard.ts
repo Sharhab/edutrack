@@ -22,6 +22,10 @@ export function useReportCard() {
 
   const [reportCard, setReportCard] =
     useState<StudentReportCard | null>(null);
+  const [reportCardAccess, setReportCardAccess] = useState<{
+    previewAllowed: boolean;
+    exportAllowed: boolean;
+  }>({ previewAllowed: true, exportAllowed: true });
 
   const [classReport, setClassReport] =
     useState<ClassReport | null>(null);
@@ -45,6 +49,7 @@ export function useReportCard() {
   const reset = useCallback(() => {
     setError("");
     setReportCard(null);
+    setReportCardAccess({ previewAllowed: true, exportAllowed: true });
     setClassReport(null);
     setReportBundle(null);
   }, []);
@@ -59,8 +64,9 @@ export function useReportCard() {
 
       if (cache.current.has(key)) {
         const cached = cache.current.get(key);
-        setReportCard(cached);
-        return cached;
+        setReportCard(cached.report);
+        setReportCardAccess(cached.access || { previewAllowed: true, exportAllowed: true });
+        return cached.report;
       }
 
       try {
@@ -77,8 +83,10 @@ export function useReportCard() {
         );
 
         const report = data?.reportCard;
+        const access = data?.reportCardAccess || { previewAllowed: true, exportAllowed: true };
+        setReportCardAccess(access);
 
-        cache.current.set(key, report);
+        cache.current.set(key, { report, access });
         setReportCard(report);
 
         return report;
@@ -225,6 +233,7 @@ export function useReportCard() {
     error,
 
     reportCard,
+    reportCardAccess,
     classReport,
     reportBundle,
 

@@ -21,6 +21,7 @@ import { getSchoolGradeBands } from "../results/grading-scale.service.js";
 import { ensureParentOwnsStudent } from "../parents/parent.guard.js";
 import { ApiError } from "../../utils/apiError.js";
 import { TraitAssessment } from "../trait-assessments/trait-assessment.model.js";
+import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -1190,7 +1191,7 @@ export async function generateClassReportCardsBundle({
      STUDENTS
   ------------------------------------------------------- */
 
-  const students = await Student.find({
+  const classStudents = await Student.find({
     schoolId,
     classId: classObjectId,
     status: "active",
@@ -1201,6 +1202,108 @@ export async function generateClassReportCardsBundle({
       lastName: 1,
     });
 
+  // Rollout is deliberately opt-in. Until the environment flag is enabled,
+  // existing schools retain the exact current full-bundle behavior.
+  const reportBillingEnabled =
+    process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true";
+  let students = classStudents;
+  let bundleAccess = {
+    billingEnabled: false,
+    unlocked: true,
+    sampleLimit: 3,
+    sampleUsed: 0,
+    sampleRemaining: 3,
+    isSampleBundle: false,
+  };
+
+  if (reportBillingEnabled) {
+    await ReportCardEntitlement.updateOne(
+      { schoolId, sessionId: sessionObjectId, termId: termObjectId },
+      {
+        $setOnInsert: {
+          schoolId,
+          sessionId: sessionObjectId,
+          termId: termObjectId,
+          sampleLimit: 3,
+          sampleStudentIds: [],
+          bulkGenerationUnlocked: false,
+        },
+      },
+      { upsert: true }
+    );
+
+    let entitlement = await ReportCardEntitlement.findOne({
+      schoolId,
+      sessionId: sessionObjectId,
+      termId: termObjectId,
+    });
+
+    if (entitlement?.bulkGenerationUnlocked) {
+      bundleAccess = {
+        billingEnabled: true,
+        unlocked: true,
+        sampleLimit: entitlement.sampleLimit ?? 3,
+        sampleUsed: (entitlement.sampleStudentIds || []).length,
+        sampleRemaining: 0,
+        isSampleBundle: false,
+      };
+    } else {
+      // Reserve up to three distinct students across the whole school/term.
+      // Repeated bundle requests reuse the same IDs and never consume quota
+      // again. The conditional update prevents concurrent requests from
+      // exceeding the configured limit.
+      const sampleIds = new Set(
+        (entitlement?.sampleStudentIds || []).map(String)
+      );
+
+      for (const student of classStudents) {
+        if (sampleIds.has(String(student._id))) continue;
+        entitlement = await ReportCardEntitlement.findOneAndUpdate(
+          {
+            _id: entitlement._id,
+            $expr: {
+              $lt: [
+                { $size: { $ifNull: ["$sampleStudentIds", []] } },
+                "$sampleLimit",
+              ],
+            },
+          },
+          { $addToSet: { sampleStudentIds: student._id } },
+          { new: true }
+        );
+        if (!entitlement) break;
+        sampleIds.add(String(student._id));
+      }
+
+      entitlement = await ReportCardEntitlement.findOne({
+        schoolId,
+        sessionId: sessionObjectId,
+        termId: termObjectId,
+      });
+
+      const allowedIds = new Set(
+        (entitlement?.sampleStudentIds || []).map(String)
+      );
+      students = classStudents.filter((student) =>
+        allowedIds.has(String(student._id))
+      );
+
+      const used = entitlement?.sampleStudentIds?.length || 0;
+      const limit = entitlement?.sampleLimit ?? 3;
+      bundleAccess = {
+        billingEnabled: true,
+        unlocked: false,
+        sampleLimit: limit,
+        sampleUsed: used,
+        sampleRemaining: Math.max(0, limit - used),
+        isSampleBundle: students.length > 0,
+        message: students.length
+          ? "Free sample report cards for this term. Pay to unlock the full class bundle."
+          : "Your three free sample report cards have already been used for this term. Pay to unlock the full class bundle.",
+      };
+    }
+  }
+
   if (!students.length) {
     return {
       class: {
@@ -1208,11 +1311,11 @@ export async function generateClassReportCardsBundle({
         name: classDoc.name,
         level: classDoc.level,
       },
-
       sessionId,
       termId,
-
       totalStudents: 0,
+      totalClassStudents: classStudents.length,
+      bundleAccess,
       reports: [],
     };
   }
@@ -1302,6 +1405,8 @@ export async function generateClassReportCardsBundle({
     termId,
 
     totalStudents: students.length,
+    totalClassStudents: classStudents.length,
+    bundleAccess,
 
     generatedAt: new Date(),
 

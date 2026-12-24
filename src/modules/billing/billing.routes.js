@@ -23,6 +23,11 @@ import {
   upgradeSubscriptionHandler,
   initializeBillingPaymentHandler,
   subscriptionPaystackWebhookHandler,
+  getReportBillingQuoteHandler,
+  initializeReportBillingPaymentHandler,
+  verifyReportBillingPaymentHandler,
+  confirmManualReportCardPaymentHandler,
+  listReportBillingPeriodsHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -67,6 +72,39 @@ router.post(
   "/upgrade",
   authorize("school_admin", "super_admin"),
   asyncHandler(upgradeSubscriptionHandler)
+);
+
+// Term report-card invoice quote: school admin only; no payment is taken here.
+router.post(
+  "/report-cards/quote",
+  authorize("school_admin"),
+  asyncHandler(getReportBillingQuoteHandler)
+);
+
+router.post(
+  "/report-cards/paystack/initialize",
+  authorize("school_admin"),
+  asyncHandler(initializeReportBillingPaymentHandler)
+);
+
+router.get(
+  "/report-cards/paystack/verify/:reference",
+  authorize("school_admin"),
+  asyncHandler(verifyReportBillingPaymentHandler)
+);
+
+// Super Admin invoice queue for report-card term billing.
+router.get(
+  "/report-cards/invoices",
+  authorize("super_admin"),
+  asyncHandler(listReportBillingPeriodsHandler)
+);
+
+// Manual report-card payment confirmation is privileged and audited.
+router.post(
+  "/report-cards/manual-confirm",
+  authorize("super_admin"),
+  asyncHandler(confirmManualReportCardPaymentHandler)
 );
 
 // All management routes below require Super Admin access.

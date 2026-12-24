@@ -10,6 +10,9 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/apiError.js";
 import { SubPayment } from "./sub-payment.model.js";
+import { getOrCreateReportBillingQuote, initializeReportBillingPayment, confirmManualReportCardPayment } from "./report-billing.service.js";
+import { ReportPayment } from "./report-payment.model.js";
+import { ReportBillingPeriod } from "./report-billing-period.model.js";
 
 import {
   createInvoiceSchema,
@@ -595,4 +598,130 @@ export async function subscriptionPaystackWebhookHandler(
     // Non-200 tells Paystack to retry delivery.
     return res.sendStatus(500);
   }
+}
+
+
+/**
+ * REPORT-CARD TERM BILLING
+ * This quote endpoint does not initialize a payment or alter subscriptions.
+ */
+export async function getReportBillingQuoteHandler(req, res) {
+  const period = await getOrCreateReportBillingQuote(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Report-card term invoice prepared successfully",
+    data: {
+      billingPeriodId: period._id,
+      schoolId: period.schoolId,
+      sessionId: period.sessionId,
+      termId: period.termId,
+      studentCount: period.studentCount,
+      amount: period.amount,
+      currency: period.currency,
+      billingCycle: period.billingCycle,
+      status: period.status,
+      invoiceNumber: period.invoiceNumber,
+      paidAt: period.paidAt,
+    },
+  });
+}
+
+
+export async function initializeReportBillingPaymentHandler(req, res) {
+  const data = await initializeReportBillingPayment(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Report-card payment initialized successfully",
+    data,
+  });
+}
+
+export async function verifyReportBillingPaymentHandler(req, res) {
+  const reference = String(req.params.reference || "").trim();
+  const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+  if (!reference) throw new ApiError(400, "Payment reference is required");
+  if (!schoolId) throw new ApiError(403, "School context is required");
+
+  const payment = await ReportPayment.findOne({
+    reference,
+    schoolId,
+    "metadata.purpose": "edutrack_report_card_term",
+  });
+  if (!payment) throw new ApiError(404, "Report-card payment was not found for this school");
+
+  const verification = await verifyPaystackPayment(reference);
+  const transaction = verification?.data;
+  if (verification?.status !== true || String(transaction?.reference || "") !== reference) {
+    throw new ApiError(400, "Paystack could not confirm this payment reference");
+  }
+
+  const status = String(transaction?.status || "").toLowerCase();
+  if (["failed", "abandoned"].includes(status)) {
+    if (payment.status === "success") {
+      throw new ApiError(409, "EduTrack already recorded this payment as successful. Contact support for reconciliation.");
+    }
+    payment.status = status;
+    payment.failedAt = new Date();
+    payment.gatewayResponse = {
+      ...(payment.gatewayResponse || {}),
+      stage: "verification",
+      status,
+      reference,
+      gatewayStatus: transaction.status,
+    };
+    await payment.save();
+    throw new ApiError(409, status === "abandoned"
+      ? "This checkout was abandoned and was not paid. You can safely retry."
+      : "Paystack confirmed that this payment failed. You can safely retry.");
+  }
+  if (status !== "success") {
+    throw new ApiError(409, "Payment is not complete yet. Verify again after Paystack confirms it.");
+  }
+
+  const result = await handlePaystackWebhook({ event: "charge.success", data: transaction });
+  return res.status(200).json({
+    success: true,
+    message: result.alreadyProcessed
+      ? "Report-card payment was already verified"
+      : "Report-card payment verified and term access unlocked",
+    data: result,
+  });
+}
+
+
+/**
+ * Super Admin-only confirmation of a manually received report-card payment.
+ */
+export async function confirmManualReportCardPaymentHandler(req, res) {
+  const data = await confirmManualReportCardPayment(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Manual report-card payment recorded and term access unlocked",
+    data,
+  });
+}
+
+
+/**
+ * Super Admin list of report-card term invoices for manual reconciliation.
+ */
+export async function listReportBillingPeriodsHandler(req, res) {
+  const filter = {};
+  if (req.query.schoolId) {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.query.schoolId))) {
+      throw new ApiError(400, "Invalid school ID");
+    }
+    filter.schoolId = req.query.schoolId;
+  }
+  if (req.query.status && ["draft", "awaiting_payment", "paid", "waived", "cancelled"].includes(String(req.query.status))) {
+    filter.status = String(req.query.status);
+  }
+  const periods = await ReportBillingPeriod.find(filter)
+    .populate("schoolId", "name email")
+    .populate("sessionId", "name")
+    .populate("termId", "name")
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean();
+  return res.status(200).json({ success: true, data: periods });
 }
