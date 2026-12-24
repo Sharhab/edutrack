@@ -1,5 +1,6 @@
 "use client";
 
+import type { FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
 import api from "../../../../../lib/axios";
 
@@ -61,7 +62,7 @@ export default function SuperAdminReportCardBillingPage() {
     setNotice("");
   };
 
-  const confirmPayment = async (event: React.FormEvent<HTMLFormElement>) => {
+  const confirmPayment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!selected) return;
     setSaving(true);
