@@ -27,6 +27,7 @@ import {
   initializeReportBillingPaymentHandler,
   verifyReportBillingPaymentHandler,
   confirmManualReportCardPaymentHandler,
+  listReportBillingPeriodsHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -90,6 +91,13 @@ router.get(
   "/report-cards/paystack/verify/:reference",
   authorize("school_admin"),
   asyncHandler(verifyReportBillingPaymentHandler)
+);
+
+// Super Admin invoice queue for report-card term billing.
+router.get(
+  "/report-cards/invoices",
+  authorize("super_admin"),
+  asyncHandler(listReportBillingPeriodsHandler)
 );
 
 // Manual report-card payment confirmation is privileged and audited.
