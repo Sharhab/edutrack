@@ -59,6 +59,7 @@ const navByRole: Record<
     { label: "Control center", href: "/super-admin", icon: Shield },
     { label: "Tenants", href: "/super-admin/tenants", icon: Building2 },
     { label: "Billing", href: "/super-admin/billing", icon: CreditCard },
+    { label: "Report-card billing", href: "/super-admin/report-card-billing", icon: FileText },
     { label: "Invoices", href: "/super-admin/invoices", icon: FileText },
   ],
 
