@@ -289,3 +289,48 @@ export async function getPublicTenantPage(slug) {
     },
   };
 }
+
+
+/**
+ * Public EduTrack school community.
+ * Only currently active paid schools and unexpired trial schools are listed.
+ * Contact details and student information are intentionally excluded.
+ */
+export async function getPublicTrustSnapshot() {
+  const now = new Date();
+  const activeSchoolFilter = {
+    isActive: true,
+    onboardingStatus: "active",
+    $or: [
+      {
+        billingStatus: "active",
+        subscriptionStatus: "active",
+      },
+      {
+        billingStatus: "trial",
+        subscriptionStatus: "trial",
+        trialEndsAt: { $gt: now },
+      },
+    ],
+  };
+
+  const [activeSchoolCount, schools] = await Promise.all([
+    School.countDocuments(activeSchoolFilter),
+    School.find(activeSchoolFilter)
+      .select("name slug logo address principalName")
+      .sort({ name: 1 })
+      .limit(30)
+      .lean(),
+  ]);
+
+  return {
+    activeSchoolCount,
+    schools: schools.map((school) => ({
+      schoolName: school.name || "",
+      slug: school.slug || "",
+      logoUrl: absoluteFileUrl(school.logo || ""),
+      location: school.address || "",
+      principalName: school.principalName || "",
+    })),
+  };
+}
