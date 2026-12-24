@@ -118,7 +118,7 @@ export default function Home() {
               Replace scattered paperwork and disconnected tools with one school management platform for administration, teachers, parents and students.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/onboarding" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-7 py-4 font-bold text-slate-950 shadow-lg transition hover:bg-cyan-300">
+              <Link href="/onboarding?trial=1" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-7 py-4 font-bold text-slate-950 shadow-lg transition hover:bg-cyan-300">
                 Start your 7-day free trial <ArrowRight className="h-5 w-5" />
               </Link>
               <WhatsAppLink className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-7 py-4 font-bold text-white transition hover:bg-white/10">
@@ -292,7 +292,7 @@ function SchoolCommunitySection() {
         <div className="mt-10 rounded-3xl bg-slate-950 px-6 py-8 text-center text-white sm:px-10">
           <p className="text-xl font-black">Your school could be next.</p>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-300">Start with seven days to explore the platform. See how it fits your school before choosing a subscription.</p>
-          <Link href="/onboarding" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-200">
+          <Link href="/onboarding?trial=1" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-200">
             Start free for 7 days <ArrowRight className="h-5 w-5" />
           </Link>
         </div>
