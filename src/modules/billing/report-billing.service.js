@@ -202,6 +202,10 @@ export async function initializeReportBillingPayment(user, payload = {}) {
   });
 
   try {
+    // Persist the reference before contacting Paystack. If the network times
+    // out after Paystack accepts the request, its webhook can still reconcile
+    // against this exact invoice/reference pair.
+    await markReportBillingCheckoutStarted(period._id, schoolId, reference);
     const checkout = await initializePaystackPayment({
       email: school.email,
       amount: period.amount,
@@ -221,7 +225,6 @@ export async function initializeReportBillingPayment(user, payload = {}) {
       throw new ApiError(502, "Paystack checkout response could not be confirmed");
     }
 
-    await markReportBillingCheckoutStarted(period._id, schoolId, reference);
     paymentRecord.status = "pending";
     paymentRecord.gatewayResponse = {
       stage: "initialization",
