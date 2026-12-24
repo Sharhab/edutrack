@@ -24,6 +24,8 @@ import {
   initializeBillingPaymentHandler,
   subscriptionPaystackWebhookHandler,
   getReportBillingQuoteHandler,
+  initializeReportBillingPaymentHandler,
+  verifyReportBillingPaymentHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -75,6 +77,18 @@ router.post(
   "/report-cards/quote",
   authorize("school_admin"),
   asyncHandler(getReportBillingQuoteHandler)
+);
+
+router.post(
+  "/report-cards/paystack/initialize",
+  authorize("school_admin"),
+  asyncHandler(initializeReportBillingPaymentHandler)
+);
+
+router.get(
+  "/report-cards/paystack/verify/:reference",
+  authorize("school_admin"),
+  asyncHandler(verifyReportBillingPaymentHandler)
 );
 
 // All management routes below require Super Admin access.
