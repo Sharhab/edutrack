@@ -126,6 +126,10 @@ export type StudentReportCard = {
 
 export type StudentReportCardResponse = {
   reportCard: StudentReportCard;
+  reportCardAccess?: {
+    previewAllowed: boolean;
+    exportAllowed: boolean;
+  };
 };
 
 /* =========================================
