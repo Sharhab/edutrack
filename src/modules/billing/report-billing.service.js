@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { randomUUID } from "node:crypto";
 import { ApiError } from "../../utils/apiError.js";
 import { School } from "../schools/school.model.js";
@@ -8,6 +9,7 @@ import { getEnrolmentPrice } from "./enrolment-pricing.js";
 import { ReportBillingPeriod } from "./report-billing-period.model.js";
 import { ReportCardEntitlement } from "./report-card-entitlement.model.js";
 import { ReportPayment } from "./report-payment.model.js";
+import { ReportPaymentAudit } from "./report-payment-audit.model.js";
 import { initializePaystackPayment } from "./paystack.service.js";
 
 function invoiceNumber() {
@@ -267,4 +269,131 @@ export async function initializeReportBillingPayment(user, payload = {}) {
     await paymentRecord.save();
     throw error;
   }
+}
+
+
+/**
+ * Super Admin records a verified offline/manual receipt against the saved
+ * invoice amount. Invoice settlement, entitlement unlock and audit record
+ * are committed together; this never changes subscription or school-fee data.
+ */
+export async function confirmManualReportCardPayment(user, payload = {}) {
+  if (user?.role !== "super_admin") {
+    throw new ApiError(403, "Super Admin access is required");
+  }
+
+  const billingPeriodId = String(payload.billingPeriodId || "").trim();
+  const externalReference = String(payload.externalReference || "").trim();
+  const reason = String(payload.reason || "").trim();
+  const amount = Number(payload.amount);
+
+  if (!mongoose.isValidObjectId(billingPeriodId)) {
+    throw new ApiError(400, "A valid report-card invoice ID is required");
+  }
+  if (!externalReference || externalReference.length > 160) {
+    throw new ApiError(400, "A valid bank, transfer or receipt reference is required");
+  }
+  if (!reason || reason.length < 5 || reason.length > 1000) {
+    throw new ApiError(400, "Enter a clear confirmation reason (5–1,000 characters)");
+  }
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new ApiError(400, "A valid received amount is required");
+  }
+
+  const session = await mongoose.startSession();
+  let response;
+  try {
+    await session.withTransaction(async () => {
+      const period = await ReportBillingPeriod.findById(billingPeriodId).session(session);
+      if (!period) throw new ApiError(404, "Report-card invoice not found");
+      if (["paid", "waived"].includes(period.status)) {
+        throw new ApiError(409, "This term's report-card invoice is already settled");
+      }
+      if (period.status === "cancelled") {
+        throw new ApiError(409, "A cancelled invoice cannot be manually settled");
+      }
+      if (String(period.currency || "NGN") !== "NGN" || amount !== Number(period.amount)) {
+        throw new ApiError(409, "The received amount must exactly match the saved NGN invoice amount");
+      }
+
+      const paymentReference = `MANUAL-${String(period._id)}-${randomUUID()}`;
+      const [payment] = await ReportPayment.create([{
+        schoolId: period.schoolId,
+        billingPeriodId: period._id,
+        amount: period.amount,
+        currency: "NGN",
+        method: "manual",
+        reference: paymentReference,
+        status: "success",
+        initiatedAt: new Date(),
+        paidAt: new Date(),
+        reconciled: true,
+        gatewayResponse: {
+          stage: "manual_confirmation",
+          status: "confirmed_by_super_admin",
+          externalReference,
+        },
+        metadata: {
+          purpose: "edutrack_report_card_term",
+          confirmationReason: reason,
+          confirmedBy: String(user._id),
+        },
+      }], { session });
+
+      period.status = "paid";
+      period.paidAt = new Date();
+      period.paidBy = user._id;
+      period.paymentMethod = "manual";
+      period.paymentReference = paymentReference;
+      await period.save({ session });
+
+      const entitlement = await ReportCardEntitlement.findOneAndUpdate(
+        {
+          schoolId: period.schoolId,
+          sessionId: period.sessionId,
+          termId: period.termId,
+        },
+        {
+          $set: {
+            billingPeriodId: period._id,
+            bulkGenerationUnlocked: true,
+            unlockedAt: new Date(),
+            unlockedBy: user._id,
+          },
+          $setOnInsert: { sampleLimit: 3, sampleStudentIds: [] },
+        },
+        { new: true, upsert: true, session }
+      );
+
+      await ReportPaymentAudit.create([{
+        schoolId: period.schoolId,
+        billingPeriodId: period._id,
+        paymentId: payment._id,
+        action: "manual_payment_confirmed",
+        actorId: user._id,
+        amount: period.amount,
+        currency: "NGN",
+        externalReference,
+        reason,
+        occurredAt: new Date(),
+      }], { session });
+
+      response = {
+        paymentId: payment._id,
+        billingPeriodId: period._id,
+        schoolId: period.schoolId,
+        sessionId: period.sessionId,
+        termId: period.termId,
+        amount: period.amount,
+        currency: "NGN",
+        status: period.status,
+        unlocked: Boolean(entitlement?.bulkGenerationUnlocked),
+        paymentReference,
+      };
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return response;
 }
