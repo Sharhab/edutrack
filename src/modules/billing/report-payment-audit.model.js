@@ -15,6 +15,7 @@ const reportPaymentAuditSchema = new mongoose.Schema({
 }, { timestamps: true, versionKey: false });
 
 reportPaymentAuditSchema.index({ billingPeriodId: 1, occurredAt: -1 });
+reportPaymentAuditSchema.index({ externalReference: 1 }, { unique: true });
 
 export const ReportPaymentAudit =
   mongoose.models.ReportPaymentAudit ||
