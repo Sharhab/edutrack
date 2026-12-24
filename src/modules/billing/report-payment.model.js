@@ -24,6 +24,15 @@ const reportPaymentSchema = new mongoose.Schema(
 );
 
 reportPaymentSchema.index({ schoolId: 1, billingPeriodId: 1, createdAt: -1 });
+// Prevent concurrent browser retries from creating two live checkouts for
+// the same school/term. Completed/failed attempts remain in the audit ledger.
+reportPaymentSchema.index(
+  { billingPeriodId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: { $in: ["pending", "processing"] } },
+  }
+);
 
 export const ReportPayment =
   mongoose.models.ReportPayment ||
