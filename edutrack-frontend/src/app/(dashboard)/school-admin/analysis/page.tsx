@@ -18,7 +18,9 @@ type Row = {
   status?: string;
   published?: boolean;
   classId?: string | { _id?: string; name?: string };
+  className?: string;
   subjectId?: string | { _id?: string; name?: string };
+  subjectName?: string;
   studentId?: string | { _id?: string };
 };
 type AttendanceRow = { status?: string; classId?: string | { _id?: string; name?: string } };
@@ -133,7 +135,7 @@ export default function SchoolAnalysisPage() {
   const subjectRows = useMemo(() => {
     const grouped = new Map<string, { total: number; count: number }>();
     results.forEach((row) => {
-      const key = nameOf(row.subjectId);
+      const key = row.subjectName || nameOf(row.subjectId);
       const item = grouped.get(key) || { total: 0, count: 0 };
       item.total += Number(row.total || 0); item.count += 1; grouped.set(key, item);
     });
@@ -142,14 +144,14 @@ export default function SchoolAnalysisPage() {
   const classRows = useMemo(() => {
     const grouped = new Map<string, { total: number; count: number }>();
     results.forEach((row) => {
-      const key = nameOf(row.classId);
+      const key = row.className || nameOf(row.classId);
       const item = grouped.get(key) || { total: 0, count: 0 };
       item.total += Number(row.total || 0); item.count += 1; grouped.set(key, item);
     });
     return [...grouped.entries()].map(([label, item]) => ({ label, value: item.count ? item.total / item.count : 0 })).sort((a, b) => b.value - a.value);
   }, [results]);
   const metrics: Metric[] = [
-    { label: "Students with results", value: uniqueStudents.toLocaleString(), detail: `${results.length.toLocaleString()} subject results recorded`, icon: Users, tone: "text-blue-600 bg-blue-50" },
+    { label: "Students with results", value: uniqueStudents.toLocaleString(), detail: `${results.length.toLocaleString()} subject results recorded`, icon: GraduationCap, tone: "text-blue-600 bg-blue-50" },
     { label: "Average score", value: percent(average), detail: `${completed.length.toLocaleString()} scored records`, icon: TrendingUp, tone: "text-emerald-600 bg-emerald-50" },
     { label: "Attendance rate", value: attendance.length ? percent(attendanceRate) : "—", detail: attendance.length ? `${present.toLocaleString()} present records` : "No attendance records", icon: CalendarCheck, tone: "text-violet-600 bg-violet-50" },
     { label: "Subjects assessed", value: uniqueSubjects.toLocaleString(), detail: `${published.toLocaleString()} published results`, icon: BookOpen, tone: "text-amber-600 bg-amber-50" },
