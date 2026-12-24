@@ -27,7 +27,7 @@ const pricingTiers = [
 
 type BillingCycle = "monthly" | "termly" | "annually";
 
-const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://edutrack-dpui.onrender.com/api").replace(/\\/$/, "");
+const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://edutrack-dpui.onrender.com/api").replace(/\/$/, "");
 
 type PublicSchool = {
   schoolName: string;
