@@ -1,5 +1,5 @@
 import {
-  getPublicTenantPage,
+  getPublicTenantPage,\n  getPublicTrustSnapshot,
   resolveTenantByDomain,
   resolveTenantBySlug,
 } from "./tenant-resolver.service.js";
@@ -30,6 +30,16 @@ export async function getPublicTenantPageHandler(req, res) {
   res.json({
     success: true,
     message: "Tenant page fetched successfully",
+    data,
+  });
+}
+
+export async function getPublicTrustSnapshotHandler(req, res) {
+  const data = await getPublicTrustSnapshot();
+  res.set("Cache-Control", "public, max-age=300, stale-while-revalidate=600");
+  res.json({
+    success: true,
+    message: "Public school community fetched successfully",
     data,
   });
 }
