@@ -83,7 +83,8 @@ const edutrackOutcomes = [
 
 const faqs = [
   { question: "What is EduTrack?", answer: "EduTrack is a school management platform that brings student records, attendance, results, report cards, fees, payments and parent access together." },
-  { question: "Can we try EduTrack before paying?", answer: "Yes. New schools can explore EduTrack on a 7-day free trial without an upfront subscription payment. When the trial ends, choose a monthly, per-term or annual subscription to continue using paid access." },\n  { question: "How is the subscription price calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
+  { question: "Can we try EduTrack before paying?", answer: "Yes. New schools can explore EduTrack on a 7-day free trial without an upfront subscription payment. When the trial ends, choose a monthly, per-term or annual subscription to continue using paid access." },
+  { question: "How is the subscription price calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
   { question: "Can we pay monthly, per term or annually?", answer: "Yes. Choose monthly, per-term or annual billing. Annual subscriptions include a 10% discount against three termly payments." },
   { question: "What if our school has more than 2,000 students?", answer: "Schools above 2,000 students can contact our team for a custom quote." },
   { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details, your subscription choice and account setup. You can also contact our team for help." },
@@ -143,7 +144,9 @@ export default function Home() {
         </div>
       </section>
 
-      <SchoolCommunitySection />\n\n      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
+      <SchoolCommunitySection />
+
+      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
         <SectionHeading eyebrow="THE DIFFERENCE" title="What does disconnected school management cost you?" description="Paper records and separate spreadsheets may seem familiar, but the work behind them adds up. Here is what changes when your school has one organised system." />
         <div className="mt-10 grid gap-5 lg:grid-cols-2">
           <article className="rounded-3xl border border-amber-200 bg-amber-50/70 p-6 sm:p-8">
