@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 
 import { ApiError } from "../../utils/apiError.js";
+import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 
 import {
   generateClassReportSheet,
@@ -23,10 +24,25 @@ export async function studentReportCardHandler(req, res) {
     termId: req.query.termId,
   });
 
+  const reportCardAccess = { previewAllowed: true, exportAllowed: true };
+  if (process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true") {
+    const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+    const entitlement = await ReportCardEntitlement.findOne({
+      schoolId,
+      sessionId: req.query.sessionId,
+      termId: req.query.termId,
+    }).select("bulkGenerationUnlocked sampleStudentIds").lean();
+    const studentId = String(data.reportCard?.student?._id || req.params.studentId);
+    reportCardAccess.exportAllowed = Boolean(
+      entitlement?.bulkGenerationUnlocked ||
+      entitlement?.sampleStudentIds?.some((id) => String(id) === studentId)
+    );
+  }
+
   res.json({
     success: true,
-
     reportCard: data.reportCard,
+    reportCardAccess,
   });
 }
 
