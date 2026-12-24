@@ -23,6 +23,7 @@ import {
   upgradeSubscriptionHandler,
   initializeBillingPaymentHandler,
   subscriptionPaystackWebhookHandler,
+  getReportBillingQuoteHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -67,6 +68,13 @@ router.post(
   "/upgrade",
   authorize("school_admin", "super_admin"),
   asyncHandler(upgradeSubscriptionHandler)
+);
+
+// Term report-card invoice quote: school admin only; no payment is taken here.
+router.post(
+  "/report-cards/quote",
+  authorize("school_admin"),
+  asyncHandler(getReportBillingQuoteHandler)
 );
 
 // All management routes below require Super Admin access.
