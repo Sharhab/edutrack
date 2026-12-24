@@ -36,7 +36,7 @@ export default function OnboardingPage() {
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [logoError, setLogoError] = useState("");
 
-  useEffect(() => { clearTenant(); }, [clearTenant]);
+  useEffect(() => { clearTenant(); if (new URLSearchParams(window.location.search).get("trial") === "1") setIsTrial(true); }, [clearTenant]);
 
   function updateForm(field: keyof OnboardingFormValues, value: string) {
     setForm((previous) => ({ ...previous, [field]: value }));
