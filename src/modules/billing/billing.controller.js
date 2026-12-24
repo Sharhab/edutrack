@@ -12,6 +12,7 @@ import { ApiError } from "../../utils/apiError.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { getOrCreateReportBillingQuote, initializeReportBillingPayment, confirmManualReportCardPayment } from "./report-billing.service.js";
 import { ReportPayment } from "./report-payment.model.js";
+import { ReportBillingPeriod } from "./report-billing-period.model.js";
 
 import {
   createInvoiceSchema,
@@ -698,4 +699,29 @@ export async function confirmManualReportCardPaymentHandler(req, res) {
     message: "Manual report-card payment recorded and term access unlocked",
     data,
   });
+}
+
+
+/**
+ * Super Admin list of report-card term invoices for manual reconciliation.
+ */
+export async function listReportBillingPeriodsHandler(req, res) {
+  const filter = {};
+  if (req.query.schoolId) {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.query.schoolId))) {
+      throw new ApiError(400, "Invalid school ID");
+    }
+    filter.schoolId = req.query.schoolId;
+  }
+  if (req.query.status && ["draft", "awaiting_payment", "paid", "waived", "cancelled"].includes(String(req.query.status))) {
+    filter.status = String(req.query.status);
+  }
+  const periods = await ReportBillingPeriod.find(filter)
+    .populate("schoolId", "name email")
+    .populate("sessionId", "name")
+    .populate("termId", "name")
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean();
+  return res.status(200).json({ success: true, data: periods });
 }
