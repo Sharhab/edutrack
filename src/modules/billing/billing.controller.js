@@ -10,6 +10,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/apiError.js";
 import { SubPayment } from "./sub-payment.model.js";
+import { getOrCreateReportBillingQuote } from "./report-billing.service.js";
 
 import {
   createInvoiceSchema,
@@ -595,4 +596,30 @@ export async function subscriptionPaystackWebhookHandler(
     // Non-200 tells Paystack to retry delivery.
     return res.sendStatus(500);
   }
+}
+
+
+/**
+ * REPORT-CARD TERM BILLING
+ * This quote endpoint does not initialize a payment or alter subscriptions.
+ */
+export async function getReportBillingQuoteHandler(req, res) {
+  const period = await getOrCreateReportBillingQuote(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Report-card term invoice prepared successfully",
+    data: {
+      billingPeriodId: period._id,
+      schoolId: period.schoolId,
+      sessionId: period.sessionId,
+      termId: period.termId,
+      studentCount: period.studentCount,
+      amount: period.amount,
+      currency: period.currency,
+      billingCycle: period.billingCycle,
+      status: period.status,
+      invoiceNumber: period.invoiceNumber,
+      paidAt: period.paidAt,
+    },
+  });
 }
