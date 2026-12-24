@@ -34,6 +34,16 @@ type ClassBundle = {
   sessionId: string;
   termId: string;
   generatedAt?: string;
+  totalClassStudents?: number;
+  bundleAccess?: {
+    billingEnabled: boolean;
+    unlocked: boolean;
+    sampleLimit: number;
+    sampleUsed: number;
+    sampleRemaining: number;
+    isSampleBundle: boolean;
+    message?: string;
+  };
   reports: BundleReportItem[];
 };
 
@@ -387,6 +397,14 @@ const reports = bundle.reports
           <p className="text-sm text-gray-500">
             Reports ready: {reports.length}
           </p>
+          {bundle.bundleAccess?.billingEnabled && (
+            <p className="mt-2 text-sm text-amber-700" role="status">
+              {bundle.bundleAccess.message ||
+                (bundle.bundleAccess.unlocked
+                  ? "Full class report-card access is active for this term."
+                  : `Free samples used: ${bundle.bundleAccess.sampleUsed} of ${bundle.bundleAccess.sampleLimit}. Pay to unlock all ${bundle.totalClassStudents ?? bundle.totalStudents} students.`)}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
