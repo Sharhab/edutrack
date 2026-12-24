@@ -26,6 +26,7 @@ import {
   getReportBillingQuoteHandler,
   initializeReportBillingPaymentHandler,
   verifyReportBillingPaymentHandler,
+  confirmManualReportCardPaymentHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -89,6 +90,13 @@ router.get(
   "/report-cards/paystack/verify/:reference",
   authorize("school_admin"),
   asyncHandler(verifyReportBillingPaymentHandler)
+);
+
+// Manual report-card payment confirmation is privileged and audited.
+router.post(
+  "/report-cards/manual-confirm",
+  authorize("super_admin"),
+  asyncHandler(confirmManualReportCardPaymentHandler)
 );
 
 // All management routes below require Super Admin access.
