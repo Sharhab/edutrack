@@ -10,7 +10,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/apiError.js";
 import { SubPayment } from "./sub-payment.model.js";
-import { getOrCreateReportBillingQuote } from "./report-billing.service.js";
+import { getOrCreateReportBillingQuote, initializeReportBillingPayment } from "./report-billing.service.js";
+import { ReportPayment } from "./report-payment.model.js";
 
 import {
   createInvoiceSchema,
@@ -621,5 +622,67 @@ export async function getReportBillingQuoteHandler(req, res) {
       invoiceNumber: period.invoiceNumber,
       paidAt: period.paidAt,
     },
+  });
+}
+
+
+export async function initializeReportBillingPaymentHandler(req, res) {
+  const data = await initializeReportBillingPayment(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Report-card payment initialized successfully",
+    data,
+  });
+}
+
+export async function verifyReportBillingPaymentHandler(req, res) {
+  const reference = String(req.params.reference || "").trim();
+  const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+  if (!reference) throw new ApiError(400, "Payment reference is required");
+  if (!schoolId) throw new ApiError(403, "School context is required");
+
+  const payment = await ReportPayment.findOne({
+    reference,
+    schoolId,
+    "metadata.purpose": "edutrack_report_card_term",
+  });
+  if (!payment) throw new ApiError(404, "Report-card payment was not found for this school");
+
+  const verification = await verifyPaystackPayment(reference);
+  const transaction = verification?.data;
+  if (verification?.status !== true || String(transaction?.reference || "") !== reference) {
+    throw new ApiError(400, "Paystack could not confirm this payment reference");
+  }
+
+  const status = String(transaction?.status || "").toLowerCase();
+  if (["failed", "abandoned"].includes(status)) {
+    if (payment.status === "success") {
+      throw new ApiError(409, "EduTrack already recorded this payment as successful. Contact support for reconciliation.");
+    }
+    payment.status = status;
+    payment.failedAt = new Date();
+    payment.gatewayResponse = {
+      ...(payment.gatewayResponse || {}),
+      stage: "verification",
+      status,
+      reference,
+      gatewayStatus: transaction.status,
+    };
+    await payment.save();
+    throw new ApiError(409, status === "abandoned"
+      ? "This checkout was abandoned and was not paid. You can safely retry."
+      : "Paystack confirmed that this payment failed. You can safely retry.");
+  }
+  if (status !== "success") {
+    throw new ApiError(409, "Payment is not complete yet. Verify again after Paystack confirms it.");
+  }
+
+  const result = await handlePaystackWebhook({ event: "charge.success", data: transaction });
+  return res.status(200).json({
+    success: true,
+    message: result.alreadyProcessed
+      ? "Report-card payment was already verified"
+      : "Report-card payment verified and term access unlocked",
+    data: result,
   });
 }
