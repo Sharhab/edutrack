@@ -23,6 +23,7 @@ import {
   ClipboardList,
   FileQuestion,
   FileSpreadsheet,
+  BarChart3,
 } from "lucide-react";
 import clsx from "clsx";
 import { UserRole } from "../../types/auth";
@@ -120,6 +121,7 @@ const navByRole: Record<
   icon: FileQuestion,
 },
   { label: "Results", href: "/school-admin/results", icon: BookOpen },
+  { label: "School Analysis", href: "/school-admin/analysis", icon: BarChart3 },
    {
   label: "Results Scheme",
   href: "/school-admin/result-scheme",
