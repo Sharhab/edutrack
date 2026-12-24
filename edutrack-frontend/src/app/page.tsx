@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, BarChart3, BookOpen, Check, CheckCircle2, ChevronDown,
@@ -26,6 +26,21 @@ const pricingTiers = [
 ];
 
 type BillingCycle = "monthly" | "termly" | "annually";
+
+const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://edutrack-dpui.onrender.com/api").replace(/\\/$/, "");
+
+type PublicSchool = {
+  schoolName: string;
+  slug: string;
+  logoUrl: string;
+  location: string;
+  principalName: string;
+};
+
+type PublicTrustSnapshot = {
+  activeSchoolCount: number;
+  schools: PublicSchool[];
+};
 
 function formatNaira(amount: number) {
   return `₦${amount.toLocaleString("en-NG")}`;
@@ -68,7 +83,7 @@ const edutrackOutcomes = [
 
 const faqs = [
   { question: "What is EduTrack?", answer: "EduTrack is a school management platform that brings student records, attendance, results, report cards, fees, payments and parent access together." },
-  { question: "How is the subscription price calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
+  { question: "Can we try EduTrack before paying?", answer: "Yes. New schools can explore EduTrack on a 7-day free trial without an upfront subscription payment. When the trial ends, choose a monthly, per-term or annual subscription to continue using paid access." },\n  { question: "How is the subscription price calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
   { question: "Can we pay monthly, per term or annually?", answer: "Yes. Choose monthly, per-term or annual billing. Annual subscriptions include a 10% discount against three termly payments." },
   { question: "What if our school has more than 2,000 students?", answer: "Schools above 2,000 students can contact our team for a custom quote." },
   { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details, your subscription choice and account setup. You can also contact our team for help." },
@@ -104,14 +119,14 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link href="/onboarding" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-7 py-4 font-bold text-slate-950 shadow-lg transition hover:bg-cyan-300">
-                Start your school journey <ArrowRight className="h-5 w-5" />
+                Start your 7-day free trial <ArrowRight className="h-5 w-5" />
               </Link>
               <WhatsAppLink className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-7 py-4 font-bold text-white transition hover:bg-white/10">
                 <MessageCircle className="h-5 w-5" /> Talk to our team
               </WhatsAppLink>
             </div>
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-sm text-slate-200">
-              {["Guided onboarding", "Flexible billing", "Support when you need it"].map((item) => (
+              {["7 days to explore", "No upfront payment during trial", "Upgrade when ready"].map((item) => (
                 <span key={item} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-cyan-300" />{item}</span>
               ))}
             </div>
@@ -128,7 +143,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
+      <SchoolCommunitySection />\n\n      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
         <SectionHeading eyebrow="THE DIFFERENCE" title="What does disconnected school management cost you?" description="Paper records and separate spreadsheets may seem familiar, but the work behind them adds up. Here is what changes when your school has one organised system." />
         <div className="mt-10 grid gap-5 lg:grid-cols-2">
           <article className="rounded-3xl border border-amber-200 bg-amber-50/70 p-6 sm:p-8">
@@ -157,8 +172,8 @@ export default function Home() {
         <SectionHeading eyebrow="A GUIDED START" title="You do not have to figure it out alone" description="EduTrack takes you through a clear setup journey, one step at a time." />
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           <JourneyStep number="01" icon={School} title="Create your school" text="Add your school identity and administrator details." />
-          <JourneyStep number="02" icon={CreditCard} title="Choose your subscription" text="Enter your active student count and select a billing period." />
-          <JourneyStep number="03" icon={Smartphone} title="Set up and get moving" text="Follow the guided checklist to prepare your school records and invite your team." />
+          <JourneyStep number="02" icon={CreditCard} title="Explore free for 7 days" text="Use the platform first, then choose monthly, per-term or annual billing when you are ready to upgrade." />
+          <JourneyStep number="03" icon={Smartphone} title="Upgrade when ready" text="After your free trial, choose a subscription that matches your active student enrolment." />
         </div>
         <div className="mt-8 rounded-2xl bg-slate-950 px-6 py-7 text-center text-white sm:px-10"><p className="text-lg font-bold">Need a hand? Our team is here to guide you.</p><p className="mt-2 text-sm text-slate-300">Start online or reach out before you register.</p><WhatsAppLink className="mt-5 inline-flex items-center gap-2 font-bold text-cyan-300 hover:text-white"><MessageCircle className="h-5 w-5" /> Chat with EduTrack support <ArrowRight className="h-4 w-4" /></WhatsAppLink></div>
       </section>
@@ -198,6 +213,91 @@ export default function Home() {
       <section className="bg-gradient-to-r from-cyan-800 to-blue-900 text-white"><div className="mx-auto flex max-w-7xl flex-col gap-7 px-5 py-14 sm:px-8 md:flex-row md:items-center md:justify-between lg:py-16"><div className="max-w-2xl"><h2 className="text-3xl font-black leading-tight sm:text-4xl">Your school has important work to do. Let EduTrack help organise it.</h2><p className="mt-3 leading-7 text-cyan-50">Start your guided registration today. We are ready to help you take the next step.</p></div><div className="flex shrink-0 flex-col gap-3 sm:flex-row"><Link href="/onboarding" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-4 font-bold text-cyan-900 transition hover:bg-cyan-50">Start onboarding <ArrowRight className="h-5 w-5" /></Link><WhatsAppLink className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 px-6 py-4 font-bold text-white transition hover:bg-white/10"><MessageCircle className="h-5 w-5" /> WhatsApp support</WhatsAppLink></div></div></section>
       <Footer />
     </main>
+  );
+}
+
+function SchoolCommunitySection() {
+  const [snapshot, setSnapshot] = useState<PublicTrustSnapshot | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${PUBLIC_API_BASE}/public/trust`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    })
+      .then((response) => {
+        if (!response.ok) throw new Error("Could not load school community");
+        return response.json();
+      })
+      .then((payload) => {
+        const data = payload?.data;
+        if (data && Array.isArray(data.schools)) {
+          setSnapshot({
+            activeSchoolCount: Number(data.activeSchoolCount) || 0,
+            schools: data.schools,
+          });
+        }
+      })
+      .catch(() => {
+        // The public homepage remains usable if the API is temporarily unavailable.
+      });
+    return () => controller.abort();
+  }, []);
+
+  const schools = snapshot?.schools ?? [];
+
+  return (
+    <section className="border-y border-slate-200 bg-gradient-to-b from-white to-slate-50">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 lg:py-20">
+        <SectionHeading
+          eyebrow="THE EDUTRACK SCHOOL COMMUNITY"
+          title="Real schools. One connected platform."
+          description="Explore schools with an active EduTrack workspace. School names and logos are loaded from current school records—not sample customer lists."
+        />
+        <div className="mx-auto mt-8 max-w-3xl rounded-3xl border border-cyan-100 bg-white p-6 text-center shadow-sm">
+          <p className="text-sm font-semibold uppercase tracking-wider text-cyan-800">Active school spaces</p>
+          <p className="mt-2 text-5xl font-black tracking-tight text-slate-950">
+            {snapshot ? snapshot.activeSchoolCount.toLocaleString("en-NG") : "—"}
+          </p>
+          <p className="mt-2 text-sm text-slate-600">Currently active paid schools and schools within their free trial.</p>
+        </div>
+        {schools.length > 0 ? (
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {schools.map((school) => (
+              <article key={school.slug} className="flex min-w-0 items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-100 bg-slate-50 p-2">
+                  {school.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={school.logoUrl} alt={`${school.schoolName} logo`} loading="lazy" className="h-full w-full object-contain" />
+                  ) : (
+                    <School className="h-8 w-8 text-cyan-700" aria-hidden="true" />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <h3 className="break-words font-bold text-slate-950">{school.schoolName}</h3>
+                  {school.principalName && <p className="mt-1 text-sm text-slate-600">School leader: {school.principalName}</p>}
+                  {school.location && <p className="mt-1 line-clamp-2 text-xs text-slate-500">{school.location}</p>}
+                  <Link href={`/school/${encodeURIComponent(school.slug)}`} className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-cyan-800 hover:text-cyan-950">
+                    View school portal <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-8 text-center text-sm text-slate-500">
+            {snapshot ? "New schools can join the EduTrack community today." : "School community details will appear here when the service is available."}
+          </p>
+        )}
+        <div className="mt-10 rounded-3xl bg-slate-950 px-6 py-8 text-center text-white sm:px-10">
+          <p className="text-xl font-black">Your school could be next.</p>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-300">Start with seven days to explore the platform. See how it fits your school before choosing a subscription.</p>
+          <Link href="/onboarding" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-200">
+            Start free for 7 days <ArrowRight className="h-5 w-5" />
+          </Link>
+        </div>
+      </div>
+    </section>
   );
 }
 
