@@ -312,6 +312,17 @@ export async function confirmManualReportCardPayment(user, payload = {}) {
       if (period.status === "cancelled") {
         throw new ApiError(409, "A cancelled invoice cannot be manually settled");
       }
+      const activeGatewayPayment = await ReportPayment.findOne({
+        billingPeriodId: period._id,
+        method: "paystack",
+        status: { $in: ["pending", "processing"] },
+      }).session(session);
+      if (activeGatewayPayment) {
+        throw new ApiError(
+          409,
+          "A Paystack checkout is still pending or being reconciled. Verify that transaction before recording an offline payment."
+        );
+      }
       if (String(period.currency || "NGN") !== "NGN" || amount !== Number(period.amount)) {
         throw new ApiError(409, "The received amount must exactly match the saved NGN invoice amount");
       }
