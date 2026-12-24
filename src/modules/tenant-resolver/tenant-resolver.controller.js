@@ -1,5 +1,6 @@
 import {
-  getPublicTenantPage,\n  getPublicTrustSnapshot,
+  getPublicTenantPage,
+  getPublicTrustSnapshot,
   resolveTenantByDomain,
   resolveTenantBySlug,
 } from "./tenant-resolver.service.js";
