@@ -186,20 +186,28 @@ export async function initializeReportBillingPayment(user, payload = {}) {
   if (!school?.email) throw new ApiError(400, "The school's registered email is required for payment");
 
   const reference = `EDURC-${randomUUID()}`;
-  const paymentRecord = await ReportPayment.create({
-    schoolId,
-    billingPeriodId: period._id,
-    amount: period.amount,
-    currency: "NGN",
-    method: "paystack",
-    reference,
-    status: "processing",
-    metadata: {
-      purpose: "edutrack_report_card_term",
-      schoolId: String(schoolId),
-      billingPeriodId: String(period._id),
-    },
-  });
+  let paymentRecord;
+  try {
+    paymentRecord = await ReportPayment.create({
+      schoolId,
+      billingPeriodId: period._id,
+      amount: period.amount,
+      currency: "NGN",
+      method: "paystack",
+      reference,
+      status: "processing",
+      metadata: {
+        purpose: "edutrack_report_card_term",
+        schoolId: String(schoolId),
+        billingPeriodId: String(period._id),
+      },
+    });
+  } catch (error) {
+    if (error?.code === 11000) {
+      throw new ApiError(409, "Another report-card checkout is already being created for this term. Verify its payment status before retrying.");
+    }
+    throw error;
+  }
 
   try {
     // Persist the reference before contacting Paystack. If the network times
