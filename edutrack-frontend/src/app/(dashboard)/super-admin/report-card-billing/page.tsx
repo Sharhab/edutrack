@@ -2,7 +2,7 @@
 
 import type { FormEvent } from "react";
 import { useCallback, useEffect, useState } from "react";
-import api from "../../../../../lib/axios";
+import api from "../../../../lib/axios";
 
 type RefValue = string | { _id?: string; name?: string; email?: string };
 type Invoice = {
