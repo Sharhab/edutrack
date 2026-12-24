@@ -7,6 +7,8 @@ import { Student } from "../students/student.model.js";
 import { getEnrolmentPrice } from "./enrolment-pricing.js";
 import { ReportBillingPeriod } from "./report-billing-period.model.js";
 import { ReportCardEntitlement } from "./report-card-entitlement.model.js";
+import { ReportPayment } from "./report-payment.model.js";
+import { initializePaystackPayment } from "./paystack.service.js";
 
 function invoiceNumber() {
   return `RC-${Date.now()}-${randomUUID().slice(0, 8).toUpperCase()}`;
@@ -140,4 +142,118 @@ export async function markReportBillingCheckoutStarted(periodId, schoolId, refer
   period.paymentReference = String(reference || "");
   await period.save();
   return period;
+}
+
+
+/**
+ * Initialize a Paystack checkout against the saved term quote only.
+ * The invoice amount is never accepted from the client.
+ */
+export async function initializeReportBillingPayment(user, payload = {}) {
+  const schoolId = user?.schoolId?._id || user?.schoolId;
+  const periodId = String(payload.billingPeriodId || "").trim();
+  if (!schoolId || !periodId) throw new ApiError(400, "School and report-card invoice are required");
+
+  const period = await ReportBillingPeriod.findOne({ _id: periodId, schoolId });
+  if (!period) throw new ApiError(404, "Report-card invoice not found for this school");
+  if (["paid", "waived"].includes(period.status)) {
+    throw new ApiError(409, "This term's report-card access is already settled");
+  }
+  if (period.status === "cancelled") throw new ApiError(409, "This invoice was cancelled");
+
+  const pending = await ReportPayment.findOne({
+    schoolId,
+    billingPeriodId: period._id,
+    status: { $in: ["pending", "processing"] },
+  }).sort({ createdAt: -1 });
+
+  if (pending?.gatewayResponse?.authorizationUrl && pending.status === "pending") {
+    return {
+      authorizationUrl: pending.gatewayResponse.authorizationUrl,
+      reference: pending.reference,
+      paymentId: pending._id,
+      billingPeriodId: period._id,
+      amount: pending.amount,
+      currency: "NGN",
+      reused: true,
+    };
+  }
+  if (pending) {
+    throw new ApiError(409, "A previous report-card payment is still being confirmed. Verify it before starting another checkout.");
+  }
+
+  const school = await School.findById(schoolId).select("email name").lean();
+  if (!school?.email) throw new ApiError(400, "The school's registered email is required for payment");
+
+  const reference = `EDURC-${randomUUID()}`;
+  const paymentRecord = await ReportPayment.create({
+    schoolId,
+    billingPeriodId: period._id,
+    amount: period.amount,
+    currency: "NGN",
+    method: "paystack",
+    reference,
+    status: "processing",
+    metadata: {
+      purpose: "edutrack_report_card_term",
+      schoolId: String(schoolId),
+      billingPeriodId: String(period._id),
+    },
+  });
+
+  try {
+    const checkout = await initializePaystackPayment({
+      email: school.email,
+      amount: period.amount,
+      reference,
+      callbackUrl: payload.callbackUrl,
+      metadata: {
+        purpose: "edutrack_report_card_term",
+        schoolId: String(schoolId),
+        billingPeriodId: String(period._id),
+        paymentId: String(paymentRecord._id),
+        sessionId: String(period.sessionId),
+        termId: String(period.termId),
+      },
+    });
+
+    if (!checkout?.authorizationUrl || checkout.reference !== reference) {
+      throw new ApiError(502, "Paystack checkout response could not be confirmed");
+    }
+
+    await markReportBillingCheckoutStarted(period._id, schoolId, reference);
+    paymentRecord.status = "pending";
+    paymentRecord.gatewayResponse = {
+      stage: "initialization",
+      status: "initialized",
+      reference,
+      accessCode: checkout.accessCode || null,
+      authorizationUrl: checkout.authorizationUrl,
+    };
+    await paymentRecord.save();
+
+    return {
+      authorizationUrl: checkout.authorizationUrl,
+      reference,
+      paymentId: paymentRecord._id,
+      billingPeriodId: period._id,
+      amount: period.amount,
+      currency: "NGN",
+    };
+  } catch (error) {
+    // Keep uncertain network outcomes open for reconciliation; never create
+    // a second reference merely because the client did not receive a URL.
+    paymentRecord.status = error instanceof ApiError && error.statusCode >= 400 && error.statusCode < 500 && error.statusCode !== 408 && error.statusCode !== 429
+      ? "failed"
+      : "processing";
+    paymentRecord.failedAt = paymentRecord.status === "failed" ? new Date() : null;
+    paymentRecord.gatewayResponse = {
+      stage: "initialization",
+      status: paymentRecord.status === "failed" ? "failed" : "requires_reconciliation",
+      reference,
+      message: String(error?.message || "Paystack initialization failed").slice(0, 1000),
+    };
+    await paymentRecord.save();
+    throw error;
+  }
 }
