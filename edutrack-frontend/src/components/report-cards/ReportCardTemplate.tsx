@@ -71,7 +71,7 @@ export default function ReportCardTemplate({
   schoolLogo,
   principalSignature,
   schoolStamp,
-  brandColor = "#0f766e",
+  brandColor = "#12395B",
 }: Props) {
   const {
     student,
