@@ -57,3 +57,12 @@ test("rejects invalid counts, unsupported cycles and custom-pricing counts", () 
   assert.equal(getEnrolmentPrice(2001, "termly").customPricingRequired, true);
   assert.deepEqual(BILLING_CYCLES, ["monthly", "termly", "annually"]);
 });
+
+test("full-session price for 475 students is three terms less 10 percent", () => {
+  const term = getEnrolmentPrice(475, "termly");
+  const session = getEnrolmentPrice(475, "annually");
+
+  assert.equal(term.amount, 60000);
+  assert.equal(session.amount, 162000);
+  assert.equal(session.annualDiscountPercent, 10);
+});
