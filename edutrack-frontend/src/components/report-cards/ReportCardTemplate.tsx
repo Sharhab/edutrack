@@ -98,7 +98,7 @@ export default function ReportCardTemplate({
   const gender = student?.gender || "—";
   const sessionName = session?.name || "—";
   const termName = term?.name || "—";
-  const nextTermResumptionDate = (() => {
+  const nextTermEndDate = (() => {\n    const value = term?.nextTermEndDate;\n    if (!value) return null;\n    const parsedDate = new Date(value);\n    if (Number.isNaN(parsedDate.getTime())) return null;\n    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsedDate);\n  })();\n  const nextTermResumptionDate = (() => {
     const value = term?.nextTermResumptionDate;
     if (!value) return null;
 
@@ -1507,7 +1507,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </h3>
             </div>
 
-            <div className="student-information">
+            <div className="student-information-wrap">\n            <div className="student-information">
               <div className="student-info-item student-name-item">
                 <span className="student-info-label">Student Name</span>
                 <span className="student-info-value">{studentName}</span>
@@ -1538,6 +1538,11 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 <span className="student-info-value">{termName}</span>
               </div>
             </div>
+            <div className="student-passport">
+              {student?.photo ? <img src={resolveSchoolLogoUrl(student.photo)} alt="Student passport" /> :
+                <div className="student-passport-placeholder"><span>PHOTO</span><small>Not provided</small></div>}
+            </div>
+            </div>
 
             {/* ACADEMIC PERFORMANCE */}
 
@@ -1557,7 +1562,22 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </div>
             </div>
             
-{/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
+{/* SUBJECT PERFORMANCE ANALYSIS */}
+            <div className="report-box performance-analysis-box">
+              <div className="report-box-title">Performance Analysis</div>
+              <div className="report-box-body">
+                {(results || []).filter((item) => item.total !== null && Number.isFinite(Number(item.total))).slice(0, 8).map((item) => (
+                  <div className="performance-bar-row" key={item._id || item.subjectCode || item.subjectName}>
+                    <span>{item.subjectName}</span>
+                    <div className="performance-bar-track"><i style={{ width: Math.max(0, Math.min(100, Number(item.total))) + "%", backgroundColor: brandColor }} /></div>
+                    <b>{Number(item.total)}%</b>
+                  </div>
+                ))}
+                {!(results || []).some((item) => item.total !== null && Number.isFinite(Number(item.total))) && <p className="report-muted">No scored subjects available.</p>}
+              </div>
+            </div>
+
+            {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
 
 {traitAssessment && (
   <div className="trait-assessment-section">
@@ -1646,6 +1666,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 <div className="report-box-body">
                   <ReportCardSummary
                     summary={summary}
+                    gradingScale={gradingScale}
                     brandColor={brandColor}
                   />
                 </div>
@@ -1740,12 +1761,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   <div className="report-box-title">Approval</div>
 
   <div className="approval-area">
-    {/* Class Teacher */}
-    <div className="signature-block">
-      <div className="signature-space" />
-      <div className="signature-label">Class Teacher</div>
-    </div>
-
     {/* Principal signature and school stamp */}
     <div className="signature-block principal-approval">
       <div className="principal-signature-space">
@@ -1768,11 +1783,11 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
       <div className="signature-label">Principal</div>
     </div>
-
-    {/* Approval date */}
-    <div className="approval-date">
-      Date: ____________________
+    <div className="signature-block parent-approval">
+      <div className="signature-space" />
+      <div className="signature-label">Parent / Guardian</div>
     </div>
+    <div className="approval-date">Date: ____________________</div>
   </div>
 </div>   
               
@@ -1783,9 +1798,14 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 <div className="next-term-resumption">
   <strong>Next Term Begins:</strong>{" "}
   {nextTermResumptionDate || "Not yet announced"}
+  <span className="next-term-end"><strong>Next Term Ends:</strong> {nextTermEndDate || "Not yet announced"}</span>
 </div>
 
 {/* FOOTER */}
+            <div className="report-footer">
+              <span>EduTrack · Smart School Management</span>
+              <span>Official school report · Keep for your records</span>
+            </div>
 
           </div>
         </div>
