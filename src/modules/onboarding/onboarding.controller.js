@@ -75,25 +75,11 @@ export async function onboardingWebhookHandler(req, res) {
 }
 
 export async function onboardingTrialHandler(req, res) {
-  try {
-const data = await activateOnboardingTrial({
-  ...req.body,
-  schoolLogoFile: req.file || null,
-});
-
-    return res.status(200).json({
-      success: true,
-      message: data.message,
-      data,
-    });
-  } catch (error) {
-    const statusCode = error.statusCode || 400;
-
-    return res.status(statusCode).json({
-      success: false,
-      message: error.message || "Unable to activate the free trial.",
-    });
-  }
+  return res.status(410).json({
+    success: false,
+    code: "FREE_TRIAL_RETIRED",
+    message: "EduTrack no longer offers a 7-day platform trial. Create a school account to use the platform; report-card generation and export are billed separately per academic term.",
+  });
 }
 
 /**
@@ -120,6 +106,11 @@ export async function onboardingHandler(req, res) {
  * INITIALIZE PAYMENT
  */
 export async function onboardingInitializeHandler(req, res) {
+  return res.status(410).json({
+    success: false,
+    code: "PLATFORM_SUBSCRIPTION_RETIRED",
+    message: "New schools do not need a platform subscription. Register through the standard school onboarding page.",
+  });
   try {
   const data = await initializeOnboardingPayment({
   ...req.body,
