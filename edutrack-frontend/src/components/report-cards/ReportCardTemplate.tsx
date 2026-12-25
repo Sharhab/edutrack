@@ -311,7 +311,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; background:#f4f7fa; }
         .passport-area img { width:100%; height:100%; object-fit:cover; }
         .passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#94a3b8; font-size:6px; font-weight:700; text-align:center; }
-        .report-summary-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2mm; }
+        .report-summary-strip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.2mm; }
         .report-summary-metric { min-width:0; padding:1.5mm 1mm; border:1px solid #d8e2ec; border-radius:1.5mm; background:#f5f8fb; text-align:center; }
         .report-summary-value { display:block; font-size:11px; line-height:1.1; font-weight:800; overflow-wrap:anywhere; }
         .report-summary-label { display:block; margin-top:.7mm; color:#526579; font-size:5.8px; font-weight:700; text-transform:uppercase; }
@@ -622,9 +622,37 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .bottom-grid {
           width: 100%;
           display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          gap: 3.5mm;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+          gap: 2mm;
           margin-bottom: 2mm;
+        }
+
+        .next-term-information {
+          display: grid;
+          gap: 2mm;
+          padding: 2mm;
+          color: #172033;
+          font-size: 6.5px;
+          line-height: 1.35;
+        }
+
+        .next-term-information > div {
+          display: flex;
+          flex-direction: column;
+          gap: .7mm;
+          border-bottom: 1px solid #e2e8f0;
+          padding-bottom: 1.2mm;
+        }
+
+        .next-term-information strong {
+          color: #526579;
+          font-size: 5.8px;
+          text-transform: uppercase;
+        }
+
+        .next-term-information span {
+          font-weight: 800;
+          overflow-wrap: anywhere;
         }
 
         .grading-table {
@@ -1129,24 +1157,18 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   }
 
   /* Improve readability of marks, grades and remarks on dense reports. */
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:first-child {
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(2) {
     font-weight: 600 !important;
   }
 
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(2),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(3),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(4),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(5),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(6),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(8) {
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(n+3) {
     font-size: 5.8px !important;
     font-weight: 600 !important;
     line-height: 1.05 !important;
   }
 
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(6),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7) {
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(8) {
     font-weight: 800 !important;
   }
   .report-card-dense .horizontal-section-row,
@@ -1348,23 +1370,28 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           }
           .report-card-dense .academic-table-wrapper .report-subject-table thead tr,
           .report-card-dense .academic-table-wrapper .report-subject-table tbody tr {
-            height: 3.2mm !important;
-            max-height: 3.2mm !important;
+            height: 3.8mm !important;
+            max-height: 3.8mm !important;
           }
           .report-card-dense .academic-table-wrapper .report-subject-table th,
           .report-card-dense .academic-table-wrapper .report-subject-table td {
-            height: 3.2mm !important;
-            max-height: 3.2mm !important;
-            padding: 0.15mm 0.45mm !important;
-            font-size: 5px !important;
-            line-height: 1 !important;
+            height: 3.8mm !important;
+            max-height: 3.8mm !important;
+            padding: 0.3mm 0.5mm !important;
+            font-size: 6.2px !important;
+            line-height: 1.08 !important;
             vertical-align: middle !important;
             white-space: nowrap !important;
             overflow: hidden !important;
           }
-          .report-card-dense .academic-table-wrapper .report-subject-table td:first-child {
+          .report-card-dense .academic-table-wrapper .report-subject-table td:nth-child(2),
+          .report-card-dense .academic-table-wrapper .report-subject-table th:nth-child(2) {
             white-space: normal !important;
             overflow-wrap: anywhere !important;
+          }
+          .report-card-dense .academic-table-wrapper .report-subject-table thead tr:first-child th {
+            font-size: 6.2px !important;
+            font-weight: 800 !important;
           }
           .report-card-dense .academic-section,
           .report-card-dense .section-title,
@@ -1601,6 +1628,18 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </div>
             </div>
 
+            {/* ACADEMIC PERFORMANCE SUMMARY — placed before the subject table to match the approved reference */}
+            <div className="report-box summary-box report-academic-summary">
+              <div className="report-box-title">Academic Performance Summary</div>
+              <div className="report-box-body">
+                <ReportCardSummary
+                  summary={summary}
+                  brandColor={brandColor}
+                  overallGrade={overallGrade}
+                />
+              </div>
+            </div>
+
             {/* ACADEMIC PERFORMANCE */}
 
             <div className="academic-section">
@@ -1619,7 +1658,9 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </div>
             </div>
             
-{/* PERFORMANCE ANALYSIS — values come from recorded subject totals */}
+<div className="horizontal-section-row report-analysis-attendance-row">
+  <div className="report-box report-analysis-box">
+    {/* PERFORMANCE ANALYSIS — values come from recorded subject totals */}
 {results?.some((subject) => subject.total !== null && subject.total !== undefined) && (
   <div className="report-performance-analysis">
     <div className="report-box-title">Performance Analysis</div>
@@ -1637,6 +1678,14 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     </div>
   </div>
 )}
+  </div>
+  <div className="report-box attendance-box">
+  <div className="report-box-title">Attendance Summary</div>
+  <div className="report-box-body">
+    <ReportCardAttendance attendance={attendance} brandColor={brandColor} />
+  </div>
+</div>
+</div>
 
 {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
 
@@ -1716,35 +1765,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 )}
 
 
-            {/* PERFORMANCE SUMMARY + ATTENDANCE */}
-
-            <div className="horizontal-section-row">
-              <div className="report-box summary-box">
-                <div className="report-box-title">
-                  Performance Summary
-                </div>
-
-                <div className="report-box-body">
-                  <ReportCardSummary
-                    summary={summary}
-                    brandColor={brandColor}
-                    overallGrade={overallGrade}
-                  />
-                </div>
-              </div>
-
-              <div className="report-box attendance-box">
-                <div className="report-box-title">Attendance</div>
-
-                <div className="report-box-body">
-                  <ReportCardAttendance
-                    attendance={attendance}
-                    brandColor={brandColor}
-                  />
-                </div>
-              </div>
-            </div>
-
             {/* COMMENTS */}
 
             <div className="comments-row">
@@ -1818,6 +1838,13 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 </div>
               </div>
 
+              <div className="report-box next-term-box">
+                <div className="report-box-title">Next Term Information</div>
+                <div className="report-box-body next-term-information">
+                  <div><strong>Next Term Begins:</strong> <span>{nextTermResumptionDate || "Not yet announced"}</span></div>
+                </div>
+              </div>
+
            <div className="report-box">
   <div className="report-box-title">Approval</div>
 
@@ -1858,13 +1885,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 </div>   
               
             </div>
-
-           {/* NEXT TERM RESUMPTION */}
-
-<div className="next-term-resumption">
-  <strong>Next Term Begins:</strong>{" "}
-  {nextTermResumptionDate || "Not yet announced"}
-</div>
 
 {/* FOOTER */}
 

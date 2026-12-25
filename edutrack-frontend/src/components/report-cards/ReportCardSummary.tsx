@@ -11,12 +11,17 @@ export default function ReportCardSummary({ summary, brandColor = "#12395B", ove
     const number = Number(value);
     return Number.isFinite(number) ? number.toFixed(1) : String(value);
   };
+
+  // Promotion and prior-term comparison are intentionally not inferred:
+  // this report payload currently has no authoritative fields for either.
   const cards = [
-    { title: "Overall Average", value: `${formatScore(summary.averageScore)}%` },
+    { title: "Overall Average", value: summary.averageScore == null ? "—" : `${formatScore(summary.averageScore)}%` },
     { title: "Overall Grade", value: overallGrade },
     { title: "Class Position", value: summary.positionLabel || "Not ranked" },
-    { title: "Class Average", value: formatScore(summary.classAverage) },
+    { title: "Promotion Status", value: "Pending" },
+    { title: "Previous Term", value: "—" },
   ];
+
   return (
     <div className="report-summary-strip">
       {cards.map((card) => (
