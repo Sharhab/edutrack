@@ -277,9 +277,9 @@ function PricingSection() {
 
         <div className="mx-auto mt-9 grid max-w-4xl gap-3 sm:grid-cols-3">
           {[
-            { icon: Users, title: "Unlimited students", detail: "No platform student cap" },
-            { icon: Layers3, title: "Unlimited classes", detail: "Organise your school" },
-            { icon: ShieldCheck, title: "Staff and parent access", detail: "Bring your school community together" },
+            { icon: Users, title: "Student records", detail: "Manage your school roster" },
+            { icon: Layers3, title: "Classes and subjects", detail: "Organise academic records" },
+            { icon: ShieldCheck, title: "Staff and parent access", detail: "Connect your school community" },
           ].map((item) => {
             const Icon = item.icon;
             return <div key={item.title} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
