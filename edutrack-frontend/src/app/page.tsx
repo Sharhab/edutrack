@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, BarChart3, BookOpen, Check, CheckCircle2, ChevronDown,
@@ -25,8 +25,6 @@ const pricingTiers = [
   { min: 1501, max: 2000, termly: 160000 },
 ];
 
-type BillingCycle = "monthly" | "termly" | "annually";
-
 const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://edutrack-dpui.onrender.com/api").replace(/\/$/, "");
 
 type PublicSchool = {
@@ -44,14 +42,6 @@ type PublicTrustSnapshot = {
 
 function formatNaira(amount: number) {
   return `₦${amount.toLocaleString("en-NG")}`;
-}
-
-function getPrice(studentCount: number, cycle: BillingCycle) {
-  const tier = pricingTiers.find((item) => studentCount >= item.min && studentCount <= item.max);
-  if (!tier) return null;
-  if (cycle === "monthly") return Math.ceil(tier.termly / 3);
-  if (cycle === "annually") return Math.round(tier.termly * 3 * 0.9);
-  return tier.termly;
 }
 
 const features = [
@@ -95,12 +85,6 @@ function WhatsAppLink({ children, className = "" }: { children: React.ReactNode;
 }
 
 export default function Home() {
-  const [studentCount, setStudentCount] = useState("150");
-  const [cycle, setCycle] = useState<BillingCycle>("termly");
-  const count = Number(studentCount);
-  const validCount = Number.isSafeInteger(count) && count > 0;
-  const price = useMemo(() => validCount ? getPrice(count, cycle) : null, [count, cycle, validCount]);
-  const tier = pricingTiers.find((item) => count >= item.min && count <= item.max);
 
   return (
     <main className="min-h-screen overflow-hidden bg-slate-50 text-slate-800">
@@ -183,28 +167,17 @@ export default function Home() {
 
       <section id="pricing" className="border-y border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
-          <SectionHeading eyebrow="CLEAR, FLEXIBLE PRICING" title="Report-card service pricing" description="There is no upfront platform subscription for new schools. Report-card service pricing is based on active student enrolment for the selected academic term." />
-          <div className="mx-auto mt-10 max-w-4xl rounded-3xl border border-cyan-200 bg-gradient-to-br from-slate-950 to-cyan-950 p-6 text-white shadow-xl sm:p-9">
-            <div className="grid gap-7 md:grid-cols-[1fr_1.1fr] md:items-center">
-              <div>
-                <label htmlFor="public-student-count" className="text-sm font-semibold text-cyan-100">How many active students do you have?</label>
-                <input id="public-student-count" type="number" min="1" step="1" inputMode="numeric" value={studentCount} onChange={(event) => setStudentCount(event.target.value)} className="mt-3 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-4 text-2xl font-bold text-white outline-none placeholder:text-slate-400 focus:border-cyan-300" placeholder="e.g. 150" />
-                <p className="mt-2 text-xs leading-5 text-slate-300">Use your current active student enrolment. You can confirm the final count during registration.</p>
-                <div className="mt-6"><p className="text-sm font-semibold text-cyan-100">Select billing period</p><div className="mt-3 grid grid-cols-3 gap-2">{([{value:"monthly",label:"Monthly"},{value:"termly",label:"Per term"},{value:"annually",label:"Annual"}] as const).map((item) => <button key={item.value} type="button" aria-pressed={cycle === item.value} onClick={() => setCycle(item.value)} className={`rounded-xl border px-2 py-3 text-sm font-bold transition ${cycle === item.value ? "border-cyan-300 bg-cyan-300 text-slate-950" : "border-white/20 bg-white/5 text-white hover:bg-white/10"}`}>{item.label}</button>)}</div></div>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-6">
-                <p className="text-sm font-semibold text-cyan-100">Estimated report-card service price</p>
-                {!validCount ? <p className="mt-4 text-sm text-amber-200">Enter a valid student count greater than zero.</p> : price === null ? <><p className="mt-4 text-2xl font-black">Custom quote</p><p className="mt-2 text-sm leading-6 text-slate-200">Schools with more than 2,000 students can speak with our team for custom pricing.</p><WhatsAppLink className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 font-bold text-slate-950">Request a quote <ArrowRight className="h-4 w-4" /></WhatsAppLink></> : <><p className="mt-4 text-4xl font-black tracking-tight text-white">{formatNaira(price)}</p><p className="mt-1 text-sm text-cyan-100">per {cycle === "monthly" ? "month" : cycle === "termly" ? "academic term" : "year"}</p><p className="mt-4 text-sm text-slate-200">Enrolment band: {tier?.min.toLocaleString("en-NG")}–{tier?.max.toLocaleString("en-NG")} students</p>{cycle === "annually" && <p className="mt-2 text-sm font-semibold text-emerald-300">Includes 10% off three termly payments.</p>}<Link href="/onboarding" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-4 font-bold text-slate-950 transition hover:bg-cyan-200">Continue to registration <ArrowRight className="h-5 w-5" /></Link></>}
-                <p className="mt-4 text-xs leading-5 text-slate-300">Estimate only. EduTrack confirms the applicable amount before checkout. Prices are in Nigerian naira.</p>
-              </div>
-            </div>
-          </div>
+          <SectionHeading eyebrow="REPORT-CARD SERVICE PRICING" title="Pay for report cards when your school needs them" description="New schools do not pay an upfront EduTrack platform subscription. Student records, staff, attendance, fees and other available school modules remain accessible. Report-card generation is billed separately for each academic term." />
           <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200">
-            <div className="bg-slate-950 px-5 py-4 text-white"><h3 className="font-bold">Report-card price guide by enrolment</h3><p className="mt-1 text-sm text-slate-300">Applicable report-card generation price per academic term.</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-slate-100 text-slate-700"><tr><th className="px-5 py-3 font-bold">Active students</th><th className="px-5 py-3 font-bold">Per term</th><th className="px-5 py-3 font-bold">Monthly estimate</th><th className="px-5 py-3 font-bold">Annual estimate</th></tr></thead><tbody>{pricingTiers.map((item) => <tr key={item.min} className="border-t border-slate-100 even:bg-slate-50"><td className="px-5 py-3 font-semibold text-slate-800">{item.min.toLocaleString("en-NG")}–{item.max.toLocaleString("en-NG")}</td><td className="px-5 py-3 font-bold text-slate-950">{formatNaira(item.termly)}</td><td className="px-5 py-3 text-slate-700">{formatNaira(Math.ceil(item.termly / 3))}</td><td className="px-5 py-3 text-slate-700">{formatNaira(Math.round(item.termly * 3 * 0.9))}</td></tr>)}</tbody></table></div>
-            <p className="border-t border-slate-200 bg-slate-50 px-5 py-4 text-xs leading-5 text-slate-500">More than 2,000 students: request a custom report-card quote.</p>
+            <div className="bg-slate-950 px-5 py-4 text-white"><h3 className="font-bold">Report-card service price guide</h3><p className="mt-1 text-sm text-slate-300">Based on the number of active students for the selected academic term.</p></div>
+            <div className="overflow-x-auto"><table className="w-full min-w-[420px] text-left text-sm"><thead className="bg-slate-100 text-slate-700"><tr><th className="px-5 py-3 font-bold">Active students</th><th className="px-5 py-3 font-bold">Report-card service / term</th></tr></thead><tbody>{pricingTiers.map((item) => <tr key={item.min} className="border-t border-slate-100 even:bg-slate-50"><td className="px-5 py-3 font-semibold text-slate-800">{item.min.toLocaleString("en-NG")}–{item.max.toLocaleString("en-NG")}</td><td className="px-5 py-3 font-bold text-slate-950">{formatNaira(item.termly)}</td></tr>)}</tbody></table></div>
+            <p className="border-t border-slate-200 bg-slate-50 px-5 py-4 text-xs leading-5 text-slate-500">More than 2,000 students: request a custom report-card quote. The amount and payment arrangement are shown before report-card generation.</p>
           </div>
-          <p className="mt-5 text-center text-sm text-slate-500">New schools can use EduTrack without an upfront platform subscription. Report-card generation is a separate paid service.</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+            <article className="rounded-2xl border border-slate-200 p-5"><h3 className="font-bold text-slate-950">Pay Now</h3><p className="mt-2 text-sm leading-6 text-slate-600">Pay the report-card charge when your school is ready to generate reports for the term.</p></article>
+            <article className="rounded-2xl border border-slate-200 p-5"><h3 className="font-bold text-slate-950">Pay at End of Term</h3><p className="mt-2 text-sm leading-6 text-slate-600">Where enabled for your school, choose the end-of-term payment arrangement and settle the report-card charge by the agreed deadline.</p></article>
+          </div>
+          <p className="mt-5 text-center text-sm text-slate-500">Unpaid report-card generation and export remain locked until the required payment is confirmed. This billing is separate from school-fee collection.</p>
         </div>
       </section>
 
