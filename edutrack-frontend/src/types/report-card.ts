@@ -65,6 +65,7 @@ export type ReportCardStudent = {
   middleName?: string;
   lastName: string;
   gender?: string;
+  photo?: string;
   className: string;
   classLevel?: string;
   positionLabel?: string;
