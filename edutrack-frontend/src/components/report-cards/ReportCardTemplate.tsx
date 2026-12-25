@@ -116,7 +116,8 @@ export default function ReportCardTemplate({
   })();
   const subjectCount = Array.isArray(results) ? results.length : 0;
   const isDenseReport = subjectCount > 15;
-  const averageScore = Number(summary?.averageScore || 0);\n  const overallGrade = gradingScale.find((band) => averageScore >= band.minScore && averageScore <= band.maxScore)?.grade || "—";
+  const averageScore = Number(summary?.averageScore || 0);
+  const overallGrade = gradingScale.find((band) => averageScore >= band.minScore && averageScore <= band.maxScore)?.grade || "—";
   const performance = getPerformanceRemark(averageScore);
 
   const teacherComment =
