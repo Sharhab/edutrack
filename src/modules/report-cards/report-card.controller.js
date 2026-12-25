@@ -219,6 +219,20 @@ export async function generateClassReportCardsBundleController(
     totalStudents:
       data?.totalStudents ?? normalizedReports.length,
 
+    totalClassStudents:
+      data?.totalClassStudents ?? data?.totalStudents ?? normalizedReports.length,
+
+    // The frontend needs this authoritative access state to distinguish
+    // a three-student sample preview from a fully unlocked class export.
+    bundleAccess: data?.bundleAccess || {
+      billingEnabled: false,
+      unlocked: true,
+      sampleLimit: 3,
+      sampleUsed: 0,
+      sampleRemaining: 3,
+      isSampleBundle: false,
+    },
+
     generatedAt:
       data?.generatedAt || new Date(),
 
