@@ -1454,8 +1454,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
             font-size: 4.8px !important;
           }
         }
-
-      `}
         .report-card-page { padding:7mm 8mm; }
         .report-card-paper { border:.6px solid #9aafc3; border-radius:2mm; padding:1.5mm; }
         @media print {
