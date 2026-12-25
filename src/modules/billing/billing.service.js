@@ -281,8 +281,12 @@ if (action === "upgrade") {
     payload.billingCycle ||
       currentSubscription?.billingCycle ||
       school.billingCycle ||
-      "monthly"
+      "termly"
   ).trim().toLowerCase();
+
+  if (!["termly", "annually"].includes(billingCycle)) {
+    throw new ApiError(400, "Choose Per Term or Full Session. Monthly school subscriptions are no longer available.");
+  }
 
   // Once any student records exist, the live roster is authoritative.
   // This preserves a genuine zero-active-student count instead of reviving
@@ -1066,7 +1070,7 @@ export async function getCurrentBilling(schoolId) {
       : Number(syncedSchool.declaredStudentCount || 0);
 
   const pricingQuotes = Object.fromEntries(
-    ["monthly", "termly", "annually"].map((cycle) => [
+    ["termly", "annually"].map((cycle) => [
       cycle,
       getEnrolmentPrice(studentCount, cycle),
     ])
