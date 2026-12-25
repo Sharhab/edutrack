@@ -201,6 +201,15 @@ export function useReportCard() {
           sessionId: data.sessionId,
           termId: data.termId,
           totalStudents: data.totalStudents,
+          totalClassStudents: data.totalClassStudents ?? data.totalStudents,
+          bundleAccess: data.bundleAccess || {
+            billingEnabled: false,
+            unlocked: true,
+            sampleLimit: 3,
+            sampleUsed: 0,
+            sampleRemaining: 3,
+            isSampleBundle: false,
+          },
           reports: data.reports || [],
           generatedAt: data.generatedAt,
         };
