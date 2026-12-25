@@ -116,9 +116,9 @@ export default function ReportCardTemplate({
   })();
   const subjectCount = Array.isArray(results) ? results.length : 0;
   const isDenseReport = subjectCount > 15;
-  const averageScore = Number(summary?.averageScore || 0);
-  const overallGrade = gradingScale.find((band) => averageScore >= band.minScore && averageScore <= band.maxScore)?.grade || "—";
-  const performance = getPerformanceRemark(averageScore);
+  const averageScore = Number(summary?.averageScore ?? Number.NaN);
+  const overallGrade = Number.isFinite(averageScore) ? (gradingScale.find((band) => averageScore >= band.minScore && averageScore <= band.maxScore)?.grade || "—") : "—";
+  const performance = Number.isFinite(averageScore) ? getPerformanceRemark(averageScore) : "Needs Improvement";
 
   const teacherComment =
     comments?.classTeacher || getDefaultComment(performance);
@@ -306,7 +306,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           line-height: 1.4;
           font-weight: 700;
         }
-        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; background:#f4f7fa; }
+        .report-card-header.no-passport { grid-template-columns:24mm minmax(0,1fr) !important; }\n        .report-card-header.no-passport .passport-area { display:none; }\n        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; background:#f4f7fa; }
         .passport-area img { width:100%; height:100%; object-fit:cover; }
         .passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#94a3b8; font-size:6px; font-weight:700; text-align:center; }
         .report-summary-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2mm; }
@@ -1459,7 +1459,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         @media print {
           .report-card-page { padding:7mm 8mm !important; }
           .report-card-paper { border:.6px solid #9aafc3 !important; border-radius:2mm !important; padding:1.5mm !important; }
-          .report-card-header { grid-template-columns:22mm minmax(0,1fr) 21mm !important; }
+          .report-card-header.has-passport { grid-template-columns:22mm minmax(0,1fr) 21mm !important; }\n          .report-card-header.no-passport { grid-template-columns:22mm minmax(0,1fr) !important; }
           .report-card-header .logo-area { width:18mm !important; height:18mm !important; }
           .passport-area { width:18mm !important; height:22mm !important; }
           .report-performance-analysis { margin-bottom:.8mm !important; }
@@ -1480,7 +1480,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           {/* HEADER */}
            
 {/* HEADER */}
-<div className="report-card-header">
+<div className={`report-card-header ${student?.photo ? "has-passport" : "no-passport"}`}>
   {/* SCHOOL LOGO */}
   <div className="logo-area">
     {schoolLogo ? (
