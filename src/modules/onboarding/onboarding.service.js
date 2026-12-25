@@ -438,66 +438,31 @@ export async function completeOnboarding(payload) {
 
 const domain = `${slug}.edutrack.cloud`;
 
-    const selectedPlan = [
-      "starter",
-      "growth",
-      "premium",
-    ].includes(payload.plan)
-      ? payload.plan
-      : "starter";
-
-    const isTrial =
-      payload.isTrial === true ||
-      payload.planType === "trial";
-
-    const trialStartAt = isTrial
-      ? new Date()
-      : null;
-
-    const trialEndsAt = isTrial
-      ? new Date(
-          Date.now() +
-            7 * 24 * 60 * 60 * 1000
-        )
-      : null;
-
+    // New registrations use report-card-only billing. Existing tenants are
+    // not migrated by this path and retain their legacy subscription records.
+    const selectedPlan = "starter";
     const school = await School.create({
       name: payload.schoolName,
       slug,
       domain,
-
       email,
-
       phone: payload.phone || "",
       address: payload.address || "",
       principalName: payload.principalName || "",
       themeColor: payload.themeColor || "#06b6d4",
-
+      billingMode: "report_card_termly",
       plan: selectedPlan,
       declaredStudentCount: Number.isSafeInteger(Number(payload.studentCount))
         ? Math.max(0, Number(payload.studentCount))
         : 0,
-
-      billingStatus: isTrial
-        ? "trial"
-        : "pending_payment",
-
-      trialStartAt,
-      trialEndsAt,
-
+      billingStatus: "active",
+      trialStartAt: null,
+      trialEndsAt: null,
       subscriptionStartedAt: null,
       subscriptionExpiresAt: null,
-
-      onboardingStatus: isTrial
-        ? "active"
-        : "pending",
-
-      subscriptionStatus: isTrial
-        ? "trial"
-        : "pending",
-
+      onboardingStatus: "active",
+      subscriptionStatus: "active",
       isActive: true,
-
       settings: {
         allowStudentLogin: true,
         allowParentLogin: true,
