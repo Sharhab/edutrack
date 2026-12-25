@@ -318,6 +318,9 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .report-summary-footnote { grid-column:1/-1; margin:0; color:#64748b; font-size:5.8px; text-align:right; }
         .report-performance-analysis { margin-bottom:1.5mm; border:1px solid #cbd5e1; border-radius:1.5mm; overflow:hidden; }
         .report-performance-bars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1mm 3mm; padding:1.5mm 2mm; }
+        .report-card-dense .report-performance-bars { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.7mm 1.5mm; padding:1mm 1.5mm; }
+        .report-card-dense .report-performance-item { grid-template-columns:minmax(0,18mm) minmax(0,1fr) 7mm; gap:0.7mm; font-size:5px; }
+        .report-card-dense .report-performance-track { height:1.4mm; }
         .report-performance-item { display:grid; grid-template-columns:minmax(0,35mm) minmax(0,1fr) 9mm; align-items:center; gap:1.2mm; min-width:0; font-size:5.8px; }
         .report-performance-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; }
         .report-performance-track { height:2mm; overflow:hidden; border-radius:3mm; background:#e7edf4; }
@@ -1621,7 +1624,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   <div className="report-performance-analysis">
     <div className="report-box-title">Performance Analysis</div>
     <div className="report-performance-bars">
-      {results.filter((subject) => subject.total !== null && subject.total !== undefined && Number.isFinite(Number(subject.total))).slice(0, 8).map((subject) => {
+      {results.filter((subject) => subject.total !== null && subject.total !== undefined && Number.isFinite(Number(subject.total))).map((subject) => {
         const score = Math.max(0, Math.min(100, Number(subject.total)));
         return (
           <div className="report-performance-item" key={subject._id || subject.subjectCode || subject.subjectName}>
