@@ -73,11 +73,11 @@ const edutrackOutcomes = [
 
 const faqs = [
   { question: "What is EduTrack?", answer: "EduTrack is a school management platform that brings student records, attendance, results, report cards, fees, payments and parent access together." },
-  { question: "Can we try EduTrack before paying?", answer: "No. New schools can use available EduTrack modules without an upfront platform subscription or a 7-day trial. Report-card generation is billed separately when requested." },
-  { question: "How is the subscription price calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
-  { question: "Can we pay monthly, per term or annually?", answer: "Yes. Your school can choose Pay Now or Pay at End of Term where the option is available. Unpaid report-card generation and export remain restricted until payment is confirmed." },
+  { question: "Do new schools need an upfront subscription?", answer: "No. New schools can use available EduTrack modules without an upfront platform subscription or a 7-day trial. Report-card generation is billed separately when requested." },
+  { question: "How is report-card pricing calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
+  { question: "When can we pay for report cards?", answer: "Yes. Your school can choose Pay Now or Pay at End of Term where the option is available. Unpaid report-card generation and export remain restricted until payment is confirmed." },
   { question: "What if our school has more than 2,000 students?", answer: "Schools above 2,000 students can contact our team for a custom quote." },
-  { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details, your subscription choice and account setup. You can also contact our team for help." },
+  { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details, your school details and account setup. You can also contact our team for help." },
 ];
 
 function WhatsAppLink({ children, className = "" }: { children: React.ReactNode; className?: string }) {
