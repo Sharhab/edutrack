@@ -1129,24 +1129,18 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   }
 
   /* Improve readability of marks, grades and remarks on dense reports. */
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:first-child {
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(2) {
     font-weight: 600 !important;
   }
 
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(2),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(3),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(4),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(5),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(6),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(8) {
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(n+3) {
     font-size: 5.8px !important;
     font-weight: 600 !important;
     line-height: 1.05 !important;
   }
 
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(6),
-  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7) {
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7),
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(8) {
     font-weight: 800 !important;
   }
   .report-card-dense .horizontal-section-row,
@@ -1348,23 +1342,28 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           }
           .report-card-dense .academic-table-wrapper .report-subject-table thead tr,
           .report-card-dense .academic-table-wrapper .report-subject-table tbody tr {
-            height: 3.2mm !important;
-            max-height: 3.2mm !important;
+            height: 3.8mm !important;
+            max-height: 3.8mm !important;
           }
           .report-card-dense .academic-table-wrapper .report-subject-table th,
           .report-card-dense .academic-table-wrapper .report-subject-table td {
-            height: 3.2mm !important;
-            max-height: 3.2mm !important;
-            padding: 0.15mm 0.45mm !important;
-            font-size: 5px !important;
-            line-height: 1 !important;
+            height: 3.8mm !important;
+            max-height: 3.8mm !important;
+            padding: 0.3mm 0.5mm !important;
+            font-size: 6.2px !important;
+            line-height: 1.08 !important;
             vertical-align: middle !important;
             white-space: nowrap !important;
             overflow: hidden !important;
           }
-          .report-card-dense .academic-table-wrapper .report-subject-table td:first-child {
+          .report-card-dense .academic-table-wrapper .report-subject-table td:nth-child(2),
+          .report-card-dense .academic-table-wrapper .report-subject-table th:nth-child(2) {
             white-space: normal !important;
             overflow-wrap: anywhere !important;
+          }
+          .report-card-dense .academic-table-wrapper .report-subject-table thead tr:first-child th {
+            font-size: 6.2px !important;
+            font-weight: 800 !important;
           }
           .report-card-dense .academic-section,
           .report-card-dense .section-title,
