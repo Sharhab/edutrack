@@ -51,29 +51,21 @@ export default function ReportCardSubjectTable({
     <div className="w-full min-w-0 overflow-x-auto border rounded-md print:border-black">
       <table className="w-full min-w-full text-sm border-collapse report-subject-table">
         <colgroup>
-          <col style={{ width: "23%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "12%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "20%" }} />
+          <col style={{ width: "5%" }} /><col style={{ width: "25%" }} />
+          <col style={{ width: "7%" }} /><col style={{ width: "7%" }} /><col style={{ width: "10%" }} />
+          <col style={{ width: "9%" }} /><col style={{ width: "9%" }} /><col style={{ width: "8%" }} /><col style={{ width: "20%" }} />
         </colgroup>
         <thead
           className="text-white"
           style={{ backgroundColor: brandColor }}
         >
           <tr>
-            <th scope="col" className="p-2 border text-left">Subject</th>
-            <th scope="col" className="p-2 border text-center">CA1</th>
-            <th scope="col" className="p-2 border text-center">CA2</th>
-            <th scope="col" className="p-2 border text-center">Assignment</th>
-            <th scope="col" className="p-2 border text-center">Exam</th>
-            <th scope="col" className="p-2 border text-center">Total</th>
-            <th scope="col" className="p-2 border text-center">Grade</th>
-            <th scope="col" className="p-2 border text-left">Remark</th>
+            <th scope="col" rowSpan={2}>S/N</th><th scope="col" rowSpan={2}>Subject</th>
+            <th scope="colgroup" colSpan={3}>Continuous Assessment</th>
+            <th scope="col" rowSpan={2}>Exam</th><th scope="col" rowSpan={2}>Total</th>
+            <th scope="col" rowSpan={2}>Grade</th><th scope="col" rowSpan={2}>Remark</th>
           </tr>
+          <tr><th scope="col">CA1</th><th scope="col">CA2</th><th scope="col">Assignment</th></tr>
         </thead>
 
         <tbody>
@@ -83,6 +75,7 @@ export default function ReportCardSubjectTable({
                 key={subject._id || index}
                 className="border-b hover:bg-gray-50 print:hover:bg-transparent"
               >
+                <td className="p-2 border text-center tabular-nums">{index + 1}</td>
                 <td className="p-2 border text-left [overflow-wrap:anywhere]">
                   <div className="font-medium">
                     {formatSubjectName(subject.subjectName)}
@@ -123,7 +116,7 @@ export default function ReportCardSubjectTable({
           ) : (
             <tr>
               <td
-                colSpan={8}
+                colSpan={9}
                 className="text-center p-4 text-gray-500"
               >
                 No subjects available
