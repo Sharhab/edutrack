@@ -80,6 +80,16 @@ export async function billingGuard(req, res, next) {
       return next();
     }
 
+    // An explicit platform billing block is an administrative restriction,
+    // not ordinary subscription expiry. Never restore access through renewal UX.
+    if (school.billingStatus === "blocked") {
+      return res.status(403).json({
+        success: false,
+        code: "SCHOOL_BILLING_BLOCKED",
+        message: "This school workspace has been blocked by EduTrack. Please contact support.",
+      });
+    }
+
     // New report-card-only tenants receive normal platform access. Report-card
     // payment is enforced at report-card generation/export, not here.
     if (school.billingMode === "report_card_termly") {
@@ -146,7 +156,8 @@ export async function billingGuard(req, res, next) {
 
     if (unpaidOnboarding) {
       const method = String(req.method || "").toUpperCase();
-      const path = String(req.path || "").replace(/\/+$/, "") || "/";
+      let path = String(req.path || "") || "/";
+      while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
       const setupRoute =
         (path === "/settings/school-profile" && ["GET", "PUT"].includes(method)) ||
         (/^\/sessions(?:\/[^/]+(?:\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
@@ -200,19 +211,56 @@ export async function billingGuard(req, res, next) {
     ].includes(school.subscriptionStatus);
 
     if (trialExpired || paidSubscriptionExpired || subscriptionBlocked) {
+      // Expiry is a billing restriction, not a platform deactivation.
+      // Keep the tenant resolvable so its administrator can open the
+      // dashboard and billing page, review school information, and renew.
+      // All setup writes and operational modules remain blocked.
       school.billingStatus = "expired";
       school.subscriptionStatus = "expired";
-      school.onboardingStatus = "suspended";
-      school.isActive = false;
+      if (school.onboardingStatus !== "suspended") {
+        school.onboardingStatus = "active";
+      }
+      school.isActive = true;
       school.isTrial = false;
       await school.save();
+
+      const method = String(req.method || "").toUpperCase();
+      let path = String(req.path || "") || "/";
+      while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
+      const dashboardReadRoute =
+        req.user?.role === "school_admin" &&
+        method === "GET" &&
+        (
+          path === "/dashboard/school-admin" ||
+          path === "/sessions" ||
+          path === "/terms" ||
+          path === "/classes" ||
+          path === "/students" ||
+          path === "/settings/school-profile"
+        );
+
+      if (dashboardReadRoute) {
+        req.school = school;
+        req.billing = {
+          status: "expired",
+          billingMode: "legacy_subscription",
+          isTrial: false,
+          paymentRequired: true,
+          readOnly: true,
+          daysLeft: 0,
+        };
+        return next();
+      }
 
       return res.status(403).json({
         success: false,
         code: trialExpired ? "TRIAL_EXPIRED" : "SUBSCRIPTION_REQUIRED",
         message: trialExpired
-          ? "Your free trial has expired. Please upgrade to continue."
-          : "Your school's subscription has expired. Please renew to continue.",
+          ? "Your free trial has expired. You can view your dashboard, but renew to use school operations."
+          : "Your school's subscription has expired. You can view your dashboard, but renew to continue school operations.",
+        paymentRequired: true,
+        readOnly: true,
+        allowedRoutes: ["/dashboard/school-admin", "/sessions", "/terms", "/settings/school-profile", "/billing/current", "/billing/upgrade"],
       });
     }
 

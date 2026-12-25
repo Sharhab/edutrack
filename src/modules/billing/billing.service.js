@@ -156,11 +156,13 @@ export async function syncSchoolFromSubscription(schoolId) {
     return school;
   }
 
-  // No current paid subscription or valid trial remains.
+  // No current paid subscription or valid trial remains. Expiry must
+  // not deactivate the tenant: the school administrator still needs the
+  // dashboard and billing page to review the account and renew.
   school.subscriptionStatus = "expired";
   school.billingStatus = "expired";
-  school.isActive = false;
-  school.onboardingStatus = "suspended";
+  school.isActive = true;
+  school.onboardingStatus = "active";
 
   await school.save();
   return school;

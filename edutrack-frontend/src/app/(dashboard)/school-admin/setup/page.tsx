@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, CheckCircle2, GraduationCap, RefreshCw, School, Users, FileSpreadsheet, Sparkles } from "lucide-react";
 import api from "../../../../lib/axios";
+import { useTenant } from "../../../../components/tenant/TenantProvider";
 
 type Progress = { sessions: number; terms: number; classes: number; students: number };
 function unwrap(response: any) { return response?.data?.data ?? response?.data ?? null; }
@@ -16,6 +17,10 @@ function count(payload: any, keys: string[]): number {
   return 0;
 }
 export default function SchoolSetupJourneyPage() {
+  const { tenant } = useTenant();
+  const isExpiredSchool =
+    tenant?.billing?.status === "expired" ||
+    tenant?.subscriptionStatus === "expired";
   const [progress, setProgress] = useState<Progress>({ sessions: 0, terms: 0, classes: 0, students: 0 });
   const [loading, setLoading] = useState(true); const [refreshing, setRefreshing] = useState(false); const [error, setError] = useState("");
   const loadProgress = useCallback(async (refresh = false) => {
@@ -43,6 +48,18 @@ export default function SchoolSetupJourneyPage() {
           <div className="mt-6 rounded-2xl border border-white/10 bg-slate-950/45 p-4"><div className="flex items-center justify-between gap-3"><div><p className="font-semibold">Setup progress</p><p className="mt-1 text-xs text-slate-400">{loading ? "Checking your school…" : completed + " of 3 steps complete"}</p></div><span className="text-xl font-bold tabular-nums text-cyan-200">{loading ? "—" : Math.round(completed / 3 * 100) + "%"}</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-cyan-300 transition-all duration-500" style={{ width: (completed / 3 * 100) + "%" }}/></div></div>
         </div>
       </section>
+      {isExpiredSchool && (
+        <section className="flex flex-col gap-3 rounded-2xl border border-amber-300/30 bg-amber-300/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-bold text-amber-100">Your subscription has expired</h2>
+            <p className="mt-1 text-sm text-amber-100/80">You do not need to finish these setup steps to review your dashboard or renew. Your school records remain available in read-only mode.</p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link href="/school-admin" className="inline-flex items-center justify-center rounded-xl border border-amber-100/30 px-4 py-2.5 text-sm font-semibold text-amber-50">Open dashboard</Link>
+            <Link href="/school-admin/billing" className="inline-flex items-center justify-center rounded-xl bg-cyan-300 px-4 py-2.5 text-sm font-bold text-slate-950">Renew subscription <ArrowRight size={16} className="ml-2"/></Link>
+          </div>
+        </section>
+      )}
       {error && <div role="alert" className="rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-sm text-amber-200">{error}</div>}
       <div className="flex items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Your setup steps</h2><p className="mt-1 text-sm text-slate-400">Complete them in order. Students can only be assigned to classes already created in EduTrack.</p></div><button type="button" onClick={() => void loadProgress(true)} disabled={loading || refreshing} className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-cyan-200 disabled:opacity-50"><RefreshCw size={14} className={refreshing ? "animate-spin" : ""}/> Refresh</button></div>
       <section className="grid gap-4">{steps.map((step, index) => { const Icon = step.icon; const locked = index === 2 && !classesDone; const isNext = next?.title === step.title; return (
