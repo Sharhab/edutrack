@@ -6,9 +6,12 @@ import { useReportCard } from "../../../../../../hooks/useReportCard";
 import { generateStudentPdf } from "../../../../../../lib/report-card/generateStudentPdf";
 import ReportCardTemplate from "../../../../../../components/report-cards/ReportCardTemplate";
 import DownloadPdfButton from "../../../../../../components/report-cards/DownloadpdfButton";
-import PrintButton from "../../../../../../components/report-cards/PrintButton";\nimport { getSchoolProfile } from "../../../../../../lib/settings";\nimport type { SchoolProfile } from "../../../../../../types/settings";
+import PrintButton from "../../../../../../components/report-cards/PrintButton";
+import { getSchoolProfile } from "../../../../../../lib/settings";
+import type { SchoolProfile } from "../../../../../../types/settings";
 
-export default function StudentReportCardPage() {\n  const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
+export default function StudentReportCardPage() {
+  const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
   const params = useParams();
   const searchParams = useSearchParams();
 
@@ -27,6 +30,14 @@ export default function StudentReportCardPage() {\n  const [schoolProfile, setSc
     reportCardAccess,
     fetchStudentReportCard,
   } = useReportCard();
+
+  useEffect(() => {
+    let active = true;
+    void getSchoolProfile()
+      .then((profile) => { if (active) setSchoolProfile(profile); })
+      .catch((profileError) => console.error("Failed to load school branding:", profileError));
+    return () => { active = false; };
+  }, []);
 
   /* =====================================
      FETCH REPORT
@@ -62,6 +73,17 @@ export default function StudentReportCardPage() {\n  const [schoolProfile, setSc
       const pdf =
         await generateStudentPdf({
           reportCard,
+          branding: {
+            schoolName: schoolProfile?.schoolName,
+            schoolAddress: schoolProfile?.address,
+            schoolPhone: schoolProfile?.phone,
+            schoolEmail: schoolProfile?.email,
+            schoolMotto: schoolProfile?.motto,
+            schoolLogo: schoolProfile?.logoUrl,
+            primaryColor: schoolProfile?.themeColor || "#12395B",
+            principalSignature: schoolProfile?.principalSignature,
+            schoolStamp: schoolProfile?.schoolStamp,
+          },
         });
 
       pdf.save(
@@ -135,6 +157,15 @@ export default function StudentReportCardPage() {\n  const [schoolProfile, setSc
 
       <ReportCardTemplate
         data={reportCard}
+        schoolName={schoolProfile?.schoolName}
+        schoolAddress={schoolProfile?.address}
+        schoolPhone={schoolProfile?.phone}
+        schoolEmail={schoolProfile?.email}
+        schoolMotto={schoolProfile?.motto}
+        schoolLogo={schoolProfile?.logoUrl}
+        principalSignature={schoolProfile?.principalSignature}
+        schoolStamp={schoolProfile?.schoolStamp}
+        brandColor={schoolProfile?.themeColor || "#12395B"}
       />
     </div>
   );
