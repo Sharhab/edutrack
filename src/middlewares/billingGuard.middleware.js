@@ -156,7 +156,8 @@ export async function billingGuard(req, res, next) {
 
     if (unpaidOnboarding) {
       const method = String(req.method || "").toUpperCase();
-      const path = String(req.path || "").replace(/\/+$/, "") || "/";
+      let path = String(req.path || "") || "/";
+      while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
       const setupRoute =
         (path === "/settings/school-profile" && ["GET", "PUT"].includes(method)) ||
         (/^\/sessions(?:\/[^/]+(?:\/set-current)?)?$/.test(path) && ["GET", "POST", "PATCH"].includes(method)) ||
