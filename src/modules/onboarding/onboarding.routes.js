@@ -18,6 +18,7 @@ const router = express.Router();
  */
 router.post(
   "/",
+  uploadLogo.single("logo"),
   asyncHandler(onboardingHandler)
 );
 
