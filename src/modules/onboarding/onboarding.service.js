@@ -554,14 +554,10 @@ return {
     role: adminUser.role,
   },
 
-  subscription: {
-    _id: subscription._id,
-    plan: subscription.plan,
-    status: subscription.status,
-    isTrial:
-      subscription.isTrial,
-    trialEndsAt:
-      subscription.trialEndsAt,
+  billing: {
+    mode: "report_card_termly",
+    platformSubscriptionRequired: false,
+    trial: false,
   },
 
  tenantBaseUrl,
