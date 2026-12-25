@@ -101,7 +101,7 @@ const data = await activateOnboardingTrial({
  */
 export async function onboardingHandler(req, res) {
   try {
-    const data = await completeOnboarding(req.body);
+    const data = await completeOnboarding({ ...req.body, schoolLogoFile: req.file || null });
 
     return res.status(201).json({
       success: true,
