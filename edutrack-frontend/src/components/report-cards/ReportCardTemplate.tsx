@@ -311,7 +311,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; background:#f4f7fa; }
         .passport-area img { width:100%; height:100%; object-fit:cover; }
         .passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#94a3b8; font-size:6px; font-weight:700; text-align:center; }
-        .report-summary-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2mm; }
+        .report-summary-strip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.2mm; }
         .report-summary-metric { min-width:0; padding:1.5mm 1mm; border:1px solid #d8e2ec; border-radius:1.5mm; background:#f5f8fb; text-align:center; }
         .report-summary-value { display:block; font-size:11px; line-height:1.1; font-weight:800; overflow-wrap:anywhere; }
         .report-summary-label { display:block; margin-top:.7mm; color:#526579; font-size:5.8px; font-weight:700; text-transform:uppercase; }
