@@ -1,90 +1,34 @@
-
 "use client";
 
 import React from "react";
+import type { ReportCardSummary as ReportCardSummaryType } from "../../types/report-card";
 
-import type {
-  ReportCardSummary as ReportCardSummaryType,
-} from "../../types/report-card";
+type Props = { summary: ReportCardSummaryType; brandColor?: string; overallGrade?: string };
 
-type Props = {
-  summary: ReportCardSummaryType;
-  brandColor?: string;
-};
-
-export default function ReportCardSummary({
-  summary,
-  brandColor = "#0f766e",
-}: Props) {
-  const formatScore = (
-    value: number | string | null | undefined
-  ) => {
-    if (value === null || value === undefined || value === "") {
-      return "—";
-    }
-
+export default function ReportCardSummary({ summary, brandColor = "#12395B", overallGrade = "—" }: Props) {
+  const formatScore = (value: number | string | null | undefined) => {
+    if (value === null || value === undefined || value === "") return "—";
     const number = Number(value);
-
-    return Number.isFinite(number)
-      ? number.toFixed(2)
-      : String(value);
+    return Number.isFinite(number) ? number.toFixed(1) : String(value);
   };
-
   const cards = [
-    {
-      title: "Subjects Scored / Offered",
-      value: `${summary.subjectsCount ?? 0} / ${summary.subjectsOffered ?? summary.subjectsCount ?? 0}`,
-    },
-    {
-      title: "Total Score",
-      value: formatScore(summary.totalScore),
-    },
-    {
-      title: "Student Average",
-      value: formatScore(summary.averageScore),
-    },
-    {
-      title: "Position",
-      value: summary.positionLabel || "Not ranked",
-    },
-    {
-      title: "Current Class Average",
-      value: formatScore(summary.classAverage),
-    },
-    {
-      title: "Current Highest",
-      value: formatScore(summary.highestInClass),
-    },
-    {
-      title: "Current Lowest",
-      value: formatScore(summary.lowestInClass),
-    },
-    {
-      title: "Students Ranked",
-      value: summary.rankedStudents ?? "—",
-    },
+    { title: "Overall Average", value: `${formatScore(summary.averageScore)}%` },
+    { title: "Overall Grade", value: overallGrade },
+    { title: "Class Position", value: summary.positionLabel || "Not ranked" },
+    { title: "Class Average", value: formatScore(summary.classAverage) },
   ];
-
   return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+    <div className="report-summary-strip">
       {cards.map((card) => (
-        <div
-          key={card.title}
-          className="min-w-0 rounded-md p-2 text-white"
-          style={{
-            backgroundColor: brandColor,
-            breakInside: "avoid",
-          }}
-        >
-          <p className="text-xs font-medium opacity-90">
-            {card.title}
-          </p>
-
-          <p className="mt-1 text-lg font-bold leading-tight break-words">
-            {card.value}
-          </p>
+        <div key={card.title} className="report-summary-metric">
+          <span className="report-summary-value" style={{ color: brandColor }}>{card.value}</span>
+          <span className="report-summary-label">{card.title}</span>
         </div>
       ))}
+      <p className="report-summary-footnote">
+        Subjects scored: {summary.subjectsCount ?? 0} / {summary.subjectsOffered ?? summary.subjectsCount ?? 0}
+        {summary.rankedStudents ? ` · Students ranked: ${summary.rankedStudents}` : ""}
+      </p>
     </div>
   );
 }
