@@ -1601,6 +1601,18 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </div>
             </div>
 
+            {/* ACADEMIC PERFORMANCE SUMMARY — placed before the subject table to match the approved reference */}
+            <div className="report-box summary-box report-academic-summary">
+              <div className="report-box-title">Academic Performance Summary</div>
+              <div className="report-box-body">
+                <ReportCardSummary
+                  summary={summary}
+                  brandColor={brandColor}
+                  overallGrade={overallGrade}
+                />
+              </div>
+            </div>
+
             {/* ACADEMIC PERFORMANCE */}
 
             <div className="academic-section">
@@ -1619,7 +1631,9 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </div>
             </div>
             
-{/* PERFORMANCE ANALYSIS — values come from recorded subject totals */}
+<div className="horizontal-section-row report-analysis-attendance-row">
+  <div className="report-box report-analysis-box">
+    {/* PERFORMANCE ANALYSIS — values come from recorded subject totals */}
 {results?.some((subject) => subject.total !== null && subject.total !== undefined) && (
   <div className="report-performance-analysis">
     <div className="report-box-title">Performance Analysis</div>
@@ -1637,6 +1651,14 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     </div>
   </div>
 )}
+  </div>
+  <div className="report-box attendance-box">
+  <div className="report-box-title">Attendance Summary</div>
+  <div className="report-box-body">
+    <ReportCardAttendance attendance={attendance} brandColor={brandColor} />
+  </div>
+</div>
+</div>
 
 {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
 
@@ -1715,35 +1737,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   </div>
 )}
 
-
-            {/* PERFORMANCE SUMMARY + ATTENDANCE */}
-
-            <div className="horizontal-section-row">
-              <div className="report-box summary-box">
-                <div className="report-box-title">
-                  Performance Summary
-                </div>
-
-                <div className="report-box-body">
-                  <ReportCardSummary
-                    summary={summary}
-                    brandColor={brandColor}
-                    overallGrade={overallGrade}
-                  />
-                </div>
-              </div>
-
-              <div className="report-box attendance-box">
-                <div className="report-box-title">Attendance</div>
-
-                <div className="report-box-body">
-                  <ReportCardAttendance
-                    attendance={attendance}
-                    brandColor={brandColor}
-                  />
-                </div>
-              </div>
-            </div>
 
             {/* COMMENTS */}
 
