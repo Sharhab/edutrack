@@ -491,11 +491,14 @@ const reports = bundle.reports
               {billingLoading ? "Please wait..." : "View term payment"}
             </button>
           )}
-          <PrintButton />
-
-          <DownloadPdfButton
-            onClick={() => window.print()}
-          />
+          {(!bundle.bundleAccess?.billingEnabled || bundle.bundleAccess.unlocked) && (
+            <>
+              <PrintButton />
+              <DownloadPdfButton
+                onClick={() => window.print()}
+              />
+            </>
+          )}
         </div>
       </header>
 
