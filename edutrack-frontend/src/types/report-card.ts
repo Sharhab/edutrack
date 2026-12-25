@@ -65,6 +65,7 @@ export type ReportCardStudent = {
   middleName?: string;
   lastName: string;
   gender?: string;
+  photo?: string;
   className: string;
   classLevel?: string;
   positionLabel?: string;
@@ -85,6 +86,7 @@ export type TermInfo = {
   startDate?: string | null;
   endDate?: string | null;
   nextTermResumptionDate?: string | null;
+  nextTermEndDate?: string | null;
 };
 
 export type TraitRating = {
