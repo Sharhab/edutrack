@@ -27,10 +27,11 @@ export async function studentReportCardHandler(req, res) {
 
   const reportCardAccess = { previewAllowed: true, exportAllowed: true };
   const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
-  const school = await School.findById(schoolId).select("billingMode").lean();
+  const school = await School.findById(schoolId).select("billingMode groupId").lean();
   const enforceReportCardBilling =
     process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true" &&
-    school?.billingMode === "report_card_only";
+    school?.billingMode === "report_card_only" &&
+    !school?.groupId;
   if (enforceReportCardBilling) {
     const entitlement = await ReportCardEntitlement.findOne({
       schoolId,
