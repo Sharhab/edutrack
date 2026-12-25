@@ -181,6 +181,10 @@ export type ClassReportResponse = {
 
 export type SchoolBranding = {
   schoolName?: string;
+  schoolAddress?: string;
+  schoolPhone?: string;
+  schoolEmail?: string;
+  schoolMotto?: string;
   schoolLogo?: string;
   primaryColor?: string;
   secondaryColor?: string;
