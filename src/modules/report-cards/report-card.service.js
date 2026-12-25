@@ -872,6 +872,7 @@ export async function generateStudentReportCard({
         startDate: term.startDate || null,
         endDate: term.endDate || null,
         nextTermResumptionDate: nextTerm?.startDate || null,
+        nextTermEndDate: nextTerm?.endDate || null,
       },
 
       gradingScale: (gradeBands || []).map((band) => ({
