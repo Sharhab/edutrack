@@ -1462,7 +1462,9 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           .report-card-header { grid-template-columns:22mm minmax(0,1fr) 21mm !important; }
           .report-card-header .logo-area { width:18mm !important; height:18mm !important; }
           .passport-area { width:18mm !important; height:22mm !important; }
-          .report-performance-analysis { margin-bottom:.8mm !important; }\n          .report-card-dense .report-performance-bars { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.3mm 1mm !important; padding:.5mm 1mm !important; }\n          .report-card-dense .report-performance-item { grid-template-columns:minmax(0,27mm) minmax(0,1fr) 7mm !important; font-size:4.8px !important; gap:.6mm !important; }
+          .report-performance-analysis { margin-bottom:.8mm !important; }
+          .report-card-dense .report-performance-bars { grid-template-columns:repeat(2,minmax(0,1fr)) !important; gap:.3mm 1mm !important; padding:.5mm 1mm !important; }
+          .report-card-dense .report-performance-item { grid-template-columns:minmax(0,27mm) minmax(0,1fr) 7mm !important; font-size:4.8px !important; gap:.6mm !important; }
           .report-performance-bars { gap:.5mm 2mm !important; padding:.8mm 1.2mm !important; }
           .report-performance-item { font-size:5px !important; }
           .report-performance-track { height:1.3mm !important; }
