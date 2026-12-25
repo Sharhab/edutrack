@@ -35,7 +35,7 @@ const formatText = (value: string | null | undefined): string => {
 
 export default function ReportCardSubjectTable({
   subjects = [],
-  brandColor = "#06b6d4",
+  brandColor = "#12395B",
 }: Props) {
   const safeSubjects = useMemo(
     () =>
@@ -48,7 +48,7 @@ export default function ReportCardSubjectTable({
   );
 
   return (
-    <div className="w-full min-w-0 overflow-x-auto border rounded-md print:border-black">
+    <div className="w-full min-w-0 overflow-hidden border rounded-md print:border-black">
       <table className="w-full min-w-full text-sm border-collapse report-subject-table">
         <colgroup>
           <col style={{ width: "23%" }} />
@@ -81,7 +81,7 @@ export default function ReportCardSubjectTable({
             safeSubjects.map((subject, index) => (
               <tr
                 key={subject._id || index}
-                className="border-b hover:bg-gray-50 print:hover:bg-transparent"
+                className={index % 2 === 0 ? "report-subject-row-even" : "report-subject-row-odd"}
               >
                 <td className="p-2 border text-left [overflow-wrap:anywhere]">
                   <div className="font-medium">
