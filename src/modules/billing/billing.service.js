@@ -956,6 +956,44 @@ export async function getCurrentBilling(schoolId) {
     throw new ApiError(404, "School not found");
   }
 
+  // Report-card-only schools do not have a platform subscription. Keep
+  // current billing screens healthy without creating or syncing one.
+  if (!school.groupId && school.billingMode === "report_card_only") {
+    const [studentRecordCount, activeStudentCount] = await Promise.all([
+      Student.countDocuments({ schoolId: school._id }),
+      countBillableStudents({ schoolId: school._id }),
+    ]);
+    const studentCount = studentRecordCount > 0
+      ? activeStudentCount
+      : Number(school.declaredStudentCount || 0);
+    return {
+      plan: school.plan,
+      billingCycle: "termly",
+      subscriptionStatus: "inactive",
+      billingStatus: "active",
+      onboardingStatus: school.onboardingStatus,
+      isActive: school.isActive,
+      isTrial: false,
+      trialStartAt: null,
+      trialEndsAt: null,
+      daysLeft: null,
+      subscriptionStartedAt: null,
+      subscriptionExpiresAt: null,
+      billingMode: "report_card_only",
+      reportCardBilling: true,
+      pricingQuotes: {
+        termly: getEnrolmentPrice(studentCount, "termly"),
+      },
+      studentPlan: {
+        studentCount,
+        currentPlan: String(school.plan || "starter").toLowerCase(),
+        planLimit: null,
+        requiredPlan: null,
+        needsPlanUpgrade: false,
+      },
+    };
+  }
+
   // Group branches never have individual subscriptions. Do not run the
   // standalone synchronizer here: it would mark a newly created branch as
   // expired/inactive and invalidate its signed branch context. Group billing
