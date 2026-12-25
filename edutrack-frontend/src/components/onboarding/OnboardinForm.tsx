@@ -2,7 +2,7 @@
 
 import FormInput from "../../components/ui/FormInput";
 import type { OnboardingFormValues } from "../../types/onboarding";
-type EduTrackBillingCycle = "monthly" | "termly" | "annually";
+
 
 type OnboardingFormProps = {
   values: OnboardingFormValues;
@@ -26,19 +26,9 @@ const enrolmentTiers = [
   { min: 1501, max: 2000, termly: 160000 },
 ];
 
-function getDisplayedPrice(studentCount: number, billingCycle: EduTrackBillingCycle) {
-  const tier = enrolmentTiers.find((item) => studentCount >= item.min && studentCount <= item.max);
-  if (!tier) return null;
-  if (billingCycle === "monthly") return Math.ceil(tier.termly / 3);
-  if (billingCycle === "annually") return Math.round(tier.termly * 3 * 0.9);
-  return tier.termly;
+function getDisplayedPrice(studentCount: number) {
+  return enrolmentTiers.find((item) => studentCount >= item.min && studentCount <= item.max)?.termly ?? null;
 }
-
-const cycles: { label: string; value: EduTrackBillingCycle; hint: string }[] = [
-  { label: "Monthly", value: "monthly", hint: "Pay every month" },
-  { label: "Per term", value: "termly", hint: "Pay once each academic term" },
-  { label: "Annually", value: "annually", hint: "Save 10% with upfront annual payment" },
-];
 
 export default function OnboardingForm({
   values,
@@ -49,9 +39,8 @@ export default function OnboardingForm({
   onNext,
   onBack,
 }: OnboardingFormProps) {
-  const cycle = (values.billingCycle || "monthly") as EduTrackBillingCycle;
   const studentCount = Number(values.studentCount || 0);
-  const displayedPrice = getDisplayedPrice(studentCount, cycle);
+  const displayedPrice = getDisplayedPrice(studentCount);
 
   return (
     <div className="space-y-7">
