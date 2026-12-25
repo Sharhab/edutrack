@@ -582,7 +582,7 @@ const reports = bundle.reports
                  principalSignature={schoolProfile?.principalSignature}
                  schoolStamp={schoolProfile?.schoolStamp}
                   brandColor={
-                    schoolProfile?.themeColor || "#06b6d4"
+                    schoolProfile?.themeColor || "#12395B"
                   }
                 />
               </div>

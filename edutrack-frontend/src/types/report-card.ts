@@ -65,6 +65,7 @@ export type ReportCardStudent = {
   middleName?: string;
   lastName: string;
   gender?: string;
+  photo?: string;
   className: string;
   classLevel?: string;
   positionLabel?: string;
@@ -180,6 +181,10 @@ export type ClassReportResponse = {
 
 export type SchoolBranding = {
   schoolName?: string;
+  schoolAddress?: string;
+  schoolPhone?: string;
+  schoolEmail?: string;
+  schoolMotto?: string;
   schoolLogo?: string;
   primaryColor?: string;
   secondaryColor?: string;
