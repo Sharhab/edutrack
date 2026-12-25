@@ -622,9 +622,37 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .bottom-grid {
           width: 100%;
           display: grid;
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-          gap: 3.5mm;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+          gap: 2mm;
           margin-bottom: 2mm;
+        }
+
+        .next-term-information {
+          display: grid;
+          gap: 2mm;
+          padding: 2mm;
+          color: #172033;
+          font-size: 6.5px;
+          line-height: 1.35;
+        }
+
+        .next-term-information > div {
+          display: flex;
+          flex-direction: column;
+          gap: .7mm;
+          border-bottom: 1px solid #e2e8f0;
+          padding-bottom: 1.2mm;
+        }
+
+        .next-term-information strong {
+          color: #526579;
+          font-size: 5.8px;
+          text-transform: uppercase;
+        }
+
+        .next-term-information span {
+          font-weight: 800;
+          overflow-wrap: anywhere;
         }
 
         .grading-table {
@@ -1810,6 +1838,13 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 </div>
               </div>
 
+              <div className="report-box next-term-box">
+                <div className="report-box-title">Next Term Information</div>
+                <div className="report-box-body next-term-information">
+                  <div><strong>Next Term Begins:</strong> <span>{nextTermResumptionDate || "Not yet announced"}</span></div>
+                </div>
+              </div>
+
            <div className="report-box">
   <div className="report-box-title">Approval</div>
 
@@ -1850,13 +1885,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 </div>   
               
             </div>
-
-           {/* NEXT TERM RESUMPTION */}
-
-<div className="next-term-resumption">
-  <strong>Next Term Begins:</strong>{" "}
-  {nextTermResumptionDate || "Not yet announced"}
-</div>
 
 {/* FOOTER */}
 
