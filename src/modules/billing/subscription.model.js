@@ -71,7 +71,7 @@ const subscriptionSchema =
           "yearly",
         ],
 
-        default: "monthly",
+        default: "termly",
       },
 
       /**
