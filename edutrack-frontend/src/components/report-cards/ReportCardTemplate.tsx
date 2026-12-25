@@ -116,7 +116,7 @@ export default function ReportCardTemplate({
   })();
   const subjectCount = Array.isArray(results) ? results.length : 0;
   const isDenseReport = subjectCount > 15;
-  const averageScore = Number(summary?.averageScore || 0);
+  const averageScore = Number(summary?.averageScore || 0);\n  const overallGrade = gradingScale.find((band) => averageScore >= band.minScore && averageScore <= band.maxScore)?.grade || "—";
   const performance = getPerformanceRemark(averageScore);
 
   const teacherComment =
@@ -162,7 +162,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           width: 100%;
           min-height: 34mm;
           display: grid;
-          grid-template-columns: 28mm minmax(0, 1fr);
+          grid-template-columns: 24mm minmax(0, 1fr) 24mm;
           align-items: center;
           box-sizing: border-box;
           padding: 3.5mm 4mm;
@@ -305,6 +305,30 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           line-height: 1.4;
           font-weight: 700;
         }
+        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; background:#f4f7fa; }
+        .passport-area img { width:100%; height:100%; object-fit:cover; }
+        .passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#94a3b8; font-size:6px; font-weight:700; text-align:center; }
+        .report-summary-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1.2mm; }
+        .report-summary-metric { min-width:0; padding:1.5mm 1mm; border:1px solid #d8e2ec; border-radius:1.5mm; background:#f5f8fb; text-align:center; }
+        .report-summary-value { display:block; font-size:11px; line-height:1.1; font-weight:800; overflow-wrap:anywhere; }
+        .report-summary-label { display:block; margin-top:.7mm; color:#526579; font-size:5.8px; font-weight:700; text-transform:uppercase; }
+        .report-summary-footnote { grid-column:1/-1; margin:0; color:#64748b; font-size:5.8px; text-align:right; }
+        .report-performance-analysis { margin-bottom:1.5mm; border:1px solid #cbd5e1; border-radius:1.5mm; overflow:hidden; }
+        .report-performance-bars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1mm 3mm; padding:1.5mm 2mm; }
+        .report-performance-item { display:grid; grid-template-columns:minmax(0,35mm) minmax(0,1fr) 9mm; align-items:center; gap:1.2mm; min-width:0; font-size:5.8px; }
+        .report-performance-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; }
+        .report-performance-track { height:2mm; overflow:hidden; border-radius:3mm; background:#e7edf4; }
+        .report-performance-fill { height:100%; border-radius:inherit; background:#168b86; }
+        .report-performance-score { text-align:right; font-weight:700; color:#334155; }
+        .report-card-approval-footer { display:grid; grid-template-columns:1fr 22mm 1fr; align-items:end; gap:4mm; margin-top:2mm; padding:1.5mm 3mm 0; }
+        .report-card-signature { min-width:0; text-align:center; color:#334155; font-size:6px; font-weight:700; }
+        .report-card-signature img { display:block; max-width:28mm; max-height:8mm; margin:0 auto; object-fit:contain; }
+        .report-card-signature-space { height:8mm; border-bottom:1px solid #64748b; margin-bottom:1mm; }
+        .report-card-school-seal { display:flex; align-items:center; justify-content:center; min-height:16mm; }
+        .report-card-school-seal img { width:16mm; height:16mm; object-fit:contain; }
+        .report-subject-row-even td { background:#fff !important; }
+        .report-subject-row-odd td { background:#eef3f8 !important; }
+
 
         .report-content {
           padding: 3.5mm 4mm 2.5mm;
@@ -1272,7 +1296,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
         /* Final print alignment and long-subject safeguards */
         .report-card-header {
-          grid-template-columns: 24mm minmax(0, 1fr) !important;
+          grid-template-columns: 24mm minmax(0, 1fr) 24mm !important;
           align-items: center !important;
           min-height: 30mm !important;
           padding: 1.5mm 3mm !important;
@@ -1428,7 +1452,25 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           }
         }
 
-      `}</style>
+      `}
+        .report-card-page { padding:7mm 8mm; }
+        .report-card-paper { border:.6px solid #9aafc3; border-radius:2mm; padding:1.5mm; }
+        @media print {
+          .report-card-page { padding:7mm 8mm !important; }
+          .report-card-paper { border:.6px solid #9aafc3 !important; border-radius:2mm !important; padding:1.5mm !important; }
+          .report-card-header { grid-template-columns:22mm minmax(0,1fr) 21mm !important; }
+          .report-card-header .logo-area { width:18mm !important; height:18mm !important; }
+          .passport-area { width:18mm !important; height:22mm !important; }
+          .report-performance-analysis { margin-bottom:.8mm !important; }
+          .report-performance-bars { gap:.5mm 2mm !important; padding:.8mm 1.2mm !important; }
+          .report-performance-item { font-size:5px !important; }
+          .report-performance-track { height:1.3mm !important; }
+          .report-summary-metric { padding:.8mm !important; }
+          .report-summary-value { font-size:8px !important; }
+          .report-summary-label,.report-summary-footnote { font-size:4.8px !important; }
+          .report-card-approval-footer { margin-top:1mm !important; padding-top:.5mm !important; }
+        }
+</style>
 
       <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
         <div className="report-card-paper">
@@ -1494,6 +1536,19 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
       </span>
     </div>
   </div>
+  <div className="passport-area">
+    {student?.photo ? (
+      <img src={resolveSchoolLogoUrl(student.photo)} alt="Student passport" />
+    ) : (
+      <div className="passport-placeholder">
+        <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
+          <circle cx="24" cy="15" r="9" fill="#b6c4d2" />
+          <path d="M7 43c1-10 7-15 17-15s16 5 17 15" fill="#b6c4d2" />
+        </svg>
+        <span>PHOTO</span>
+      </div>
+    )}
+  </div>
 </div>
           
 
@@ -1557,6 +1612,25 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               </div>
             </div>
             
+{/* PERFORMANCE ANALYSIS — values come from recorded subject totals */}
+{results?.some((subject) => subject.total !== null && subject.total !== undefined) && (
+  <div className="report-performance-analysis">
+    <div className="report-box-title">Performance Analysis</div>
+    <div className="report-performance-bars">
+      {results.filter((subject) => subject.total !== null && subject.total !== undefined && Number.isFinite(Number(subject.total))).slice(0, 8).map((subject) => {
+        const score = Math.max(0, Math.min(100, Number(subject.total)));
+        return (
+          <div className="report-performance-item" key={subject._id || subject.subjectCode || subject.subjectName}>
+            <span className="report-performance-name">{subject.subjectName}</span>
+            <div className="report-performance-track"><div className="report-performance-fill" style={{ width: `${score}%` }} /></div>
+            <span className="report-performance-score">{score.toFixed(0)}%</span>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+)}
+
 {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
 
 {traitAssessment && (
@@ -1647,6 +1721,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                   <ReportCardSummary
                     summary={summary}
                     brandColor={brandColor}
+                    overallGrade={overallGrade}
                   />
                 </div>
               </div>
@@ -1740,12 +1815,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   <div className="report-box-title">Approval</div>
 
   <div className="approval-area">
-    {/* Class Teacher */}
-    <div className="signature-block">
-      <div className="signature-space" />
-      <div className="signature-label">Class Teacher</div>
-    </div>
-
     {/* Principal signature and school stamp */}
     <div className="signature-block principal-approval">
       <div className="principal-signature-space">
@@ -1767,6 +1836,11 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
       </div>
 
       <div className="signature-label">Principal</div>
+    </div>
+
+    <div className="signature-block">
+      <div className="signature-space" />
+      <div className="signature-label">Parent / Guardian</div>
     </div>
 
     {/* Approval date */}
