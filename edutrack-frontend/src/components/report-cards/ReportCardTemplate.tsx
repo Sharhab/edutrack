@@ -1428,10 +1428,36 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           }
         }
 
+        .report-card-page { max-width:210mm !important; padding:7mm !important; background:#fff !important; }
+        .report-card-paper { border:1px solid #cbd5e1; border-radius:2mm; padding:2.5mm !important; --report-brand:#0f766e; }
+        .report-card-header { grid-template-columns:23mm minmax(0,1fr) !important; min-height:25mm !important; border-bottom:0 !important; padding:1.5mm 2mm !important; }
+        .report-content { padding:1.5mm 1mm 1mm !important; }
+        .section-title { margin:0 0 1mm !important; padding:1.1mm 1.8mm !important; border:0 !important; border-radius:1.2mm; background:var(--report-brand) !important; }
+        .section-title-bar { display:none !important; } .section-title-text { color:#fff !important; font-size:7.2px !important; }
+        .student-information-wrap { display:grid; grid-template-columns:minmax(0,1fr) 20mm; gap:1.5mm; margin-bottom:1.8mm; }
+        .student-information { grid-template-columns:2fr 1.1fr 1fr .8fr 1fr 1fr !important; margin:0 !important; border-radius:1mm; overflow:hidden; }
+        .student-info-item { padding:1.3mm 1.5mm !important; border-bottom:1px solid #cbd5e1; } .student-info-label { font-size:5.6px !important; } .student-info-value { font-size:7px !important; }
+        .student-passport { width:20mm; height:22mm; border:1px solid #94a3b8; border-radius:1.5mm; overflow:hidden; display:flex; align-items:center; justify-content:center; background:#f8fafc; }
+        .student-passport img { width:100%; height:100%; object-fit:cover; } .student-passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#64748b; font-size:7px; font-weight:700; } .student-passport-placeholder small { font-size:5px; font-weight:500; }
+        .reference-summary-section { margin-bottom:1.8mm; } .academic-section { margin-bottom:1.8mm !important; }
+        .academic-table-wrapper { overflow:visible !important; border:1px solid #cbd5e1; border-radius:1mm; } .academic-table-wrapper .report-subject-table { table-layout:fixed !important; width:100% !important; }
+        .academic-table-wrapper .report-subject-table thead th { background:var(--report-brand) !important; color:#fff !important; font-size:6px !important; padding:1mm .6mm !important; line-height:1.05 !important; }
+        .academic-table-wrapper .report-subject-table tbody tr:nth-child(even) td { background:#eef3f8 !important; } .academic-table-wrapper .report-subject-table tbody td { font-size:6.1px !important; line-height:1.08 !important; padding:.65mm .7mm !important; }
+        .report-summary-strip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); border:1px solid #cbd5e1; border-radius:1mm; overflow:hidden; }
+        .report-summary-item { padding:1.4mm .8mm; text-align:center; border-right:1px solid #cbd5e1; min-width:0; } .report-summary-item:last-child { border-right:0; }
+        .report-summary-item strong { display:block; color:var(--report-brand); font-size:10px; line-height:1.1; overflow-wrap:anywhere; } .report-summary-item span { display:block; margin-top:.6mm; color:#475569; font-size:5.4px; line-height:1.1; }
+        .horizontal-section-row { gap:1.8mm !important; margin-bottom:1.8mm !important; } .report-box { border:1px solid #cbd5e1 !important; border-radius:1.2mm !important; }
+        .report-box-title { min-height:5mm !important; padding:0 1.8mm !important; background:var(--report-brand) !important; color:#fff !important; font-size:6.6px !important; } .report-box-body { padding:1.3mm !important; }
+        .performance-analysis-box { margin-bottom:1.8mm; } .performance-bar-row { display:grid; grid-template-columns:25mm minmax(0,1fr) 8mm; gap:1mm; align-items:center; margin:.7mm 0; font-size:5.8px; }
+        .performance-bar-row span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .performance-bar-track { height:2mm; background:#e2e8f0; border-radius:2mm; overflow:hidden; } .performance-bar-track i { display:block; height:100%; border-radius:2mm; } .performance-bar-row b { text-align:right; font-size:5.8px; }
+        .comments-row,.bottom-grid { gap:1.8mm !important; margin-bottom:1.8mm !important; } .comment-box { height:19mm !important; border-radius:1.2mm; } .comment-text { font-size:6.1px !important; line-height:1.2 !important; }
+        .approval-area { grid-template-columns:repeat(2,minmax(0,1fr)) !important; align-items:end; } .next-term-resumption { display:flex; justify-content:space-between; gap:3mm; padding:1.4mm 2mm !important; border:1px solid #cbd5e1; border-radius:1mm; font-size:6px !important; }
+        .report-footer { display:flex; justify-content:space-between; gap:2mm; margin-top:1.5mm; padding:1.2mm 2mm; color:#475569; border-top:1px solid #cbd5e1; font-size:5.5px; } .report-muted { color:#64748b; font-size:6px; }
+        @media print { @page { size:A4 portrait; margin:7mm !important; } .report-card-page { width:196mm !important; max-width:196mm !important; min-height:283mm !important; padding:0 !important; margin:0 auto !important; overflow:hidden !important; } .report-card-paper { height:100% !important; max-height:100% !important; overflow:hidden !important; } .academic-table-wrapper .report-subject-table thead th { font-size:5.7px !important; padding:.65mm .45mm !important; } .academic-table-wrapper .report-subject-table tbody td { font-size:5.8px !important; padding:.48mm .55mm !important; line-height:1.02 !important; } .report-summary-item { padding:1mm .5mm !important; } .report-summary-item strong { font-size:9px !important; } .report-summary-item span { font-size:5px !important; } .report-box-title { min-height:4.5mm !important; } .comment-box { height:17mm !important; } .signature-space,.principal-signature-space { height:5mm !important; } }
       `}</style>
 
       <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
-        <div className="report-card-paper">
+        <div className="report-card-paper" style={{ "--report-brand": brandColor } as React.CSSProperties}>
           {/* HEADER */}
            
 {/* HEADER */}
@@ -1546,6 +1572,11 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
             {/* ACADEMIC PERFORMANCE */}
 
+            <div className="reference-summary-section">
+              <div className="section-title"><h3 className="section-title-text">Academic Performance Summary</h3></div>
+              <ReportCardSummary summary={summary} gradingScale={gradingScale} brandColor={brandColor} />
+            </div>
+
             <div className="academic-section">
               <div className="section-title">
                 <span className="section-title-bar" />
@@ -1561,23 +1592,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                 />
               </div>
             </div>
-            
-{/* SUBJECT PERFORMANCE ANALYSIS */}
-            <div className="report-box performance-analysis-box">
-              <div className="report-box-title">Performance Analysis</div>
-              <div className="report-box-body">
-                {(results || []).filter((item) => item.total !== null && Number.isFinite(Number(item.total))).slice(0, 8).map((item) => (
-                  <div className="performance-bar-row" key={item._id || item.subjectCode || item.subjectName}>
-                    <span>{item.subjectName}</span>
-                    <div className="performance-bar-track"><i style={{ width: Math.max(0, Math.min(100, Number(item.total))) + "%", backgroundColor: brandColor }} /></div>
-                    <b>{Number(item.total)}%</b>
-                  </div>
-                ))}
-                {!(results || []).some((item) => item.total !== null && Number.isFinite(Number(item.total))) && <p className="report-muted">No scored subjects available.</p>}
-              </div>
-            </div>
-
-            {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
+             {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
 
 {traitAssessment && (
   <div className="trait-assessment-section">
@@ -1658,17 +1673,17 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
             {/* PERFORMANCE SUMMARY + ATTENDANCE */}
 
             <div className="horizontal-section-row">
-              <div className="report-box summary-box">
-                <div className="report-box-title">
-                  Performance Summary
-                </div>
-
+              <div className="report-box performance-analysis-box">
+                <div className="report-box-title">Performance Analysis</div>
                 <div className="report-box-body">
-                  <ReportCardSummary
-                    summary={summary}
-                    gradingScale={gradingScale}
-                    brandColor={brandColor}
-                  />
+                  {(results || []).filter((item) => item.total !== null && Number.isFinite(Number(item.total))).slice(0, 8).map((item) => (
+                    <div className="performance-bar-row" key={item._id || item.subjectCode || item.subjectName}>
+                      <span>{item.subjectName}</span>
+                      <div className="performance-bar-track"><i style={{ width: Math.max(0, Math.min(100, Number(item.total))) + "%", backgroundColor: brandColor }} /></div>
+                      <b>{Number(item.total)}%</b>
+                    </div>
+                  ))}
+                  {!(results || []).some((item) => item.total !== null && Number.isFinite(Number(item.total))) && <p className="report-muted">No scored subjects available.</p>}
                 </div>
               </div>
 
