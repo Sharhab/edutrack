@@ -234,6 +234,8 @@ export async function billingGuard(req, res, next) {
           path === "/dashboard/school-admin" ||
           path === "/sessions" ||
           path === "/terms" ||
+          path === "/classes" ||
+          path === "/students" ||
           path === "/settings/school-profile"
         );
 
