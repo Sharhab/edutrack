@@ -80,6 +80,16 @@ export async function billingGuard(req, res, next) {
       return next();
     }
 
+    // An explicit platform billing block is an administrative restriction,
+    // not ordinary subscription expiry. Never restore access through renewal UX.
+    if (school.billingStatus === "blocked") {
+      return res.status(403).json({
+        success: false,
+        code: "SCHOOL_BILLING_BLOCKED",
+        message: "This school workspace has been blocked by EduTrack. Please contact support.",
+      });
+    }
+
     // New report-card-only tenants receive normal platform access. Report-card
     // payment is enforced at report-card generation/export, not here.
     if (school.billingMode === "report_card_termly") {
