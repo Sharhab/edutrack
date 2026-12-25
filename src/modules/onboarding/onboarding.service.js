@@ -506,39 +506,8 @@ const domain = `${slug}.edutrack.cloud`;
         isActive: true,
       });
 
-    const subscription =
-      await Subscription.create({
-        schoolId: school._id,
-
-        plan: selectedPlan,
-
-        amount: 0,
-
-        billingCycle:
-          payload.billingCycle ||
-          "monthly",
-
-        status: isTrial
-          ? "trial"
-          : "pending",
-
-        isTrial,
-
-        trialEndsAt,
-
-        startsAt: isTrial
-          ? new Date()
-          : null,
-
-        expiresAt: null,
-
-        enabledModules: [],
-      });
-
-    await syncSchoolBilling(
-      school._id,
-      subscription
-    );
+    // No platform Subscription record is created for report-card-only tenants.
+    // Report-card term invoices are separate from school-fee and platform billing.
 
     await bootstrapSchoolData(
       school._id
