@@ -225,7 +225,8 @@ export async function billingGuard(req, res, next) {
       await school.save();
 
       const method = String(req.method || "").toUpperCase();
-      const path = String(req.path || "").replace(/\\/+$/, "") || "/";
+      let path = String(req.path || "") || "/";
+      while (path.length > 1 && path.endsWith("/")) path = path.slice(0, -1);
       const dashboardReadRoute =
         req.user?.role === "school_admin" &&
         method === "GET" &&
