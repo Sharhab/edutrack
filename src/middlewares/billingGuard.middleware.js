@@ -200,19 +200,53 @@ export async function billingGuard(req, res, next) {
     ].includes(school.subscriptionStatus);
 
     if (trialExpired || paidSubscriptionExpired || subscriptionBlocked) {
+      // Expiry is a billing restriction, not a platform deactivation.
+      // Keep the tenant resolvable so its administrator can open the
+      // dashboard and billing page, review school information, and renew.
+      // All setup writes and operational modules remain blocked.
       school.billingStatus = "expired";
       school.subscriptionStatus = "expired";
-      school.onboardingStatus = "suspended";
-      school.isActive = false;
+      if (school.onboardingStatus !== "suspended") {
+        school.onboardingStatus = "active";
+      }
+      school.isActive = true;
       school.isTrial = false;
       await school.save();
+
+      const method = String(req.method || "").toUpperCase();
+      const path = String(req.path || "").replace(/\\/+$/, "") || "/";
+      const dashboardReadRoute =
+        req.user?.role === "school_admin" &&
+        method === "GET" &&
+        (
+          path === "/dashboard/school-admin" ||
+          path === "/sessions" ||
+          path === "/terms" ||
+          path === "/settings/school-profile"
+        );
+
+      if (dashboardReadRoute) {
+        req.school = school;
+        req.billing = {
+          status: "expired",
+          billingMode: "legacy_subscription",
+          isTrial: false,
+          paymentRequired: true,
+          readOnly: true,
+          daysLeft: 0,
+        };
+        return next();
+      }
 
       return res.status(403).json({
         success: false,
         code: trialExpired ? "TRIAL_EXPIRED" : "SUBSCRIPTION_REQUIRED",
         message: trialExpired
-          ? "Your free trial has expired. Please upgrade to continue."
-          : "Your school's subscription has expired. Please renew to continue.",
+          ? "Your free trial has expired. You can view your dashboard, but renew to use school operations."
+          : "Your school's subscription has expired. You can view your dashboard, but renew to continue school operations.",
+        paymentRequired: true,
+        readOnly: true,
+        allowedRoutes: ["/dashboard/school-admin", "/sessions", "/terms", "/settings/school-profile", "/billing/current", "/billing/upgrade"],
       });
     }
 
