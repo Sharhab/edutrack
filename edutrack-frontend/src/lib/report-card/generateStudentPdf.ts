@@ -147,6 +147,7 @@ export async function generateStudentPdf({
 
   renderApproval({
     pdf,
+    reportCard,
     branding,
     primaryColor,
   });
@@ -1239,10 +1240,12 @@ function renderComments({
 
 function renderApproval({
   pdf,
+  reportCard,
   branding,
   primaryColor,
 }: {
   pdf: jsPDF;
+  reportCard: StudentReportCard;
   branding?: SchoolBranding;
   primaryColor: string;
 }) {
