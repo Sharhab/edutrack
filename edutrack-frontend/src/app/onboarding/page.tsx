@@ -187,8 +187,6 @@ export default function OnboardingPage() {
               {logoError && <p role="alert" className="w-full text-xs text-red-300">{logoError}</p>}
             </div>
           )}
-          {step === 3 && (
-}
           <OnboardingForm values={form} onChange={updateForm} onSubmit={submit} submitting={submitting} step={step} onNext={next} onBack={back} />
         </section>
 
