@@ -211,7 +211,14 @@ icon: CalendarDays,
 export default function Sidebar({ role, onNavigate }: SidebarProps) {
   const pathname = usePathname();
   const { tenant } = useTenant();
-  const items = navByRole[role];
+  const isExpiredSchool =
+    role === "school_admin" &&
+    (tenant?.billing?.status === "expired" || tenant?.subscriptionStatus === "expired");
+  const items = isExpiredSchool
+    ? navByRole[role].filter((item) =>
+        ["/school-admin", "/school-admin/billing"].includes(item.href)
+      )
+    : navByRole[role];
 
   return (
     <aside className="relative h-full w-72 overflow-hidden border-r border-white/10 bg-slate-950 text-white shadow-2xl">
