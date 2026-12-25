@@ -149,25 +149,7 @@ export default function Home() {
         <div className="mt-8 rounded-2xl bg-slate-950 px-6 py-7 text-center text-white sm:px-10"><p className="text-lg font-bold">Need a hand? Our team is here to guide you.</p><p className="mt-2 text-sm text-slate-300">Start online or reach out before you register.</p><WhatsAppLink className="mt-5 inline-flex items-center gap-2 font-bold text-cyan-300 hover:text-white"><MessageCircle className="h-5 w-5" /> Chat with EduTrack support <ArrowRight className="h-4 w-4" /></WhatsAppLink></div>
       </section>
 
-      <section id="pricing" className="border-y border-slate-200 bg-white">
-        <div className="mx-auto max-w-5xl px-5 py-20 sm:px-8 lg:py-24">
-          <SectionHeading eyebrow="SIMPLE BILLING" title="Use EduTrack. Pay separately for report cards." description="Your school gets access to the EduTrack platform without a monthly, termly or annual platform subscription. Report-card generation and export are charged separately for each academic term." />
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
-            <article className="rounded-3xl border border-cyan-200 bg-cyan-50 p-7">
-              <h3 className="text-xl font-black text-slate-950">Platform access</h3>
-              <p className="mt-3 text-3xl font-black text-cyan-900">No subscription</p>
-              <p className="mt-3 text-sm leading-7 text-slate-700">Use the available school management features without a 7-day trial or recurring EduTrack platform subscription.</p>
-            </article>
-            <article className="rounded-3xl border border-slate-200 bg-slate-950 p-7 text-white">
-              <h3 className="text-xl font-black">Report-card billing</h3>
-              <p className="mt-3 text-2xl font-black text-cyan-300">Per academic term</p>
-              <p className="mt-3 text-sm leading-7 text-slate-200">The charge is based on active student enrolment. For each term, choose Pay Now or Pay at End of Term. Full generation/export unlocks after payment is confirmed.</p>
-            </article>
-          </div>
-          <p className="mt-6 text-center text-sm text-slate-500">School-fee collections and payments remain separate from EduTrack report-card billing. Group-managed schools continue under their existing group billing arrangement.</p>
-          <div className="mt-8 text-center"><Link href="/onboarding" className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-7 py-4 font-bold text-white">Create your school account <ArrowRight className="h-5 w-5" /></Link></div>
-        </div>
-      </section>
+      <PricingSection />
 
       <section id="faq" className="mx-auto max-w-4xl px-5 py-20 sm:px-8 lg:py-24">
         <SectionHeading eyebrow="FAQ" title="Questions before you begin?" description="A few quick answers to help your school make a confident start." />
@@ -260,6 +242,100 @@ function SchoolCommunitySection() {
             Create school account <ArrowRight className="h-5 w-5" />
           </Link>
         </div>
+      </div>
+    </section>
+  );
+}
+
+const reportCardPricingTiers = [
+  { min: 1, max: 49, amount: 15000, name: "Starter" },
+  { min: 50, max: 100, amount: 20000, name: "Basic" },
+  { min: 101, max: 200, amount: 27000, name: "Growth" },
+  { min: 201, max: 350, amount: 40000, name: "Standard" },
+  { min: 351, max: 500, amount: 60000, name: "Premium" },
+  { min: 501, max: 750, amount: 80000, name: "Large" },
+  { min: 751, max: 1000, amount: 100000, name: "Enterprise" },
+  { min: 1001, max: 1500, amount: 130000, name: "Enterprise Plus" },
+  { min: 1501, max: 2000, amount: 160000, name: "Enterprise Max" },
+];
+
+function formatNaira(amount: number) {
+  return `₦${amount.toLocaleString("en-NG")}`;
+}
+
+function PricingSection() {
+  const [studentCount, setStudentCount] = useState(85);
+  const selectedTier = reportCardPricingTiers.find((tier) => studentCount >= tier.min && studentCount <= tier.max);
+  return (
+    <section id="pricing" className="border-y border-slate-200 bg-gradient-to-b from-white to-slate-50">
+      <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
+        <SectionHeading
+          eyebrow="SIMPLE, TRANSPARENT BILLING"
+          title="Use EduTrack for free. Pay only for report cards."
+          description="Core school-management tools are available without a platform subscription. When you are ready to generate and export report cards, pay once for the academic term based on your active student enrolment."
+        />
+
+        <div className="mx-auto mt-9 grid max-w-4xl gap-3 sm:grid-cols-3">
+          {[
+            { icon: Users, title: "Unlimited students", detail: "No platform student cap" },
+            { icon: Layers3, title: "Unlimited classes", detail: "Organise your school" },
+            { icon: ShieldCheck, title: "Staff and parent access", detail: "Bring your school community together" },
+          ].map((item) => {
+            const Icon = item.icon;
+            return <div key={item.title} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></div>
+              <div><p className="font-bold text-slate-900">{item.title}</p><p className="text-xs text-slate-500">{item.detail}</p></div>
+            </div>;
+          })}
+        </div>
+
+        <div className="mx-auto mt-10 max-w-4xl rounded-3xl border border-cyan-200 bg-white p-5 shadow-xl shadow-cyan-900/5 sm:p-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="text-sm font-bold uppercase tracking-wider text-cyan-800">Interactive rate estimator</p><h3 className="mt-1 text-xl font-black text-slate-950 sm:text-2xl">Estimate your termly report-card fee</h3></div>
+            <span className="w-fit rounded-full border border-cyan-200 bg-cyan-50 px-4 py-2 text-sm font-bold text-cyan-900">Billed per academic term</span>
+          </div>
+          <div className="mt-7">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <label htmlFor="edutrack-student-count" className="text-sm font-semibold text-slate-700">Active student population</label>
+              <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-2xl font-black tabular-nums text-slate-950">{studentCount.toLocaleString("en-NG")} <span className="text-sm font-medium text-slate-500">students</span></div>
+            </div>
+            <input id="edutrack-student-count" type="range" min="1" max="2000" step="1" value={studentCount} onChange={(event) => setStudentCount(Number(event.target.value))} className="mt-5 w-full cursor-pointer accent-cyan-700" />
+            <div className="mt-1 flex justify-between text-xs text-slate-400"><span>1 student</span><span>2,000 students</span></div>
+          </div>
+          <div className="mt-6 rounded-2xl bg-slate-950 p-5 text-white sm:p-6">
+            {selectedTier ? <>
+              <p className="text-sm font-semibold text-cyan-200">Recommended tier: {selectedTier.name} ({selectedTier.min.toLocaleString("en-NG")}–{selectedTier.max.toLocaleString("en-NG")} students)</p>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-wider text-slate-300">Your report-card rate</p>
+              <p className="mt-1 text-4xl font-black tracking-tight text-white sm:text-5xl">{formatNaira(selectedTier.amount)}</p>
+              <p className="mt-2 text-sm text-slate-300">One payment for this academic term. No monthly or annual platform subscription.</p>
+            </> : <><p className="text-lg font-bold">Custom pricing</p><p className="mt-2 text-sm text-slate-300">Contact our team for schools above 2,000 students.</p></>}
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+              <Link href="/onboarding" className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-400 px-5 py-3.5 font-bold text-slate-950 transition hover:brightness-105">Register your school <ArrowRight className="h-4 w-4" /></Link>
+              <WhatsAppLink className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 px-5 py-3.5 text-center font-semibold text-white transition hover:bg-white/10"><MessageCircle className="h-4 w-4" /> Ask about pricing</WhatsAppLink>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-12">
+          <div className="mx-auto max-w-3xl text-center"><h3 className="text-2xl font-black text-slate-950">Report-card rates by student population</h3><p className="mt-2 text-sm leading-6 text-slate-600">These are EduTrack’s current termly prices. The final invoice uses the school’s active student enrolment.</p></div>
+          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {reportCardPricingTiers.map((tier) => {
+              const active = selectedTier?.name === tier.name;
+              return <article key={tier.name} className={`rounded-2xl border bg-white p-5 shadow-sm transition ${active ? "border-cyan-500 ring-2 ring-cyan-100" : "border-slate-200"}`}>
+                <div className="flex items-start justify-between gap-2"><h4 className="text-lg font-black text-slate-950">{tier.name}</h4>{active && <span className="rounded-full bg-cyan-50 px-2.5 py-1 text-[11px] font-bold text-cyan-800">Selected</span>}</div>
+                <p className="mt-1 text-sm font-semibold text-indigo-700">{tier.min.toLocaleString("en-NG")}–{tier.max.toLocaleString("en-NG")} students</p>
+                <div className="my-4 border-t border-slate-100" />
+                <p className="text-2xl font-black tracking-tight text-slate-950">{formatNaira(tier.amount)} <span className="text-sm font-semibold text-slate-500">/ term</span></p>
+                <Link href="/onboarding" className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-bold text-slate-800 transition hover:border-cyan-400 hover:bg-cyan-50">Register your school <ArrowRight className="h-4 w-4" /></Link>
+              </article>;
+            })}
+          </div>
+        </div>
+
+        <div className="mx-auto mt-9 max-w-4xl rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" /><div><p className="font-bold text-emerald-950">Experience EduTrack before paying for report cards</p><p className="mt-1 text-sm leading-7 text-emerald-900">Create your school account and use the platform. For each term, choose Pay Now or Pay at End of Term when preparing report cards. Full report-card generation and export unlock after payment is confirmed. Pay at End of Term is a deferred invoice—not an automatic debit.</p></div></div>
+        </div>
+        <p className="mt-6 text-center text-xs leading-6 text-slate-500">School-fee collections are separate from EduTrack report-card billing. Group-managed schools continue under their existing group billing arrangement.</p>
       </div>
     </section>
   );
