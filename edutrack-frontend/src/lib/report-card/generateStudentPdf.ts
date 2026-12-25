@@ -36,23 +36,23 @@ const CONTENT_WIDTH = PAGE_WIDTH - MARGIN_X * 2;
  * The lower sections and footer leave room for up to 23 rows
  * while preserving the single-page A4 layout.
  */
-const MAX_SUBJECTS = 23;
+const MAX_SUBJECTS = 25;
 
 /* =========================================================
    FIXED A4 LAYOUT
 ========================================================= */
 
-const HEADER_Y = 6;
+const HEADER_Y = 9;
 const HEADER_HEIGHT = 32;
 
-const STUDENT_INFO_Y = 42;
+const STUDENT_INFO_Y = 45;
 const STUDENT_INFO_HEIGHT = 20;
 
-const ACADEMIC_TITLE_Y = 66;
-const TABLE_Y = 71;
+const ACADEMIC_TITLE_Y = 69;
+const TABLE_Y = 74;
 
 const TABLE_HEADER_HEIGHT = 8;
-const TABLE_ROW_HEIGHT = 4.45;
+const TABLE_ROW_HEIGHT = 3.7;
 
 const TABLE_HEIGHT =
   TABLE_HEADER_HEIGHT +
@@ -99,9 +99,10 @@ export async function generateStudentPdf({
     keywords: pdfDocumentMeta.keywords,
   });
 
-  const primaryColor =
-    branding?.primaryColor ||
-    pdfTheme.colors.primary;
+  const primaryColor = branding?.primaryColor || "#12395B";
+  pdf.setDrawColor("#9AAFC3");
+  pdf.setLineWidth(0.5);
+  pdf.roundedRect(5, 5, 200, 287, 2, 2, "S");
 
   /*
    * ONE PAGE ONLY.
@@ -315,11 +316,7 @@ function renderHeader({
 
   const logoSize = 23;
 
-  const logoX =
-    PAGE_WIDTH -
-    MARGIN_X -
-    logoSize -
-    3;
+  const logoX = MARGIN_X + 3;
 
   const logoY =
     HEADER_Y + 4;
@@ -355,6 +352,20 @@ function renderHeader({
        * Invalid logo must not break PDF generation.
        */
     }
+  }
+
+  const photoX = PAGE_WIDTH - MARGIN_X - 21 - 3;
+  const photoY = HEADER_Y + 5;
+  pdf.setFillColor("#F4F7FA");
+  pdf.setDrawColor(pdfTheme.colors.border);
+  pdf.roundedRect(photoX, photoY, 21, 22, 1.5, 1.5, "FD");
+  if (reportCard.student?.photo?.startsWith("data:image/")) {
+    try { pdf.addImage(reportCard.student.photo, "AUTO", photoX + 0.5, photoY + 0.5, 20, 21, undefined, "FAST"); } catch {}
+  } else {
+    pdf.setFont(pdfFonts.bold, "bold");
+    pdf.setFontSize(6);
+    pdf.setTextColor(pdfTheme.colors.mutedText);
+    pdf.text("PHOTO", photoX + 10.5, photoY + 12, { align: "center" });
   }
 
   pdf.setTextColor(
@@ -825,36 +836,12 @@ function renderSummaryAndAttendance({
       average
     );
 
+  const gradeBand = (reportCard.gradingScale || []).find((band) => average >= band.minScore && average <= band.maxScore);
   const stats = [
-    {
-      label:
-        reportCardLabels.totalScore,
-      value:
-        formatNumber(
-          summary?.totalScore
-        ),
-    },
-    {
-      label:
-        reportCardLabels.averageScore,
-      value:
-        `${average.toFixed(2)}%`,
-    },
-    {
-      label:
-        reportCardLabels.subjects,
-      value:
-        String(
-          summary?.subjectsCount || 0
-        ),
-    },
-    {
-      label:
-        reportCardLabels.classPosition,
-      value:
-        summary?.positionLabel ||
-        "—",
-    },
+    { label: "Overall Average", value: `${average.toFixed(1)}%` },
+    { label: "Overall Grade", value: gradeBand?.grade || "—" },
+    { label: "Class Position", value: summary?.positionLabel || "—" },
+    { label: "Class Average", value: summary?.classAverage == null ? "—" : Number(summary.classAverage).toFixed(1) },
   ];
 
   const statGap = 2;
@@ -1321,7 +1308,7 @@ function renderApproval({
   );
 
   pdf.text(
-    "Class Teacher",
+    "Parent / Guardian",
     teacherX +
       teacherWidth / 2,
     APPROVAL_Y + 25,
