@@ -80,6 +80,20 @@ export async function billingGuard(req, res, next) {
       return next();
     }
 
+    // New report-card-only tenants receive normal platform access. Report-card
+    // payment is enforced at report-card generation/export, not here.
+    if (school.billingMode === "report_card_termly") {
+      req.school = school;
+      req.billing = {
+        status: "active",
+        billingMode: "report_card_termly",
+        isTrial: false,
+        paymentRequired: false,
+        daysLeft: null,
+      };
+      return next();
+    }
+
     // A verified termly payment without configured closing dates is a
     // paid setup state, not an expired subscription. Only the school admin
     // may enter the academic setup routes until activation is finalized.

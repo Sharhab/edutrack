@@ -2,8 +2,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
 import {
   completeOnboarding,
-  initializeOnboardingPayment,
-  activateOnboardingTrial,
 } from "./onboarding.service.js";
 import { verifyPaystackPayment } from "../billing/paystack.service.js";
 
@@ -75,25 +73,11 @@ export async function onboardingWebhookHandler(req, res) {
 }
 
 export async function onboardingTrialHandler(req, res) {
-  try {
-const data = await activateOnboardingTrial({
-  ...req.body,
-  schoolLogoFile: req.file || null,
-});
-
-    return res.status(200).json({
-      success: true,
-      message: data.message,
-      data,
-    });
-  } catch (error) {
-    const statusCode = error.statusCode || 400;
-
-    return res.status(statusCode).json({
-      success: false,
-      message: error.message || "Unable to activate the free trial.",
-    });
-  }
+  return res.status(410).json({
+    success: false,
+    code: "FREE_TRIAL_RETIRED",
+    message: "EduTrack no longer offers a 7-day platform trial. Create a school account to use the platform; report-card generation and export are billed separately per academic term.",
+  });
 }
 
 /**
@@ -101,7 +85,7 @@ const data = await activateOnboardingTrial({
  */
 export async function onboardingHandler(req, res) {
   try {
-    const data = await completeOnboarding(req.body);
+    const data = await completeOnboarding({ ...req.body, schoolLogoFile: req.file || null });
 
     return res.status(201).json({
       success: true,
@@ -120,28 +104,12 @@ export async function onboardingHandler(req, res) {
  * INITIALIZE PAYMENT
  */
 export async function onboardingInitializeHandler(req, res) {
-  try {
-  const data = await initializeOnboardingPayment({
-  ...req.body,
-  schoolLogoFile: req.file || null,
-});
-
-    return res.status(200).json({
-      success: true,
-      message: "Payment initialized successfully",
-      ...data,
-    });
-  } catch (err) {
-  console.error("PAYSTACK INIT ERROR:", err.response?.data || err);
-
-  return res.status(500).json({
+  return res.status(410).json({
     success: false,
-    message: "Paystack initialization failed",
-    error: err.message,
+    code: "PLATFORM_SUBSCRIPTION_RETIRED",
+    message: "New schools do not need a platform subscription. Register through the standard school onboarding page.",
   });
 }
-}
-
 
 
 export async function onboardingVerifyPaymentHandler(req, res) {

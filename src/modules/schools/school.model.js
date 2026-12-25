@@ -131,6 +131,14 @@ schoolStamp: {
     // BILLING (SINGLE SOURCE OF TRUTH)
     // =========================
 
+    // New tenants use report-card-only billing; legacy tenants retain subscription billing.
+    billingMode: {
+      type: String,
+      enum: ["legacy_subscription", "report_card_termly"],
+      default: "legacy_subscription",
+      index: true,
+    },
+
     billingStatus: {
       type: String,
       enum: [

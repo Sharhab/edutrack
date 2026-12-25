@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import { ApiError } from "../../utils/apiError.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
+import { School } from "../schools/school.model.js";
 
 import {
   generateClassReportSheet,
@@ -25,7 +26,8 @@ export async function studentReportCardHandler(req, res) {
   });
 
   const reportCardAccess = { previewAllowed: true, exportAllowed: true };
-  if (process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true") {
+  const billingSchool = await School.findById(req.user?.schoolId?._id || req.user?.schoolId).select("billingMode").lean();
+  if (process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true" && billingSchool?.billingMode === "report_card_termly") {
     const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
     const entitlement = await ReportCardEntitlement.findOne({
       schoolId,

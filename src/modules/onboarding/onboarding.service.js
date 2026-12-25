@@ -438,66 +438,31 @@ export async function completeOnboarding(payload) {
 
 const domain = `${slug}.edutrack.cloud`;
 
-    const selectedPlan = [
-      "starter",
-      "growth",
-      "premium",
-    ].includes(payload.plan)
-      ? payload.plan
-      : "starter";
-
-    const isTrial =
-      payload.isTrial === true ||
-      payload.planType === "trial";
-
-    const trialStartAt = isTrial
-      ? new Date()
-      : null;
-
-    const trialEndsAt = isTrial
-      ? new Date(
-          Date.now() +
-            7 * 24 * 60 * 60 * 1000
-        )
-      : null;
-
+    // New registrations use report-card-only billing. Existing tenants are
+    // not migrated by this path and retain their legacy subscription records.
+    const selectedPlan = "starter";
     const school = await School.create({
       name: payload.schoolName,
       slug,
       domain,
-
       email,
-
       phone: payload.phone || "",
       address: payload.address || "",
       principalName: payload.principalName || "",
       themeColor: payload.themeColor || "#06b6d4",
-
+      billingMode: "report_card_termly",
       plan: selectedPlan,
       declaredStudentCount: Number.isSafeInteger(Number(payload.studentCount))
         ? Math.max(0, Number(payload.studentCount))
         : 0,
-
-      billingStatus: isTrial
-        ? "trial"
-        : "pending_payment",
-
-      trialStartAt,
-      trialEndsAt,
-
+      billingStatus: "active",
+      trialStartAt: null,
+      trialEndsAt: null,
       subscriptionStartedAt: null,
       subscriptionExpiresAt: null,
-
-      onboardingStatus: isTrial
-        ? "active"
-        : "pending",
-
-      subscriptionStatus: isTrial
-        ? "trial"
-        : "pending",
-
+      onboardingStatus: "active",
+      subscriptionStatus: "active",
       isActive: true,
-
       settings: {
         allowStudentLogin: true,
         allowParentLogin: true,
@@ -541,39 +506,8 @@ const domain = `${slug}.edutrack.cloud`;
         isActive: true,
       });
 
-    const subscription =
-      await Subscription.create({
-        schoolId: school._id,
-
-        plan: selectedPlan,
-
-        amount: 0,
-
-        billingCycle:
-          payload.billingCycle ||
-          "monthly",
-
-        status: isTrial
-          ? "trial"
-          : "pending",
-
-        isTrial,
-
-        trialEndsAt,
-
-        startsAt: isTrial
-          ? new Date()
-          : null,
-
-        expiresAt: null,
-
-        enabledModules: [],
-      });
-
-    await syncSchoolBilling(
-      school._id,
-      subscription
-    );
+    // No platform Subscription record is created for report-card-only tenants.
+    // Report-card term invoices are separate from school-fee and platform billing.
 
     await bootstrapSchoolData(
       school._id
@@ -620,14 +554,10 @@ return {
     role: adminUser.role,
   },
 
-  subscription: {
-    _id: subscription._id,
-    plan: subscription.plan,
-    status: subscription.status,
-    isTrial:
-      subscription.isTrial,
-    trialEndsAt:
-      subscription.trialEndsAt,
+  billing: {
+    mode: "report_card_termly",
+    platformSubscriptionRequired: false,
+    trial: false,
   },
 
  tenantBaseUrl,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, BarChart3, BookOpen, Check, CheckCircle2, ChevronDown,
@@ -10,22 +10,8 @@ import {
 } from "lucide-react";
 
 const WHATSAPP_LINK = `https://wa.me/2347065602624?text=${encodeURIComponent(
-  "Hello EduTrack, please help me choose the right subscription for my school."
+  "Hello EduTrack, please help me understand report-card term billing for my school."
 )}`;
-
-const pricingTiers = [
-  { min: 1, max: 49, termly: 15000 },
-  { min: 50, max: 100, termly: 20000 },
-  { min: 101, max: 200, termly: 27000 },
-  { min: 201, max: 350, termly: 40000 },
-  { min: 351, max: 500, termly: 60000 },
-  { min: 501, max: 750, termly: 80000 },
-  { min: 751, max: 1000, termly: 100000 },
-  { min: 1001, max: 1500, termly: 130000 },
-  { min: 1501, max: 2000, termly: 160000 },
-];
-
-type BillingCycle = "monthly" | "termly" | "annually";
 
 const PUBLIC_API_BASE = (process.env.NEXT_PUBLIC_API_URL || "https://edutrack-dpui.onrender.com/api").replace(/\/$/, "");
 
@@ -41,18 +27,6 @@ type PublicTrustSnapshot = {
   activeSchoolCount: number;
   schools: PublicSchool[];
 };
-
-function formatNaira(amount: number) {
-  return `₦${amount.toLocaleString("en-NG")}`;
-}
-
-function getPrice(studentCount: number, cycle: BillingCycle) {
-  const tier = pricingTiers.find((item) => studentCount >= item.min && studentCount <= item.max);
-  if (!tier) return null;
-  if (cycle === "monthly") return Math.ceil(tier.termly / 3);
-  if (cycle === "annually") return Math.round(tier.termly * 3 * 0.9);
-  return tier.termly;
-}
 
 const features = [
   { icon: Users, title: "Student & staff records", description: "Keep profiles, class lists, parent details and school records organised." },
@@ -83,11 +57,11 @@ const edutrackOutcomes = [
 
 const faqs = [
   { question: "What is EduTrack?", answer: "EduTrack is a school management platform that brings student records, attendance, results, report cards, fees, payments and parent access together." },
-  { question: "Can we try EduTrack before paying?", answer: "Yes. New schools can explore EduTrack on a 7-day free trial without an upfront subscription payment. When the trial ends, choose a monthly, per-term or annual subscription to continue using paid access." },
-  { question: "How is the subscription price calculated?", answer: "Pricing is based on your school's active student enrolment and the billing period you choose. The final amount is confirmed by EduTrack before payment." },
-  { question: "Can we pay monthly, per term or annually?", answer: "Yes. Choose monthly, per-term or annual billing. Annual subscriptions include a 10% discount against three termly payments." },
+  { question: "Do new schools need a platform subscription?", answer: "No. New schools can use EduTrack without a platform subscription or 7-day trial. Report-card generation and export are billed separately for each academic term." },
+  { question: "How is report-card billing calculated?", answer: "The report-card charge is based on active student enrolment and applies separately to each academic term." },
+  { question: "When do we pay for report cards?", answer: "For each academic term, choose Pay Now or Pay at End of Term. Full report-card generation and export unlock after payment is confirmed." },
   { question: "What if our school has more than 2,000 students?", answer: "Schools above 2,000 students can contact our team for a custom quote." },
-  { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details, your subscription choice and account setup. You can also contact our team for help." },
+  { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details and secure account setup. You can also contact our team for help." },
 ];
 
 function WhatsAppLink({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -95,12 +69,6 @@ function WhatsAppLink({ children, className = "" }: { children: React.ReactNode;
 }
 
 export default function Home() {
-  const [studentCount, setStudentCount] = useState("150");
-  const [cycle, setCycle] = useState<BillingCycle>("termly");
-  const count = Number(studentCount);
-  const validCount = Number.isSafeInteger(count) && count > 0;
-  const price = useMemo(() => validCount ? getPrice(count, cycle) : null, [count, cycle, validCount]);
-  const tier = pricingTiers.find((item) => count >= item.min && count <= item.max);
 
   return (
     <main className="min-h-screen overflow-hidden bg-slate-50 text-slate-800">
@@ -119,15 +87,15 @@ export default function Home() {
               Replace scattered paperwork and disconnected tools with one school management platform for administration, teachers, parents and students.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link href="/onboarding?trial=1" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-7 py-4 font-bold text-slate-950 shadow-lg transition hover:bg-cyan-300">
-                Start your 7-day free trial <ArrowRight className="h-5 w-5" />
+              <Link href="/onboarding" className="inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-400 px-7 py-4 font-bold text-slate-950 shadow-lg transition hover:bg-cyan-300">
+                Create your school account <ArrowRight className="h-5 w-5" />
               </Link>
               <WhatsAppLink className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/5 px-7 py-4 font-bold text-white transition hover:bg-white/10">
                 <MessageCircle className="h-5 w-5" /> Talk to our team
               </WhatsAppLink>
             </div>
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-3 text-sm text-slate-200">
-              {["7 days to explore", "No upfront payment during trial", "Upgrade when ready"].map((item) => (
+              {["Platform access without a subscription", "Pay only for report-card generation/export", "Choose when to pay each term"].map((item) => (
                 <span key={item} className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-cyan-300" />{item}</span>
               ))}
             </div>
@@ -175,36 +143,29 @@ export default function Home() {
         <SectionHeading eyebrow="A GUIDED START" title="You do not have to figure it out alone" description="EduTrack takes you through a clear setup journey, one step at a time." />
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           <JourneyStep number="01" icon={School} title="Create your school" text="Add your school identity and administrator details." />
-          <JourneyStep number="02" icon={CreditCard} title="Explore free for 7 days" text="Use the platform first, then choose monthly, per-term or annual billing when you are ready to upgrade." />
-          <JourneyStep number="03" icon={Smartphone} title="Upgrade when ready" text="After your free trial, choose a subscription that matches your active student enrolment." />
+          <JourneyStep number="02" icon={CreditCard} title="Use the platform" text="Your school can use EduTrack without a platform subscription. Report-card generation and export are billed separately each term." />
+          <JourneyStep number="03" icon={Smartphone} title="Pay for report cards" text="Choose Pay Now or Pay at End of Term for each academic term. Payment unlocks full report-card generation and export." />
         </div>
         <div className="mt-8 rounded-2xl bg-slate-950 px-6 py-7 text-center text-white sm:px-10"><p className="text-lg font-bold">Need a hand? Our team is here to guide you.</p><p className="mt-2 text-sm text-slate-300">Start online or reach out before you register.</p><WhatsAppLink className="mt-5 inline-flex items-center gap-2 font-bold text-cyan-300 hover:text-white"><MessageCircle className="h-5 w-5" /> Chat with EduTrack support <ArrowRight className="h-4 w-4" /></WhatsAppLink></div>
       </section>
 
       <section id="pricing" className="border-y border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-24">
-          <SectionHeading eyebrow="CLEAR, FLEXIBLE PRICING" title="Choose how your school wants to pay" description="Your subscription is based on active student enrolment—not a confusing list of feature tiers. Choose the billing period that suits your school." />
-          <div className="mx-auto mt-10 max-w-4xl rounded-3xl border border-cyan-200 bg-gradient-to-br from-slate-950 to-cyan-950 p-6 text-white shadow-xl sm:p-9">
-            <div className="grid gap-7 md:grid-cols-[1fr_1.1fr] md:items-center">
-              <div>
-                <label htmlFor="public-student-count" className="text-sm font-semibold text-cyan-100">How many active students do you have?</label>
-                <input id="public-student-count" type="number" min="1" step="1" inputMode="numeric" value={studentCount} onChange={(event) => setStudentCount(event.target.value)} className="mt-3 w-full rounded-xl border border-white/20 bg-white/10 px-4 py-4 text-2xl font-bold text-white outline-none placeholder:text-slate-400 focus:border-cyan-300" placeholder="e.g. 150" />
-                <p className="mt-2 text-xs leading-5 text-slate-300">Use your current active student enrolment. You can confirm the final count during registration.</p>
-                <div className="mt-6"><p className="text-sm font-semibold text-cyan-100">Select billing period</p><div className="mt-3 grid grid-cols-3 gap-2">{([{value:"monthly",label:"Monthly"},{value:"termly",label:"Per term"},{value:"annually",label:"Annual"}] as const).map((item) => <button key={item.value} type="button" aria-pressed={cycle === item.value} onClick={() => setCycle(item.value)} className={`rounded-xl border px-2 py-3 text-sm font-bold transition ${cycle === item.value ? "border-cyan-300 bg-cyan-300 text-slate-950" : "border-white/20 bg-white/5 text-white hover:bg-white/10"}`}>{item.label}</button>)}</div></div>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-6">
-                <p className="text-sm font-semibold text-cyan-100">Your estimated subscription</p>
-                {!validCount ? <p className="mt-4 text-sm text-amber-200">Enter a valid student count greater than zero.</p> : price === null ? <><p className="mt-4 text-2xl font-black">Custom quote</p><p className="mt-2 text-sm leading-6 text-slate-200">Schools with more than 2,000 students can speak with our team for custom pricing.</p><WhatsAppLink className="mt-5 inline-flex items-center gap-2 rounded-xl bg-cyan-300 px-5 py-3 font-bold text-slate-950">Request a quote <ArrowRight className="h-4 w-4" /></WhatsAppLink></> : <><p className="mt-4 text-4xl font-black tracking-tight text-white">{formatNaira(price)}</p><p className="mt-1 text-sm text-cyan-100">per {cycle === "monthly" ? "month" : cycle === "termly" ? "academic term" : "year"}</p><p className="mt-4 text-sm text-slate-200">Enrolment band: {tier?.min.toLocaleString("en-NG")}–{tier?.max.toLocaleString("en-NG")} students</p>{cycle === "annually" && <p className="mt-2 text-sm font-semibold text-emerald-300">Includes 10% off three termly payments.</p>}<Link href="/onboarding" className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-300 px-5 py-4 font-bold text-slate-950 transition hover:bg-cyan-200">Continue to registration <ArrowRight className="h-5 w-5" /></Link></>}
-                <p className="mt-4 text-xs leading-5 text-slate-300">Estimate only. EduTrack confirms the applicable amount before checkout. Prices are in Nigerian naira.</p>
-              </div>
-            </div>
+        <div className="mx-auto max-w-5xl px-5 py-20 sm:px-8 lg:py-24">
+          <SectionHeading eyebrow="SIMPLE BILLING" title="Use EduTrack. Pay separately for report cards." description="Your school gets access to the EduTrack platform without a monthly, termly or annual platform subscription. Report-card generation and export are charged separately for each academic term." />
+          <div className="mt-10 grid gap-5 md:grid-cols-2">
+            <article className="rounded-3xl border border-cyan-200 bg-cyan-50 p-7">
+              <h3 className="text-xl font-black text-slate-950">Platform access</h3>
+              <p className="mt-3 text-3xl font-black text-cyan-900">No subscription</p>
+              <p className="mt-3 text-sm leading-7 text-slate-700">Use the available school management features without a 7-day trial or recurring EduTrack platform subscription.</p>
+            </article>
+            <article className="rounded-3xl border border-slate-200 bg-slate-950 p-7 text-white">
+              <h3 className="text-xl font-black">Report-card billing</h3>
+              <p className="mt-3 text-2xl font-black text-cyan-300">Per academic term</p>
+              <p className="mt-3 text-sm leading-7 text-slate-200">The charge is based on active student enrolment. For each term, choose Pay Now or Pay at End of Term. Full generation/export unlocks after payment is confirmed.</p>
+            </article>
           </div>
-          <div className="mt-10 overflow-hidden rounded-2xl border border-slate-200">
-            <div className="bg-slate-950 px-5 py-4 text-white"><h3 className="font-bold">Full enrolment price list</h3><p className="mt-1 text-sm text-slate-300">Termly base prices for every supported student band.</p></div>
-            <div className="overflow-x-auto"><table className="w-full min-w-[520px] text-left text-sm"><thead className="bg-slate-100 text-slate-700"><tr><th className="px-5 py-3 font-bold">Active students</th><th className="px-5 py-3 font-bold">Per term</th><th className="px-5 py-3 font-bold">Monthly estimate</th><th className="px-5 py-3 font-bold">Annual estimate</th></tr></thead><tbody>{pricingTiers.map((item) => <tr key={item.min} className="border-t border-slate-100 even:bg-slate-50"><td className="px-5 py-3 font-semibold text-slate-800">{item.min.toLocaleString("en-NG")}–{item.max.toLocaleString("en-NG")}</td><td className="px-5 py-3 font-bold text-slate-950">{formatNaira(item.termly)}</td><td className="px-5 py-3 text-slate-700">{formatNaira(Math.ceil(item.termly / 3))}</td><td className="px-5 py-3 text-slate-700">{formatNaira(Math.round(item.termly * 3 * 0.9))}</td></tr>)}</tbody></table></div>
-            <p className="border-t border-slate-200 bg-slate-50 px-5 py-4 text-xs leading-5 text-slate-500">Monthly = one-third of the termly price, rounded up. Annual = three terms less 10%, rounded to the nearest naira. More than 2,000 students: custom pricing.</p>
-          </div>
-          <p className="mt-5 text-center text-sm text-slate-500">Every school gets access to the EduTrack platform features available to its account. The enrolment band determines subscription pricing.</p>
+          <p className="mt-6 text-center text-sm text-slate-500">School-fee collections and payments remain separate from EduTrack report-card billing. Group-managed schools continue under their existing group billing arrangement.</p>
+          <div className="mt-8 text-center"><Link href="/onboarding" className="inline-flex items-center gap-2 rounded-xl bg-cyan-700 px-7 py-4 font-bold text-white">Create your school account <ArrowRight className="h-5 w-5" /></Link></div>
         </div>
       </section>
 
@@ -213,7 +174,7 @@ export default function Home() {
         <div className="mt-9 space-y-3">{faqs.map((faq, index) => <details key={faq.question} open={index === 0} className="group rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold text-slate-900 [&::-webkit-details-marker]:hidden">{faq.question}<ChevronDown className="h-5 w-5 shrink-0 text-slate-500 transition group-open:rotate-180" /></summary><p className="mt-4 text-sm leading-7 text-slate-600">{faq.answer}</p></details>)}</div>
       </section>
 
-      <section className="bg-gradient-to-r from-cyan-800 to-blue-900 text-white"><div className="mx-auto flex max-w-7xl flex-col gap-7 px-5 py-14 sm:px-8 md:flex-row md:items-center md:justify-between lg:py-16"><div className="max-w-2xl"><h2 className="text-3xl font-black leading-tight sm:text-4xl">Your school has important work to do. Let EduTrack help organise it.</h2><p className="mt-3 leading-7 text-cyan-50">Start your guided registration today. We are ready to help you take the next step.</p></div><div className="flex shrink-0 flex-col gap-3 sm:flex-row"><Link href="/onboarding" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-4 font-bold text-cyan-900 transition hover:bg-cyan-50">Start onboarding <ArrowRight className="h-5 w-5" /></Link><WhatsAppLink className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 px-6 py-4 font-bold text-white transition hover:bg-white/10"><MessageCircle className="h-5 w-5" /> WhatsApp support</WhatsAppLink></div></div></section>
+      <section className="bg-gradient-to-r from-cyan-800 to-blue-900 text-white"><div className="mx-auto flex max-w-7xl flex-col gap-7 px-5 py-14 sm:px-8 md:flex-row md:items-center md:justify-between lg:py-16"><div className="max-w-2xl"><h2 className="text-3xl font-black leading-tight sm:text-4xl">Your school has important work to do. Let EduTrack help organise it.</h2><p className="mt-3 leading-7 text-cyan-50">Create your school account and start using EduTrack. Report-card generation and export are billed separately each academic term.</p></div><div className="flex shrink-0 flex-col gap-3 sm:flex-row"><Link href="/onboarding" className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-4 font-bold text-cyan-900 transition hover:bg-cyan-50">Start onboarding <ArrowRight className="h-5 w-5" /></Link><WhatsAppLink className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 px-6 py-4 font-bold text-white transition hover:bg-white/10"><MessageCircle className="h-5 w-5" /> WhatsApp support</WhatsAppLink></div></div></section>
       <Footer />
     </main>
   );
@@ -262,7 +223,7 @@ function SchoolCommunitySection() {
           <p className="mt-2 text-5xl font-black tracking-tight text-slate-950">
             {snapshot ? snapshot.activeSchoolCount.toLocaleString("en-NG") : "—"}
           </p>
-          <p className="mt-2 text-sm text-slate-600">Currently active paid schools and schools within their free trial.</p>
+          <p className="mt-2 text-sm text-slate-600">Schools currently using EduTrack.</p>
         </div>
         {schools.length > 0 ? (
           <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -294,9 +255,9 @@ function SchoolCommunitySection() {
         )}
         <div className="mt-10 rounded-3xl bg-slate-950 px-6 py-8 text-center text-white sm:px-10">
           <p className="text-xl font-black">Your school could be next.</p>
-          <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-300">Start with seven days to explore the platform. See how it fits your school before choosing a subscription.</p>
-          <Link href="/onboarding?trial=1" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-200">
-            Start free for 7 days <ArrowRight className="h-5 w-5" />
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-300">Create your school account and use the platform. Report-card generation and export are billed separately by academic term.</p>
+          <Link href="/onboarding" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-200">
+            Create school account <ArrowRight className="h-5 w-5" />
           </Link>
         </div>
       </div>
