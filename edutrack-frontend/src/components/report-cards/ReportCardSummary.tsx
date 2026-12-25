@@ -5,7 +5,7 @@ type GradeBand = { grade: string; minScore: number; maxScore: number; remark: st
 type Props = { summary: ReportCardSummaryType; gradingScale?: GradeBand[]; brandColor?: string };
 export default function ReportCardSummary({ summary, gradingScale = [], brandColor = "#0f766e" }: Props) {
   const rawAverage = summary.averageScore;
-  const average = rawAverage === null || rawAverage === undefined || rawAverage === "" ? null : Number(rawAverage);
+  const average = rawAverage === null || rawAverage === undefined ? null : Number(rawAverage);
   const grade = average === null || !Number.isFinite(average) ? "—" : gradingScale.find((band) => average >= band.minScore && average <= band.maxScore)?.grade || "—";
   const items = [
     { label: "Overall Average", value: average === null || !Number.isFinite(average) ? "—" : average.toFixed(1) + "%" },
