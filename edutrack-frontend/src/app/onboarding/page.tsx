@@ -17,7 +17,7 @@ const MAX_LOGO_SIZE = 2 * 1024 * 1024;
 const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const journey = [
   { title: "Your school", hint: "Create your school space", icon: GraduationCap },
-  { title: "Your school", hint: "Estimate report-card pricing", icon: Compass },
+  { title: "Student count", hint: "Estimate report-card pricing", icon: Compass },
   { title: "Your account", hint: "Secure your access", icon: ShieldCheck },
 ];
 
