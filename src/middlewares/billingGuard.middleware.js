@@ -25,6 +25,21 @@ export async function billingGuard(req, res, next) {
 
     const now = new Date();
 
+    // New report-card-only schools have platform access without a general subscription.
+    // Group billing still takes precedence, and legacy schools retain existing rules.
+    if (!school.groupId && school.billingMode === "report_card_only") {
+      req.school = school;
+      req.billing = {
+        status: "active",
+        billingMode: "report_card_only",
+        isTrial: false,
+        paymentRequired: false,
+        reportCardPaymentRequired: true,
+        daysLeft: null,
+      };
+      return next();
+    }
+
     // Group branches are billed only through their parent group. Never
     // fall back to an individual school subscription or trial for them.
     if (school.groupId) {
