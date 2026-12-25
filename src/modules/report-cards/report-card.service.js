@@ -1204,8 +1204,12 @@ export async function generateClassReportCardsBundle({
 
   // Rollout is deliberately opt-in. Until the environment flag is enabled,
   // existing schools retain the exact current full-bundle behavior.
+  const schoolBillingConfig = await School.findById(schoolId)
+    .select("billingMode")
+    .lean();
   const reportBillingEnabled =
-    process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true";
+    process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true" &&
+    schoolBillingConfig?.billingMode === "report_card_only";
   let students = classStudents;
   let bundleAccess = {
     billingEnabled: false,
