@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useReportCard } from "../../../../../../hooks/useReportCard";
 import { generateStudentPdf } from "../../../../../../lib/report-card/generateStudentPdf";
 import ReportCardTemplate from "../../../../../../components/report-cards/ReportCardTemplate";
 import DownloadPdfButton from "../../../../../../components/report-cards/DownloadpdfButton";
-import PrintButton from "../../../../../../components/report-cards/PrintButton";
+import PrintButton from "../../../../../../components/report-cards/PrintButton";\nimport { getSchoolProfile } from "../../../../../../lib/settings";\nimport type { SchoolProfile } from "../../../../../../types/settings";
 
-export default function StudentReportCardPage() {
+export default function StudentReportCardPage() {\n  const [schoolProfile, setSchoolProfile] = useState<SchoolProfile | null>(null);
   const params = useParams();
   const searchParams = useSearchParams();
 
