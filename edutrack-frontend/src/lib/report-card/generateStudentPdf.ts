@@ -354,18 +354,13 @@ function renderHeader({
     }
   }
 
-  const photoX = PAGE_WIDTH - MARGIN_X - 21 - 3;
-  const photoY = HEADER_Y + 5;
-  pdf.setFillColor("#F4F7FA");
-  pdf.setDrawColor(pdfTheme.colors.border);
-  pdf.roundedRect(photoX, photoY, 21, 22, 1.5, 1.5, "FD");
   if (reportCard.student?.photo?.startsWith("data:image/")) {
+    const photoX = PAGE_WIDTH - MARGIN_X - 21 - 3;
+    const photoY = HEADER_Y + 5;
+    pdf.setFillColor("#F4F7FA");
+    pdf.setDrawColor(pdfTheme.colors.border);
+    pdf.roundedRect(photoX, photoY, 21, 22, 1.5, 1.5, "FD");
     try { pdf.addImage(reportCard.student.photo, "AUTO", photoX + 0.5, photoY + 0.5, 20, 21, undefined, "FAST"); } catch {}
-  } else {
-    pdf.setFont(pdfFonts.bold, "bold");
-    pdf.setFontSize(6);
-    pdf.setTextColor(pdfTheme.colors.mutedText);
-    pdf.text("PHOTO", photoX + 10.5, photoY + 12, { align: "center" });
   }
 
   pdf.setTextColor(
@@ -826,19 +821,11 @@ function renderSummaryAndAttendance({
   const summary =
     reportCard.summary;
 
-  const average =
-    Number(
-      summary?.averageScore || 0
-    );
-
-  const performance =
-    getPerformanceRemark(
-      average
-    );
-
-  const gradeBand = (reportCard.gradingScale || []).find((band) => average >= band.minScore && average <= band.maxScore);
+  const average = summary?.averageScore == null ? Number.NaN : Number(summary.averageScore);
+  const performance = Number.isFinite(average) ? getPerformanceRemark(average) : "Needs Improvement";
+  const gradeBand = Number.isFinite(average) ? (reportCard.gradingScale || []).find((band) => average >= band.minScore && average <= band.maxScore) : undefined;
   const stats = [
-    { label: "Overall Average", value: `${average.toFixed(1)}%` },
+    { label: "Overall Average", value: Number.isFinite(average) ? `${average.toFixed(1)}%` : "—" },
     { label: "Overall Grade", value: gradeBand?.grade || "—" },
     { label: "Class Position", value: summary?.positionLabel || "—" },
     { label: "Class Average", value: summary?.classAverage == null ? "—" : Number(summary.classAverage).toFixed(1) },
@@ -1275,6 +1262,18 @@ function renderApproval({
     CONTENT_WIDTH,
     primaryColor
   );
+
+  const gradeSummary = (reportCard.gradingScale || [])
+    .slice()
+    .sort((a, b) => a.minScore - b.minScore)
+    .map((band) => `${band.grade}: ${band.minScore}–${band.maxScore} ${band.remark}`)
+    .join("  |  ");
+  if (gradeSummary) {
+    pdf.setFont(pdfFonts.regular, "normal");
+    pdf.setFontSize(5.2);
+    pdf.setTextColor(pdfTheme.colors.mutedText);
+    pdf.text(truncateText(pdf, gradeSummary, CONTENT_WIDTH - 12), MARGIN_X + 6, APPROVAL_Y + 12);
+  }
 
   /*
    * Teacher signature area.
