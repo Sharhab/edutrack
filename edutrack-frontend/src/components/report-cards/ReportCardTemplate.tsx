@@ -98,7 +98,14 @@ export default function ReportCardTemplate({
   const gender = student?.gender || "—";
   const sessionName = session?.name || "—";
   const termName = term?.name || "—";
-  const nextTermEndDate = (() => {\n    const value = term?.nextTermEndDate;\n    if (!value) return null;\n    const parsedDate = new Date(value);\n    if (Number.isNaN(parsedDate.getTime())) return null;\n    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsedDate);\n  })();\n  const nextTermResumptionDate = (() => {
+  const nextTermEndDate = (() => {
+    const value = term?.nextTermEndDate;
+    if (!value) return null;
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) return null;
+    return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(parsedDate);
+  })();
+  const nextTermResumptionDate = (() => {
     const value = term?.nextTermResumptionDate;
     if (!value) return null;
 
