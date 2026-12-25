@@ -28,10 +28,6 @@ type PublicTrustSnapshot = {
   schools: PublicSchool[];
 };
 
-function formatNaira(amount: number) {
-  return `₦${amount.toLocaleString("en-NG")}`;
-}
-
 const features = [
   { icon: Users, title: "Student & staff records", description: "Keep profiles, class lists, parent details and school records organised." },
   { icon: ClipboardCheck, title: "Attendance", description: "Record and review attendance without searching through paper registers." },
