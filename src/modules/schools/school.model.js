@@ -131,6 +131,13 @@ schoolStamp: {
     // BILLING (SINGLE SOURCE OF TRUTH)
     // =========================
 
+    // New schools may use report-card-only billing; absent values preserve legacy billing.
+    billingMode: {
+      type: String,
+      enum: ["subscription", "report_card_only"],
+      default: "subscription",
+    },
+
     billingStatus: {
       type: String,
       enum: [
