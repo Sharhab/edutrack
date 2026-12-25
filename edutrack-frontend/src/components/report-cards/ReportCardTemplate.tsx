@@ -1473,7 +1473,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           .report-summary-label,.report-summary-footnote { font-size:4.8px !important; }
           .report-card-approval-footer { margin-top:1mm !important; padding-top:.5mm !important; }
         }
-</style>
+`}</style>
 
       <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
         <div className="report-card-paper">
