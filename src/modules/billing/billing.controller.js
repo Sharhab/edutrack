@@ -619,6 +619,8 @@ export async function getReportBillingQuoteHandler(req, res) {
       amount: period.amount,
       currency: period.currency,
       billingCycle: period.billingCycle,
+      paymentTiming: period.paymentTiming || "pay_now",
+      dueDate: period.dueDate || null,
       status: period.status,
       invoiceNumber: period.invoiceNumber,
       paidAt: period.paidAt,

@@ -88,6 +88,7 @@ export default function ClassReportBundlePage() {
     useState<SchoolProfile | null>(null);
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
+  const [paymentTiming, setPaymentTiming] = useState<"pay_now" | "end_of_term">("pay_now");
   const [billingQuote, setBillingQuote] = useState<{
     billingPeriodId: string;
     amount: number;
@@ -95,6 +96,8 @@ export default function ClassReportBundlePage() {
     status: string;
     invoiceNumber: string;
     studentCount: number;
+    paymentTiming?: "pay_now" | "end_of_term";
+    dueDate?: string | null;
   } | null>(null);
 
   /* =========================================
@@ -164,6 +167,7 @@ console.log(
         sessionId,
         termId,
         billingCycle: "termly",
+        paymentTiming,
       });
       const payload = response.data?.data ?? response.data;
       setBillingQuote(payload);
@@ -172,7 +176,7 @@ console.log(
     } finally {
       setBillingLoading(false);
     }
-  }, [sessionId, termId]);
+  }, [sessionId, termId, paymentTiming]);
 
   const startReportBillingCheckout = useCallback(async () => {
     if (!billingQuote?.billingPeriodId) return;
@@ -482,20 +486,41 @@ const reports = bundle.reports
 
         <div className="flex flex-wrap gap-2">
           {bundle.bundleAccess?.billingEnabled && !bundle.bundleAccess.unlocked && (
-            <button
-              type="button"
-              onClick={() => void prepareReportBillingQuote()}
-              disabled={billingLoading}
-              className="rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            >
-              {billingLoading ? "Please wait..." : "View term payment"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setPaymentTiming("pay_now")}
+                aria-pressed={paymentTiming === "pay_now"}
+                className={`rounded-md border px-3 py-2 text-sm font-medium ${paymentTiming === "pay_now" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}
+              >
+                Pay Now
+              </button>
+              <button
+                type="button"
+                onClick={() => setPaymentTiming("end_of_term")}
+                aria-pressed={paymentTiming === "end_of_term"}
+                className={`rounded-md border px-3 py-2 text-sm font-medium ${paymentTiming === "end_of_term" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}
+              >
+                Pay at End of Term
+              </button>
+              <button
+                type="button"
+                onClick={() => void prepareReportBillingQuote()}
+                disabled={billingLoading}
+                className="rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              >
+                {billingLoading ? "Please wait..." : "Continue"}
+              </button>
+            </div>
           )}
-          <PrintButton />
-
-          <DownloadPdfButton
-            onClick={() => window.print()}
-          />
+          {(!bundle.bundleAccess?.billingEnabled || bundle.bundleAccess.unlocked) && (
+            <>
+              <PrintButton />
+              <DownloadPdfButton
+                onClick={() => window.print()}
+              />
+            </>
+          )}
         </div>
       </header>
 
@@ -514,6 +539,11 @@ const reports = bundle.reports
           <p className="mt-2 text-xs text-gray-500">
             This payment unlocks bulk report-card generation for this school, session and term only. Individual report previews and normal school operations remain available.
           </p>
+          {billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
+            <p className="mt-2 text-sm text-amber-700">
+              Payment scheduled for the end of this term ({new Date(billingQuote.dueDate).toLocaleDateString("en-NG")}). Full report-card generation and export remain locked until payment is confirmed.
+            </p>
+          )}
           {billingQuote.status === "paid" || billingQuote.status === "waived" ? (
             <p className="mt-3 text-sm font-medium text-green-700">This term is already settled.</p>
           ) : (
@@ -523,7 +553,7 @@ const reports = bundle.reports
               disabled={billingLoading}
               className="mt-3 rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
             >
-              {billingLoading ? "Connecting to Paystack..." : "Pay securely with Paystack"}
+              {billingLoading ? "Connecting to Paystack..." : billingQuote.paymentTiming === "end_of_term" ? "Pay early with Paystack" : "Pay securely with Paystack"}
             </button>
           )}
         </section>

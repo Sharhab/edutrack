@@ -63,6 +63,14 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
     throw new ApiError(409, "Group-managed schools must use their existing group billing arrangement");
   }
 
+  const paymentTiming = String(payload.paymentTiming || "pay_now").toLowerCase();
+  if (!["pay_now", "end_of_term"].includes(paymentTiming)) {
+    throw new ApiError(400, "Choose Pay Now or Pay at End of Term");
+  }
+  if (paymentTiming === "end_of_term" && !term.endDate) {
+    throw new ApiError(409, "Set this term's closing date before choosing Pay at End of Term");
+  }
+
   let period = await ReportBillingPeriod.findOne({ schoolId, sessionId, termId });
   if (period && ["paid", "waived"].includes(period.status)) {
     return period;
@@ -85,6 +93,8 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
       currency: "NGN",
       billingCycle: "termly",
       status: "draft",
+      paymentTiming,
+      dueDate: paymentTiming === "end_of_term" ? new Date(term.endDate) : null,
       invoiceNumber: period?.invoiceNumber || invoiceNumber(),
       pricingSnapshot: {
         studentCount,
@@ -93,6 +103,8 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
         amount: quote.amount,
         currency: "NGN",
         billingCycle: "termly",
+        paymentTiming,
+        dueDate: paymentTiming === "end_of_term" ? new Date(term.endDate) : null,
         quotedAt: new Date(),
       },
     };

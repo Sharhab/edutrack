@@ -47,6 +47,16 @@ const reportBillingPeriodSchema = new mongoose.Schema(
       default: "termly",
       required: true,
     },
+    paymentTiming: {
+      type: String,
+      enum: ["pay_now", "end_of_term"],
+      default: "pay_now",
+      required: true,
+    },
+    dueDate: {
+      type: Date,
+      default: null,
+    },
     status: {
       type: String,
       enum: ["draft", "awaiting_payment", "paid", "waived", "cancelled"],
