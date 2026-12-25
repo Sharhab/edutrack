@@ -1,90 +1,20 @@
-
 "use client";
-
 import React from "react";
-
-import type {
-  ReportCardSummary as ReportCardSummaryType,
-} from "../../types/report-card";
-
-type Props = {
-  summary: ReportCardSummaryType;
-  brandColor?: string;
-};
-
-export default function ReportCardSummary({
-  summary,
-  brandColor = "#0f766e",
-}: Props) {
-  const formatScore = (
-    value: number | string | null | undefined
-  ) => {
-    if (value === null || value === undefined || value === "") {
-      return "—";
-    }
-
-    const number = Number(value);
-
-    return Number.isFinite(number)
-      ? number.toFixed(2)
-      : String(value);
-  };
-
-  const cards = [
-    {
-      title: "Subjects Scored / Offered",
-      value: `${summary.subjectsCount ?? 0} / ${summary.subjectsOffered ?? summary.subjectsCount ?? 0}`,
-    },
-    {
-      title: "Total Score",
-      value: formatScore(summary.totalScore),
-    },
-    {
-      title: "Student Average",
-      value: formatScore(summary.averageScore),
-    },
-    {
-      title: "Position",
-      value: summary.positionLabel || "Not ranked",
-    },
-    {
-      title: "Current Class Average",
-      value: formatScore(summary.classAverage),
-    },
-    {
-      title: "Current Highest",
-      value: formatScore(summary.highestInClass),
-    },
-    {
-      title: "Current Lowest",
-      value: formatScore(summary.lowestInClass),
-    },
-    {
-      title: "Students Ranked",
-      value: summary.rankedStudents ?? "—",
-    },
+import type { ReportCardSummary as ReportCardSummaryType } from "../../types/report-card";
+type GradeBand = { grade: string; minScore: number; maxScore: number; remark: string };
+type Props = { summary: ReportCardSummaryType; gradingScale?: GradeBand[]; brandColor?: string };
+export default function ReportCardSummary({ summary, gradingScale = [], brandColor = "#0f766e" }: Props) {
+  const rawAverage = summary.averageScore;
+  const average = rawAverage === null || rawAverage === undefined ? null : Number(rawAverage);
+  const grade = average === null || !Number.isFinite(average) ? "—" : gradingScale.find((band) => average >= band.minScore && average <= band.maxScore)?.grade || "—";
+  const items = [
+    { label: "Overall Average", value: average === null || !Number.isFinite(average) ? "—" : average.toFixed(1) + "%" },
+    { label: "Overall Grade", value: grade },
+    { label: "Class Position", value: summary.positionLabel || "Not ranked" },
+    { label: "Promotion Status", value: "Pending" },
+    { label: "Previous Term", value: "—" },
   ];
-
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-      {cards.map((card) => (
-        <div
-          key={card.title}
-          className="min-w-0 rounded-md p-2 text-white"
-          style={{
-            backgroundColor: brandColor,
-            breakInside: "avoid",
-          }}
-        >
-          <p className="text-xs font-medium opacity-90">
-            {card.title}
-          </p>
-
-          <p className="mt-1 text-lg font-bold leading-tight break-words">
-            {card.value}
-          </p>
-        </div>
-      ))}
-    </div>
-  );
+  return <div className="report-summary-strip" style={{ "--report-brand": brandColor } as React.CSSProperties}>
+    {items.map((item) => <div className="report-summary-item" key={item.label}><strong>{item.value}</strong><span>{item.label}</span></div>)}
+  </div>;
 }
