@@ -23,7 +23,7 @@ export const createSubscriptionSchema = z.object({
   amount: z.number().finite().positive(),
   billingCycle: z
     .enum(["monthly", "termly", "annually", "quarterly", "yearly"])
-    .default("monthly"),
+    .default("termly"),
   status: subscriptionStatus.default("pending"),
   startsAt: dateField,
   expiresAt: dateField,
@@ -64,6 +64,6 @@ export const createInvoiceSchema = z.object({
 
 export const initializeBillingPaymentSchema = z.object({
   plan: z.enum(["starter", "growth", "premium"]),
-  billingCycle: z.enum(["monthly", "termly", "annually", "quarterly", "yearly"]),
+  billingCycle: z.enum(["termly", "annually"]),
   callbackUrl: z.string().url().optional(),
 });
