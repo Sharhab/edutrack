@@ -116,7 +116,8 @@ function mapTenantPayload(school) {
     motto:
       school.motto || "",
 
-    status: school.isActive
+    status: school.isActive ||
+      (school.billingStatus === "expired" && school.subscriptionStatus === "expired")
       ? "active"
       : "inactive",
 
@@ -153,11 +154,16 @@ function ensureTenantIsUsable(school) {
     throw new ApiError(404, "School not found");
   }
 
-  // Only deactivated or platform-suspended schools
-  // should be hidden from public tenant resolution.
+  // Billing expiry must not hide a school from its administrator:
+  // the authenticated dashboard and renewal page remain available.
+  // Explicitly blocked or otherwise deactivated schools stay hidden.
+  const expiredForBilling =
+    school.billingStatus === "expired" &&
+    school.subscriptionStatus === "expired";
+
   if (
-    !school.isActive ||
-    school.onboardingStatus === "suspended"
+    school.billingStatus === "blocked" ||
+    ((!school.isActive || school.onboardingStatus === "suspended") && !expiredForBilling)
   ) {
     throw new ApiError(404, "School page not found");
   }
@@ -256,11 +262,14 @@ export async function getPublicTenantPage(slug) {
     throw new ApiError(404, "School not found");
   }
 
-  // Hide only deactivated or platform-suspended schools.
-  // Trial and subscription expiry must NOT block public pages.
+  // Expired billing does not remove tenant identity; explicitly blocked
+  // or otherwise deactivated schools remain unavailable publicly.
+  const expiredForBilling =
+    school.billingStatus === "expired" &&
+    school.subscriptionStatus === "expired";
   if (
-    !school.isActive ||
-    school.onboardingStatus === "suspended"
+    school.billingStatus === "blocked" ||
+    ((!school.isActive || school.onboardingStatus === "suspended") && !expiredForBilling)
   ) {
     throw new ApiError(404, "School page not found");
   }
