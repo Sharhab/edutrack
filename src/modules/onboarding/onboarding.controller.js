@@ -2,8 +2,6 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "../../config/env.js";
 import {
   completeOnboarding,
-  initializeOnboardingPayment,
-  activateOnboardingTrial,
 } from "./onboarding.service.js";
 import { verifyPaystackPayment } from "../billing/paystack.service.js";
 
@@ -111,28 +109,7 @@ export async function onboardingInitializeHandler(req, res) {
     code: "PLATFORM_SUBSCRIPTION_RETIRED",
     message: "New schools do not need a platform subscription. Register through the standard school onboarding page.",
   });
-  try {
-  const data = await initializeOnboardingPayment({
-  ...req.body,
-  schoolLogoFile: req.file || null,
-});
-
-    return res.status(200).json({
-      success: true,
-      message: "Payment initialized successfully",
-      ...data,
-    });
-  } catch (err) {
-  console.error("PAYSTACK INIT ERROR:", err.response?.data || err);
-
-  return res.status(500).json({
-    success: false,
-    message: "Paystack initialization failed",
-    error: err.message,
-  });
 }
-}
-
 
 
 export async function onboardingVerifyPaymentHandler(req, res) {
