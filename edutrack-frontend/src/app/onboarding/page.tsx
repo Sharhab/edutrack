@@ -17,7 +17,7 @@ const MAX_LOGO_SIZE = 2 * 1024 * 1024;
 const ALLOWED_LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const journey = [
   { title: "Your school", hint: "Create your school space", icon: GraduationCap },
-  { title: "Your plan", hint: "Choose the right fit", icon: Compass },
+  { title: "Your school", hint: "Estimate report-card pricing", icon: Compass },
   { title: "Your account", hint: "Secure your access", icon: ShieldCheck },
 ];
 
@@ -26,17 +26,16 @@ export default function OnboardingPage() {
   const [form, setForm] = useState<OnboardingFormValues>({
     schoolName: "", slug: "", adminFirstName: "", adminLastName: "",
     adminEmail: "", phone: "", address: "", studentCount: "",
-    plan: "starter", billingCycle: "monthly", adminPassword: "", confirmPassword: "",
+    plan: "starter", billingCycle: "termly", adminPassword: "", confirmPassword: "",
   });
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const [isTrial, setIsTrial] = useState(false);
   const [schoolLogoFile, setSchoolLogoFile] = useState<File | null>(null);
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [logoError, setLogoError] = useState("");
 
-  useEffect(() => { clearTenant(); if (new URLSearchParams(window.location.search).get("trial") === "1") setIsTrial(true); }, [clearTenant]);
+  useEffect(() => { clearTenant(); }, [clearTenant]);
 
   function updateForm(field: keyof OnboardingFormValues, value: string) {
     setForm((previous) => ({ ...previous, [field]: value }));
@@ -112,25 +111,17 @@ export default function OnboardingPage() {
     payload.append("address", form.address.trim());
     payload.append("studentCount", form.studentCount);
     payload.append("plan", form.plan);
-    payload.append("billingCycle", form.billingCycle);
-    payload.append("isTrial", String(isTrial));
-    payload.append("callbackUrl", `${window.location.origin}/onboarding/success`);
+    payload.append("billingMode", "report_card_only");
+    payload.append("isTrial", "false");
     if (schoolLogoFile) payload.append("logo", schoolLogoFile);
 
     try {
       setSubmitting(true);
       setError("");
-      if (isTrial) {
-        const response = await api.post("/onboarding/trial", payload);
-        const publicUrl = response.data?.data?.publicUrl || response.data?.data?.landingPage;
-        if (!publicUrl) throw new Error("Your school was created, but its portal address was not returned.");
-        window.location.assign(publicUrl);
-        return;
-      }
-      const response = await api.post("/onboarding/paystack/initialize", payload);
-      const checkoutUrl = response.data?.authorizationUrl || response.data?.data?.authorizationUrl;
-      if (!checkoutUrl) throw new Error("We couldn't open the payment page. Please try again.");
-      window.location.assign(checkoutUrl);
+      const response = await api.post("/onboarding", payload);
+      const publicUrl = response.data?.data?.publicUrl || response.data?.data?.landingPage;
+      if (!publicUrl) throw new Error("Your school was created, but its portal address was not returned.");
+      window.location.assign(publicUrl);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) setError(err.response?.data?.message || err.message || "We couldn't complete registration. Please try again.");
       else setError(err instanceof Error ? err.message : "We couldn't complete registration. Please try again.");
@@ -150,7 +141,7 @@ export default function OnboardingPage() {
           </div>
           <p className="text-xs font-bold uppercase tracking-[0.24em] text-cyan-300">Welcome to EduTrack</p>
           <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Let’s set up your school.</h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-400">Three simple steps. We’ll guide you as you go — your progress is clear, and help is always within reach.</p>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-400">Create your school account with no upfront platform subscription. Use EduTrack normally; report-card generation is billed separately when you need it.</p>
         </header>
 
         <section className="mb-6 rounded-3xl border border-white/10 bg-white/[0.04] p-4 sm:p-5">
@@ -197,27 +188,13 @@ export default function OnboardingPage() {
             </div>
           )}
           {step === 3 && (
-            <div className="mb-5">
-              <h2 className="font-semibold">How would you like to begin?</h2>
-              <p className="mt-1 text-xs text-slate-400">Choose what feels right. You can get help if you need it.</p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                <button type="button" aria-pressed={!isTrial} onClick={() => setIsTrial(false)} className={`rounded-2xl border p-4 text-left transition ${!isTrial ? "border-cyan-300 bg-cyan-300/10" : "border-white/10 bg-white/[0.02]"}`}>
-                  <p className="text-sm font-bold">Start with a plan</p><p className="mt-1 text-xs leading-5 text-slate-400">Pay securely to unlock all school features.</p>
-                  <span className="mt-3 inline-flex rounded-full bg-cyan-300/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-200">Setup access before payment</span>
-                </button>
-                <button type="button" aria-pressed={isTrial} onClick={() => setIsTrial(true)} className={`rounded-2xl border p-4 text-left transition ${isTrial ? "border-emerald-300 bg-emerald-300/10" : "border-white/10 bg-white/[0.02]"}`}>
-                  <p className="text-sm font-bold">Explore free for 7 days</p><p className="mt-1 text-xs leading-5 text-slate-400">Try EduTrack before choosing a subscription.</p>
-                  <span className="mt-3 inline-flex rounded-full bg-emerald-300/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-200">Free trial</span>
-                </button>
-              </div>
-            </div>
-          )}
+}
           <OnboardingForm values={form} onChange={updateForm} onSubmit={submit} submitting={submitting} step={step} onNext={next} onBack={back} />
         </section>
 
         <div className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-slate-500">
           <ShieldCheck size={15} className="shrink-0" />
-          <span>Your school details are protected. Stuck? Our team can help you through every step.</span>
+          <span>No upfront subscription. No 7-day trial. Report-card charges apply only when you request report-card generation.</span>
         </div>
       </div>
     </main>
