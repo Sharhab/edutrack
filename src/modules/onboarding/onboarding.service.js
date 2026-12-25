@@ -446,9 +446,11 @@ const domain = `${slug}.edutrack.cloud`;
       ? payload.plan
       : "starter";
 
-    const isTrial =
+    const reportCardOnly = payload.billingMode === "report_card_only";
+    const isTrial = !reportCardOnly && (
       payload.isTrial === true ||
-      payload.planType === "trial";
+      payload.planType === "trial"
+    );
 
     const trialStartAt = isTrial
       ? new Date()
@@ -478,9 +480,8 @@ const domain = `${slug}.edutrack.cloud`;
         ? Math.max(0, Number(payload.studentCount))
         : 0,
 
-      billingStatus: isTrial
-        ? "trial"
-        : "pending_payment",
+      billingMode: reportCardOnly ? "report_card_only" : "subscription",
+      billingStatus: reportCardOnly ? "active" : isTrial ? "trial" : "pending_payment",
 
       trialStartAt,
       trialEndsAt,
@@ -488,13 +489,9 @@ const domain = `${slug}.edutrack.cloud`;
       subscriptionStartedAt: null,
       subscriptionExpiresAt: null,
 
-      onboardingStatus: isTrial
-        ? "active"
-        : "pending",
+      onboardingStatus: reportCardOnly || isTrial ? "active" : "pending",
 
-      subscriptionStatus: isTrial
-        ? "trial"
-        : "pending",
+      subscriptionStatus: reportCardOnly ? "inactive" : isTrial ? "trial" : "pending",
 
       isActive: true,
 
@@ -541,39 +538,23 @@ const domain = `${slug}.edutrack.cloud`;
         isActive: true,
       });
 
-    const subscription =
-      await Subscription.create({
+    let subscription = null;
+    if (!reportCardOnly) {
+      subscription = await Subscription.create({
         schoolId: school._id,
-
         plan: selectedPlan,
-
         amount: 0,
-
-        billingCycle:
-          payload.billingCycle ||
-          "monthly",
-
-        status: isTrial
-          ? "trial"
-          : "pending",
-
+        billingCycle: payload.billingCycle || "monthly",
+        status: isTrial ? "trial" : "pending",
         isTrial,
-
         trialEndsAt,
-
-        startsAt: isTrial
-          ? new Date()
-          : null,
-
+        startsAt: isTrial ? new Date() : null,
         expiresAt: null,
-
         enabledModules: [],
       });
 
-    await syncSchoolBilling(
-      school._id,
-      subscription
-    );
+      await syncSchoolBilling(school._id, subscription);
+    }
 
     await bootstrapSchoolData(
       school._id
@@ -620,15 +601,14 @@ return {
     role: adminUser.role,
   },
 
-  subscription: {
+  billingMode: school.billingMode,
+  subscription: subscription ? {
     _id: subscription._id,
     plan: subscription.plan,
     status: subscription.status,
-    isTrial:
-      subscription.isTrial,
-    trialEndsAt:
-      subscription.trialEndsAt,
-  },
+    isTrial: subscription.isTrial,
+    trialEndsAt: subscription.trialEndsAt,
+  } : null,
 
  tenantBaseUrl,
 publicUrl: tenantBaseUrl,
