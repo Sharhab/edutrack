@@ -65,7 +65,7 @@ const faqs = [
   { question: "How is report-card billing calculated?", answer: "The report-card charge is based on active student enrolment and applies separately to each academic term." },
   { question: "When do we pay for report cards?", answer: "For each academic term, choose Pay Now or Pay at End of Term. Full report-card generation and export unlock after payment is confirmed." },
   { question: "What if our school has more than 2,000 students?", answer: "Schools above 2,000 students can contact our team for a custom quote." },
-  { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details and secure account setup. No platform subscription or free trial is required. You can also contact our team for help." },
+  { question: "Will someone help us get started?", answer: "Yes. The onboarding journey guides you through school details and secure account setup. You can also contact our team for help." },
 ];
 
 function WhatsAppLink({ children, className = "" }: { children: React.ReactNode; className?: string }) {
@@ -259,7 +259,7 @@ function SchoolCommunitySection() {
         )}
         <div className="mt-10 rounded-3xl bg-slate-950 px-6 py-8 text-center text-white sm:px-10">
           <p className="text-xl font-black">Your school could be next.</p>
-          <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-300">Start with seven days to explore the platform. Create your school account and use the platform. Report-card generation and export are billed separately by academic term.</p>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-7 text-slate-300">Create your school account and use the platform. Report-card generation and export are billed separately by academic term.</p>
           <Link href="/onboarding" className="mt-5 inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-300 px-6 py-3.5 font-bold text-slate-950 transition hover:bg-cyan-200">
             Create school account <ArrowRight className="h-5 w-5" />
           </Link>
