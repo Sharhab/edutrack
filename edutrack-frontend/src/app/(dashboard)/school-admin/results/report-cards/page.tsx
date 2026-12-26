@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { CheckCircle2, CreditCard, FileText, Loader2, Search, Users } from "lucide-react";
+import { CheckCircle2, CreditCard, FileText, Loader2, Users } from "lucide-react";
 
 import {
   getSessions,
@@ -334,7 +334,7 @@ export default function ReportCardsDashboardPage() {
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p className="text-xs text-slate-400">Total termly cost</p><p className="mt-1 text-2xl font-bold">{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingSummary.amount || 0))}</p></div>
                 <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 md:col-span-1"><p className="text-xs text-slate-400">Academic period</p><p className="mt-1 font-semibold">{sessions.find((item) => item._id === selectedSession)?.name} · {terms.find((item) => item._id === selectedTerm)?.name}</p></div>
               </div>
-              {["paid", "waived"].includes(billingSummary.status) ? <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-5 w-5" /> Payment confirmed. Full term report-card generation is unlocked.</p> : <div className="mt-4 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={handlePayAndUnlock} disabled={paymentLoading || !billingSummary.billingPeriodId} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-bold text-slate-950 disabled:opacity-60">{paymentLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}{paymentLoading ? "Connecting to Paystack…" : "Pay and Unlock Full Term Reports"}</button><button type="button" onClick={() => { document.getElementById("report-card-generator")?.scrollIntoView({ behavior: "smooth", block: "center" }); setViewMode("student"); }} className="rounded-xl border border-cyan-300/40 px-4 py-3 font-semibold text-cyan-100">Generate One Free Sample</button></div>}
+              {["paid", "waived"].includes(billingSummary.status) ? <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-5 w-5" /> Payment confirmed. Full term report-card generation is unlocked.</p> : <div className="mt-4 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={handlePayAndUnlock} disabled={paymentLoading || !billingSummary.billingPeriodId} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-bold text-slate-950 disabled:opacity-60">{paymentLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}{paymentLoading ? "Connecting to Paystack…" : "Pay and Unlock Full Term Reports"}</button><button type="button" onClick={() => { document.getElementById("report-card-generator")?.scrollIntoView({ behavior: "smooth", block: "center" }); setViewMode("student"); }} className="rounded-xl border border-cyan-300/40 px-4 py-3 font-semibold text-cyan-100">Choose Student for Free Sample</button></div>}
             </>
           ) : <p className="mt-3 text-sm text-rose-300">{billingStatusError || "Select an academic session and term to calculate the report-card fee."}</p>}
           {billingStatusError && billingSummary && <p role="alert" className="mt-3 text-sm text-rose-300">{billingStatusError}</p>}
