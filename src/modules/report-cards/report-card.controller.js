@@ -27,7 +27,7 @@ export async function studentReportCardHandler(req, res) {
 
   const reportCardAccess = { previewAllowed: true, exportAllowed: true };
   const billingSchool = await School.findById(req.user?.schoolId?._id || req.user?.schoolId).select("billingMode").lean();
-  if (process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true" && billingSchool?.billingMode === "report_card_termly") {
+  if (billingSchool?.billingMode === "report_card_termly") {
     const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
     const entitlement = await ReportCardEntitlement.findOne({
       schoolId,
@@ -215,6 +215,14 @@ export async function generateClassReportCardsBundleController(
 
     totalStudents:
       data?.totalStudents ?? normalizedReports.length,
+
+    totalClassStudents: data?.totalClassStudents ?? data?.totalStudents ?? normalizedReports.length,
+
+    bundleAccess: data?.bundleAccess ?? {
+      billingEnabled: false,
+      unlocked: true,
+      isSampleBundle: false,
+    },
 
     generatedAt:
       data?.generatedAt || new Date(),
