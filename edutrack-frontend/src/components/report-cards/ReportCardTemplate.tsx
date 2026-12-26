@@ -137,6 +137,10 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
          */
 
         .report-card-page {
+          --report-brand: ${brandColor};
+          --report-brand-soft: color-mix(in srgb, var(--report-brand) 10%, white);
+          --report-brand-pale: color-mix(in srgb, var(--report-brand) 5%, white);
+          --report-brand-border: color-mix(in srgb, var(--report-brand) 32%, #cbd5e1);
           width: 100%;
           max-width: 210mm;
           min-width: 0;
@@ -179,7 +183,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           height: 27mm;
           box-sizing: border-box;
           border: 1px solid #94a3b8;
-          background: #f8fafc;
+          background: var(--report-brand-pale);
           display: flex;
           align-items: center;
           justify-content: center;
@@ -308,23 +312,23 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         }
         .report-card-header.no-passport { grid-template-columns:24mm minmax(0,1fr) !important; }
         .report-card-header.no-passport .passport-area { display:none; }
-        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid #cbd5e1; border-radius:2mm; background:#f4f7fa; }
+        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--report-brand-border); border-radius:2mm; background:#f4f7fa; }
         .passport-area img { width:100%; height:100%; object-fit:cover; }
         .passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#94a3b8; font-size:6px; font-weight:700; text-align:center; }
         .report-summary-strip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.2mm; }
-        .report-summary-metric { min-width:0; padding:1.5mm 1mm; border:1px solid #d8e2ec; border-radius:1.5mm; background:#f5f8fb; text-align:center; }
+        .report-summary-metric { min-width:0; padding:1.5mm 1mm; border:1px solid var(--report-brand-border); border-radius:1.5mm; background:var(--report-brand-pale); text-align:center; }
         .report-summary-value { display:block; font-size:11px; line-height:1.1; font-weight:800; overflow-wrap:anywhere; }
         .report-summary-label { display:block; margin-top:.7mm; color:#526579; font-size:5.8px; font-weight:700; text-transform:uppercase; }
         .report-summary-footnote { grid-column:1/-1; margin:0; color:#64748b; font-size:5.8px; text-align:right; }
-        .report-performance-analysis { margin-bottom:1.5mm; border:1px solid #cbd5e1; border-radius:1.5mm; overflow:hidden; }
+        .report-performance-analysis { margin-bottom:1.5mm; border:1px solid var(--report-brand-border); border-radius:1.5mm; overflow:hidden; }
         .report-performance-bars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1mm 3mm; padding:1.5mm 2mm; }
         .report-card-dense .report-performance-bars { grid-template-columns:repeat(3,minmax(0,1fr)); gap:0.7mm 1.5mm; padding:1mm 1.5mm; }
         .report-card-dense .report-performance-item { grid-template-columns:minmax(0,18mm) minmax(0,1fr) 7mm; gap:0.7mm; font-size:5px; }
         .report-card-dense .report-performance-track { height:1.4mm; }
         .report-performance-item { display:grid; grid-template-columns:minmax(0,35mm) minmax(0,1fr) 9mm; align-items:center; gap:1.2mm; min-width:0; font-size:5.8px; }
         .report-performance-name { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; }
-        .report-performance-track { height:2mm; overflow:hidden; border-radius:3mm; background:#e7edf4; }
-        .report-performance-fill { height:100%; border-radius:inherit; background:#168b86; }
+        .report-performance-track { height:2mm; overflow:hidden; border-radius:3mm; background:var(--report-brand-soft); }
+        .report-performance-fill { height:100%; border-radius:inherit; background:var(--report-brand); }
         .report-performance-score { text-align:right; font-weight:700; color:#334155; }
         .report-card-approval-footer { display:grid; grid-template-columns:1fr 22mm 1fr; align-items:end; gap:4mm; margin-top:2mm; padding:1.5mm 3mm 0; }
         .report-card-signature { min-width:0; text-align:center; color:#334155; font-size:6px; font-weight:700; }
@@ -333,7 +337,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .report-card-school-seal { display:flex; align-items:center; justify-content:center; min-height:16mm; }
         .report-card-school-seal img { width:16mm; height:16mm; object-fit:contain; }
         .report-subject-row-even td { background:#fff !important; }
-        .report-subject-row-odd td { background:#eef3f8 !important; }
+        .report-subject-row-odd td { background:var(--report-brand-pale) !important; }
 
 
         .report-content {
@@ -347,7 +351,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           gap: 5px;
           margin: 0 0 2mm;
           padding-bottom: 1mm;
-          border-bottom: 1px solid #cbd5e1;
+          border-bottom: 1px solid var(--report-brand-border);
         }
 
         .section-title-bar {
@@ -521,7 +525,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   align-items: center;
   justify-content: center;
   border: 1px solid;
-  background: #f8fafc;
+  background: var(--report-brand-pale);
 }
 .report-attendance-percentage strong { font-size: 13px; line-height: 1; }
 .report-attendance-percentage span {
@@ -562,7 +566,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
         .report-box {
           min-width: 0;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--report-brand-border);
           background: #fff;
           box-sizing: border-box;
           overflow: hidden;
@@ -574,9 +578,9 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           align-items: center;
           padding: 0 2.5mm;
           box-sizing: border-box;
-          background: #f8fafc;
-          border-bottom: 1px solid #cbd5e1;
-          color: ${brandColor};
+          background: color-mix(in srgb, var(--report-brand) 9%, white);
+          border-bottom: 1px solid var(--report-brand-border);
+          color: var(--report-brand);
           font-size: 7px;
           line-height: 1.2;
           font-weight: 800;
@@ -699,7 +703,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         }
 
         .grading-table th {
-          background: #f8fafc;
+          background: var(--report-brand-pale);
           color: #172033;
           font-weight: 800;
         }
@@ -856,7 +860,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           }
 
           .student-info-item {
-            border-bottom: 1px solid #cbd5e1;
+            border-bottom: 1px solid var(--report-brand-border);
           }
 
           .horizontal-section-row,
@@ -1266,8 +1270,8 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 .trait-assessment-heading {
   margin: 0;
   padding: 1.5mm;
-  background: #f8fafc;
-  border-bottom: 1px solid #cbd5e1;
+  background: var(--report-brand-pale);
+  border-bottom: 1px solid var(--report-brand-border);
   color: #0f766e;
   font-size: 7px;
   font-weight: 700;
@@ -1513,7 +1517,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           }
         }
         .report-card-page { padding:7mm 8mm; }
-        .report-card-paper { border:.6px solid #9aafc3; border-radius:2mm; padding:1.5mm; }
+        .report-card-paper { border:.6px solid var(--report-brand-border); border-radius:2mm; padding:1.5mm; }
         @media print {
           .report-card-page { padding:7mm 8mm !important; }
           .report-card-paper { border:.6px solid #9aafc3 !important; border-radius:2mm !important; padding:1.5mm !important; }
@@ -1650,7 +1654,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
 </style>
 
-      <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
+      <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount} style={{ "--report-brand": brandColor } as React.CSSProperties}>
         <div className="report-card-paper">
           {/* HEADER */}
            
