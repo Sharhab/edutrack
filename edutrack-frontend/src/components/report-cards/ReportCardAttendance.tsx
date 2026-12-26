@@ -10,7 +10,7 @@ type Props = {
 
 export default function ReportCardAttendance({
   attendance,
-  brandColor = "#7b2638",
+  brandColor = "#12395B",
 }: Props) {
   const total = Math.max(0, Number(attendance?.total ?? 0));
   const present = Math.max(0, Number(attendance?.present ?? 0));
