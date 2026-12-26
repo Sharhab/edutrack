@@ -1685,6 +1685,86 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .report-card-dense .grading-table th,
   .report-card-dense .grading-table td { font-size: 6.5px !important; padding: 0.6mm !important; }
 }
+/* Give the school identity the visual prominence shown in the approved sample. */
+.report-card-header.has-passport { grid-template-columns: 28mm minmax(0, 1fr) 22mm !important; }
+.report-card-header.no-passport { grid-template-columns: 28mm minmax(0, 1fr) !important; }
+.report-card-header .logo-area { width: 24mm !important; height: 24mm !important; min-width: 24mm !important; min-height: 24mm !important; border-width: 1px !important; }
+.report-card-header .logo-area img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+.report-card-header .school-heading { padding-left: 1mm !important; padding-right: 1mm !important; }
+.report-card-dense .report-card-header.has-passport { grid-template-columns: 27mm minmax(0, 1fr) 20mm !important; }
+.report-card-dense .report-card-header.no-passport { grid-template-columns: 27mm minmax(0, 1fr) !important; }
+.report-card-dense .report-card-header .logo-area { width: 22mm !important; height: 22mm !important; min-width: 22mm !important; min-height: 22mm !important; }
+@media print {
+  .report-card-header.has-passport { grid-template-columns: 28mm minmax(0, 1fr) 22mm !important; }
+  .report-card-header.no-passport { grid-template-columns: 28mm minmax(0, 1fr) !important; }
+  .report-card-header .logo-area { width: 24mm !important; height: 24mm !important; min-width: 24mm !important; min-height: 24mm !important; }
+  .report-card-dense .report-card-header .logo-area { width: 22mm !important; height: 22mm !important; min-width: 22mm !important; min-height: 22mm !important; }
+}
+/* The academic summary is a full-width section, not a half-width flex item. */
+.report-academic-summary,
+.report-academic-summary.summary-box {
+  display: block !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  align-self: stretch !important;
+  box-sizing: border-box !important;
+}
+.report-academic-summary > .report-box-body {
+  display: block !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+}
+.report-academic-summary .report-summary-strip {
+  display: grid !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 1.4mm !important;
+  align-items: stretch !important;
+}
+.report-academic-summary .report-summary-metric {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 12mm;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  padding: 1.5mm 1mm !important;
+}
+.report-academic-summary .report-summary-value {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 12px !important;
+  line-height: 1.1 !important;
+}
+.report-academic-summary .report-summary-label {
+  display: block;
+  width: 100%;
+  font-size: 6.5px !important;
+  line-height: 1.15 !important;
+  text-align: center;
+}
+.report-academic-summary .report-summary-footnote {
+  grid-column: 1 / -1 !important;
+  width: 100%;
+  margin: 0 !important;
+  text-align: right;
+}
+@media print {
+  .report-academic-summary,
+  .report-academic-summary.summary-box { width: 100% !important; align-self: stretch !important; }
+  .report-academic-summary .report-summary-strip { width: 100% !important; grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .report-academic-summary .report-summary-metric { min-height: 11mm; padding: 1.2mm 0.8mm !important; }
+  .report-academic-summary .report-summary-value { font-size: 11px !important; }
+  .report-academic-summary .report-summary-label { font-size: 6px !important; }
+  .report-card-dense .report-academic-summary .report-summary-metric { min-height: 9mm; padding: 0.8mm 0.5mm !important; }
+  .report-card-dense .report-academic-summary .report-summary-value { font-size: 9px !important; }
+  .report-card-dense .report-academic-summary .report-summary-label { font-size: 5.8px !important; }
+}
 `}
 
 </style>
