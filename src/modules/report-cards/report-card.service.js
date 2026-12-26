@@ -1041,6 +1041,10 @@ export async function generateClassReportSheet({
 
     const recorded = hasEnteredMarks(result);
     const score = recorded ? getRecordedScore(result) : null;
+    // Generate class-sheet grade and remark from the effective school/class
+    // grading bands, exactly as the individual report-card endpoint does.
+    // Stored Result.grade/remark can be stale or absent after a scale change.
+    const gradeResult = getGradeForScore(score, gradeBands);
 
     row.subjects.push({
       subjectName: result.subjectId?.name || "",
@@ -1052,8 +1056,8 @@ export async function generateClassReportSheet({
         : null,
       exam: isValidScore(result.exam) ? Number(result.exam) : null,
       total: score,
-      grade: result.grade || "",
-      remark: result.remark || "",
+      grade: gradeResult.grade,
+      remark: gradeResult.remark,
     });
 
     if (score !== null) {
