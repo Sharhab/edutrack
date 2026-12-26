@@ -1504,7 +1504,123 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           .report-summary-label,.report-summary-footnote { font-size:4.8px !important; }
           .report-card-approval-footer { margin-top:1mm !important; padding-top:.5mm !important; }
         }
-`}</style>
+`}
+/* Final reference-match print overrides: keep typography legible and zebra rows deterministic. */
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+
+  .report-card-page {
+    width: 210mm !important;
+    max-width: 210mm !important;
+    height: 297mm !important;
+    padding: 7mm 8mm !important;
+  }
+
+  .report-card-paper {
+    border: 0.6px solid #9aafc3 !important;
+    border-radius: 2mm !important;
+    padding: 1.5mm !important;
+  }
+
+  .report-card-header { min-height: 29mm !important; }
+  .school-name { font-size: 20px !important; line-height: 1.08 !important; }
+  .school-address, .school-contact, .school-motto { font-size: 8px !important; line-height: 1.2 !important; }
+  .report-title { font-size: 11px !important; }
+  .section-title-text { font-size: 9px !important; }
+  .student-info-label { font-size: 7px !important; }
+  .student-info-value { font-size: 8.5px !important; line-height: 1.15 !important; }
+
+  .report-summary-strip {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 1.4mm !important;
+  }
+  .report-summary-metric { padding: 1.8mm 1mm !important; }
+  .report-summary-value { font-size: 13px !important; line-height: 1.1 !important; }
+  .report-summary-label { font-size: 7px !important; line-height: 1.1 !important; }
+  .report-summary-footnote { font-size: 7px !important; }
+
+  .report-box-title {
+    min-height: 5.5mm !important;
+    padding: 0 2mm !important;
+    font-size: 8px !important;
+    line-height: 1.1 !important;
+  }
+  .report-box-body { padding: 1.5mm !important; }
+
+  .academic-section { margin-bottom: 2mm !important; }
+  .academic-table-wrapper .report-subject-table th,
+  .academic-table-wrapper .report-subject-table td {
+    padding: 1.3mm 1mm !important;
+    font-size: 8px !important;
+    line-height: 1.12 !important;
+  }
+  .academic-table-wrapper .report-subject-table thead th {
+    font-size: 8px !important;
+    font-weight: 800 !important;
+  }
+  .academic-table-wrapper .report-subject-table tbody td:nth-child(2) {
+    font-weight: 700 !important;
+  }
+  .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-even td {
+    background: #ffffff !important;
+  }
+  .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-odd td {
+    background: #eaf1f8 !important;
+  }
+
+  .horizontal-section-row,
+  .comments-row { gap: 2mm !important; margin-bottom: 2mm !important; }
+  .report-analysis-attendance-row { align-items: start !important; }
+  .report-analysis-box,
+  .attendance-box { align-self: start !important; min-height: 0 !important; }
+  .report-performance-item { font-size: 7.5px !important; }
+  .report-performance-name, .report-performance-score { font-size: 7.5px !important; }
+
+  .comment-box { height: auto !important; min-height: 17mm !important; }
+  .comment-content { padding: 1.5mm 2mm !important; }
+  .comment-label { font-size: 7px !important; }
+  .comment-text { font-size: 8px !important; line-height: 1.2 !important; }
+
+  .grading-table th, .grading-table td {
+    padding: 1mm 0.8mm !important;
+    font-size: 7.5px !important;
+    line-height: 1.12 !important;
+  }
+  .next-term-information { font-size: 8px !important; }
+  .next-term-information strong { font-size: 7px !important; }
+  .signature-label, .approval-date { font-size: 7px !important; }
+
+  /* 16–25 subjects: retain the single-page guarantee without reducing text to 4–5px. */
+  .report-card-dense .report-card-header { min-height: 25mm !important; }
+  .report-card-dense .school-name { font-size: 18px !important; }
+  .report-card-dense .school-address,
+  .report-card-dense .school-contact,
+  .report-card-dense .school-motto { font-size: 7px !important; }
+  .report-card-dense .report-content { padding: 1mm 2mm !important; }
+  .report-card-dense .section-title-text { font-size: 8px !important; }
+  .report-card-dense .student-info-label { font-size: 6.5px !important; }
+  .report-card-dense .student-info-value { font-size: 7.5px !important; }
+  .report-card-dense .academic-table-wrapper .report-subject-table th,
+  .report-card-dense .academic-table-wrapper .report-subject-table td {
+    height: 4mm !important;
+    max-height: 4mm !important;
+    padding: 0.45mm 0.6mm !important;
+    font-size: 7px !important;
+    line-height: 1.05 !important;
+  }
+  .report-card-dense .academic-table-wrapper .report-subject-table thead th { font-size: 7px !important; }
+  .report-card-dense .report-box-title { min-height: 4mm !important; font-size: 6.8px !important; }
+  .report-card-dense .report-box-body { padding: 0.8mm !important; }
+  .report-card-dense .report-summary-value { font-size: 10px !important; }
+  .report-card-dense .report-summary-label,
+  .report-card-dense .report-summary-footnote { font-size: 6px !important; }
+  .report-card-dense .comment-box { min-height: 14mm !important; }
+  .report-card-dense .comment-text { font-size: 6.8px !important; line-height: 1.08 !important; }
+  .report-card-dense .grading-table th,
+  .report-card-dense .grading-table td { font-size: 6.5px !important; padding: 0.6mm !important; }
+}
+
+</style>
 
       <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount}>
         <div className="report-card-paper">
