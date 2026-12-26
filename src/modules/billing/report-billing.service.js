@@ -132,7 +132,7 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
 
   await ReportCardEntitlement.updateOne(
     { schoolId, sessionId, termId },
-    { $setOnInsert: { schoolId, sessionId, termId, billingPeriodId: period._id, sampleLimit: 3 } },
+    { $setOnInsert: { schoolId, sessionId, termId, billingPeriodId: period._id, sampleLimit: 1 } },
     { upsert: true }
   );
 

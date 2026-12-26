@@ -475,12 +475,20 @@ const reports = bundle.reports
             Reports ready: {reports.length}
           </p>
           {bundle.bundleAccess?.billingEnabled && (
-            <p className="mt-2 text-sm text-amber-700" role="status">
-              {bundle.bundleAccess.message ||
-                (bundle.bundleAccess.unlocked
+            <div className="mt-2 space-y-1 text-sm" role="status">
+              <p className="font-medium text-amber-700">
+                {bundle.bundleAccess.unlocked
                   ? "Full class report-card access is active for this term."
-                  : `Free samples used: ${bundle.bundleAccess.sampleUsed} of ${bundle.bundleAccess.sampleLimit}. Pay to unlock all ${bundle.totalClassStudents ?? bundle.totalStudents} students.`)}
-            </p>
+                  : bundle.bundleAccess.isSampleBundle
+                    ? "You are viewing your one free sample report card for this term."
+                    : "Your one free sample report card has already been used for this term."}
+              </p>
+              {!bundle.bundleAccess.unlocked && (
+                <p className="text-gray-600">
+                  Choose Pay Now to unlock the full class bundle immediately, or Pay at End of Term to settle the report-card invoice by this term's closing date. Until payment is confirmed, only the single sample report card can be generated and exported.
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -513,7 +521,7 @@ const reports = bundle.reports
               </button>
             </div>
           )}
-          {(!bundle.bundleAccess?.billingEnabled || bundle.bundleAccess.unlocked) && (
+          {(!bundle.bundleAccess?.billingEnabled || bundle.bundleAccess.unlocked || bundle.bundleAccess.isSampleBundle) && (
             <>
               <PrintButton />
               <DownloadPdfButton
