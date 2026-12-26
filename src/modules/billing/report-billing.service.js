@@ -63,15 +63,16 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
     throw new ApiError(409, "Group-managed schools must use their existing group billing arrangement");
   }
 
-  const paymentTiming = String(payload.paymentTiming || "pay_now").toLowerCase();
+  let period = await ReportBillingPeriod.findOne({ schoolId, sessionId, termId });
+  // A dashboard status refresh must not silently change a school's existing
+  // Pay at End of Term choice while its invoice is still a draft.
+  const paymentTiming = String(payload.paymentTiming || period?.paymentTiming || "pay_now").toLowerCase();
   if (!["pay_now", "end_of_term"].includes(paymentTiming)) {
     throw new ApiError(400, "Choose Pay Now or Pay at End of Term");
   }
   if (paymentTiming === "end_of_term" && !term.endDate) {
     throw new ApiError(409, "Set this term's closing date before choosing Pay at End of Term");
   }
-
-  let period = await ReportBillingPeriod.findOne({ schoolId, sessionId, termId });
   if (period && ["paid", "waived"].includes(period.status)) {
     return period;
   }
