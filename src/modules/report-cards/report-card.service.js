@@ -85,17 +85,28 @@ function getRecordedScore(result) {
   return Number.isFinite(total) ? total : null;
 }
 
+const DEFAULT_REPORT_CARD_GRADE_BANDS = [
+  { grade: "F", minScore: 0, maxScore: 39, remark: "Fail" },
+  { grade: "E", minScore: 40, maxScore: 44, remark: "Pass" },
+  { grade: "D", minScore: 45, maxScore: 49, remark: "Fair" },
+  { grade: "C", minScore: 50, maxScore: 59, remark: "Good" },
+  { grade: "B", minScore: 60, maxScore: 69, remark: "Very Good" },
+  { grade: "A", minScore: 70, maxScore: 100, remark: "Excellent" },
+];
+
 function getGradeForScore(score, gradeBands = []) {
   if (score === null || score === undefined || !Number.isFinite(Number(score))) {
     return { grade: "", remark: "" };
   }
 
-  if (!Array.isArray(gradeBands) || gradeBands.length === 0) {
-    return { grade: "", remark: "" };
-  }
+  // Use the school's effective scale whenever configured. Preserve the
+  // established EduTrack default bands for schools that have not saved one.
+  const effectiveBands = Array.isArray(gradeBands) && gradeBands.length
+    ? gradeBands
+    : DEFAULT_REPORT_CARD_GRADE_BANDS;
 
   const value = Number(score);
-  const sortedBands = [...gradeBands].sort((a, b) => a.minScore - b.minScore);
+  const sortedBands = [...effectiveBands].sort((a, b) => a.minScore - b.minScore);
   const matchingBand = sortedBands.find(
     (band) => value >= band.minScore && value <= band.maxScore
   );
@@ -874,7 +885,7 @@ export async function generateStudentReportCard({
         nextTermResumptionDate: nextTerm?.startDate || null,
       },
 
-      gradingScale: (gradeBands || []).map((band) => ({
+      gradingScale: (gradeBands?.length ? gradeBands : DEFAULT_REPORT_CARD_GRADE_BANDS).map((band) => ({
         grade: band.grade,
         minScore: band.minScore,
         maxScore: band.maxScore,
