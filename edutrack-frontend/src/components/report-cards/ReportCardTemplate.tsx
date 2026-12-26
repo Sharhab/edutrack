@@ -312,7 +312,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         }
         .report-card-header.no-passport { grid-template-columns:24mm minmax(0,1fr) !important; }
         .report-card-header.no-passport .passport-area { display:none; }
-        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--report-brand-border); border-radius:2mm; background:#f4f7fa; }
+        .passport-area { width:21mm; height:25mm; justify-self:end; display:flex; align-items:center; justify-content:center; overflow:hidden; border:1px solid var(--report-brand-border); border-radius:2mm; background:var(--report-brand-pale); }
         .passport-area img { width:100%; height:100%; object-fit:cover; }
         .passport-placeholder { display:flex; flex-direction:column; align-items:center; gap:1mm; color:#94a3b8; font-size:6px; font-weight:700; text-align:center; }
         .report-summary-strip { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:1.2mm; }
@@ -377,14 +377,14 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           display: grid;
           grid-template-columns: 2.2fr 1.15fr 0.85fr 0.75fr 1.05fr 1.05fr;
           margin-bottom: 3.5mm;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--report-brand-border);
           box-sizing: border-box;
         }
 
         .student-info-item {
           min-width: 0;
           padding: 2mm 2.2mm;
-          border-right: 1px solid #cbd5e1;
+          border-right: 1px solid var(--report-brand-border);
           box-sizing: border-box;
         }
 
@@ -469,7 +469,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   background-color: #ffffff !important;
 }
 .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-odd > td {
-  background-color: #eaf1f8 !important;
+  background-color: var(--report-brand-pale) !important;
 }
 
 .academic-table-wrapper .report-subject-table tbody td span {
@@ -482,7 +482,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 .academic-table-wrapper .report-subject-table td {
   padding: 5px 4px;
   vertical-align: middle;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--report-brand-border);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -610,7 +610,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .comment-box {
           min-width: 0;
           height: 27mm;
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--report-brand-border);
           box-sizing: border-box;
           overflow: hidden;
         }
@@ -648,7 +648,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .writing-line {
           width: 100%;
           height: 1px;
-          background: #cbd5e1;
+          background: var(--report-brand-soft);
         }
 
         .bottom-grid {
@@ -695,7 +695,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
         .grading-table th,
         .grading-table td {
-          border: 1px solid #cbd5e1;
+          border: 1px solid var(--report-brand-border);
           padding: 1.3mm 1mm;
           text-align: center;
           font-size: 5.8px;
@@ -791,7 +791,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .report-footer {
           margin-top: 1.5mm;
           padding-top: 1.5mm;
-          border-top: 1px solid #cbd5e1;
+          border-top: 1px solid var(--report-brand-border);
         }
 
         /*
@@ -983,7 +983,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
  .next-term-resumption {
   margin-top: 2mm;
   padding: 2mm 1mm;
-  border-top: 1px solid #cbd5e1;
+  border-top: 1px solid var(--report-brand-border);
   color: #334155;
   font-size: 8px;
   line-height: 1.3;
@@ -1263,7 +1263,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
 .trait-assessment-box {
   min-width: 0;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--report-brand-border);
   overflow: hidden;
 }
 
@@ -1272,7 +1272,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   padding: 1.5mm;
   background: var(--report-brand-pale);
   border-bottom: 1px solid var(--report-brand-border);
-  color: #0f766e;
+  color: var(--report-brand);
   font-size: 7px;
   font-weight: 700;
 }
@@ -1308,7 +1308,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 .trait-teacher-comment {
   margin-top: 1.5mm;
   padding: 1.5mm;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--report-brand-border);
   font-size: 7px;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -1520,7 +1520,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
         .report-card-paper { border:.6px solid var(--report-brand-border); border-radius:2mm; padding:1.5mm; }
         @media print {
           .report-card-page { padding:7mm 8mm !important; }
-          .report-card-paper { border:.6px solid #9aafc3 !important; border-radius:2mm !important; padding:1.5mm !important; }
+          .report-card-paper { border:.6px solid var(--report-brand-border) !important; border-radius:2mm !important; padding:1.5mm !important; }
           .report-card-header.has-passport { grid-template-columns:22mm minmax(0,1fr) 21mm !important; }
           .report-card-header.no-passport { grid-template-columns:22mm minmax(0,1fr) !important; }
           .report-card-header .logo-area { width:18mm !important; height:18mm !important; }
@@ -1548,7 +1548,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   }
 
   .report-card-paper {
-    border: 0.6px solid #9aafc3 !important;
+    border: 0.6px solid var(--report-brand-border) !important;
     border-radius: 2mm !important;
     padding: 1.5mm !important;
   }
@@ -1596,7 +1596,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     background: #ffffff !important;
   }
   .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-odd > td {
-    background: #eaf1f8 !important;
+    background: var(--report-brand-pale) !important;
   }
 
   .horizontal-section-row,
@@ -1724,8 +1724,8 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     ) : (
       <div className="passport-placeholder">
         <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
-          <circle cx="24" cy="15" r="9" fill="#b6c4d2" />
-          <path d="M7 43c1-10 7-15 17-15s16 5 17 15" fill="#b6c4d2" />
+          <circle cx="24" cy="15" r="9" fill={brandColor} opacity="0.22" />
+          <path d="M7 43c1-10 7-15 17-15s16 5 17 15" fill={brandColor} opacity="0.22" />
         </svg>
         <span>PHOTO</span>
       </div>
