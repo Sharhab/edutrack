@@ -1237,7 +1237,6 @@ export async function generateClassReportCardsBundle({
   // existing schools retain the exact current full-bundle behavior.
   const billingSchool = await School.findById(schoolId).select("billingMode").lean();
   const reportBillingEnabled =
-    process.env.REPORT_CARD_TERM_BILLING_ENABLED === "true" &&
     billingSchool?.billingMode === "report_card_termly";
   let students = classStudents;
   let bundleAccess = {
