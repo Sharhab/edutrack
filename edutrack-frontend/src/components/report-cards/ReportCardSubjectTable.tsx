@@ -16,7 +16,7 @@ const formatText = (value: string | null | undefined): string =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : "—";
 
 const cellBase: React.CSSProperties = {
-  border: "1px solid color-mix(in srgb, var(--report-brand, #12395B) 32%, #cbd5e1)",
+  border: "1px solid var(--report-brand-border, #aab9c9)",
   padding: "3px 4px",
   lineHeight: 1.12,
   verticalAlign: "middle",
@@ -36,7 +36,7 @@ export default function ReportCardSubjectTable({ subjects = [], brandColor = "#1
 
   const headerCell: React.CSSProperties = {
     ...cellBase,
-    borderColor: `color-mix(in srgb, ${brandColor} 55%, #7892aa)`,
+    borderColor: "var(--report-brand-border, #aab9c9)",
     color: "#ffffff",
     backgroundColor: brandColor,
     fontSize: "8px",
@@ -83,7 +83,7 @@ export default function ReportCardSubjectTable({ subjects = [], brandColor = "#1
           {safeSubjects.length > 0 ? safeSubjects.map((subject, index) => {
             const bodyCell: React.CSSProperties = {
               ...cellBase,
-              backgroundColor: index % 2 === 0 ? "#ffffff" : `color-mix(in srgb, ${brandColor} 7%, white)`,
+              backgroundColor: index % 2 === 0 ? "#ffffff" : "var(--report-brand-pale, #f3f6f9)",
             };
             return (
               <tr key={subject._id || index} className={index % 2 === 0 ? "report-subject-row-even" : "report-subject-row-odd"}>
