@@ -92,9 +92,13 @@ console.log("PATH:", pathname);
    */
 
   if (!token && isProtected) {
-    return NextResponse.redirect(
-      new URL("/login", req.url)
-    );
+    // Super Admin accounts are intentionally excluded from the public
+    // school/staff login. Send them to the dedicated system-access page.
+    const loginPath = pathname.startsWith("/super-admin")
+      ? "/system-access"
+      : "/login";
+
+    return NextResponse.redirect(new URL(loginPath, req.url));
   }
 
   if (isProtected) {
@@ -102,8 +106,10 @@ console.log("PATH:", pathname);
       pathname.startsWith("/super-admin") &&
       role !== "super_admin"
     ) {
+      // A non-super-admin session must not be sent to the regular login
+      // page, which explicitly rejects super_admin accounts.
       return NextResponse.redirect(
-        new URL("/login", req.url)
+        new URL("/system-access", req.url)
       );
     }
 
