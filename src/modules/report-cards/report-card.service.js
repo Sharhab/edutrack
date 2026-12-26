@@ -21,6 +21,10 @@ import { getSchoolGradeBands } from "../results/grading-scale.service.js";
 import { ensureParentOwnsStudent } from "../parents/parent.guard.js";
 import { ApiError } from "../../utils/apiError.js";
 import { TraitAssessment } from "../trait-assessments/trait-assessment.model.js";
+import {
+  PSYCHOMOTOR_TRAITS,
+  AFFECTIVE_TRAITS,
+} from "../trait-assessments/trait-assessment.constants.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 /* =========================================================
    HELPERS
@@ -763,13 +767,25 @@ export async function generateStudentReportCard({
     termId: termObjectId,
   }).lean();
 
-  const traitAssessment = traitRecord
-    ? {
-        psychomotor: traitRecord.psychomotor || [],
-        affective: traitRecord.affective || [],
-        teacherComment: traitRecord.teacherComment || "",
-      }
-    : null;
+  // Always return the canonical trait rows. Missing ratings stay blank;
+  // recorded school ratings replace only their matching default rows.
+  const mergeTraitRatings = (definitions, savedRatings = []) => {
+    const savedByKey = new Map(savedRatings.map((item) => [item.traitKey, item]));
+    return definitions.map((definition) => {
+      const saved = savedByKey.get(definition.key);
+      return {
+        traitKey: definition.key,
+        traitName: definition.name,
+        rating: Number.isInteger(saved?.rating) ? saved.rating : null,
+      };
+    });
+  };
+
+  const traitAssessment = {
+    psychomotor: mergeTraitRatings(PSYCHOMOTOR_TRAITS, traitRecord?.psychomotor || []),
+    affective: mergeTraitRatings(AFFECTIVE_TRAITS, traitRecord?.affective || []),
+    teacherComment: traitRecord?.teacherComment || "",
+  };
   
   // Only subjects with a valid final total count toward the
   // student's average, subject count, and class ranking.
