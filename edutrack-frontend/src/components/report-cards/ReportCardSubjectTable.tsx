@@ -53,11 +53,11 @@ export default function ReportCardSubjectTable({ subjects = [], brandColor = "#1
         style={{ width: "100%", tableLayout: "fixed", borderCollapse: "collapse" }}
       >
         <colgroup>
-          <col style={{ width: "5%" }} />
+          <col style={{ width: "4%" }} />
           <col style={{ width: "25%" }} />
           <col style={{ width: "7%" }} />
           <col style={{ width: "7%" }} />
-          <col style={{ width: "9%" }} />
+          <col style={{ width: "10%" }} />
           <col style={{ width: "8%" }} />
           <col style={{ width: "8%" }} />
           <col style={{ width: "8%" }} />
@@ -81,13 +81,12 @@ export default function ReportCardSubjectTable({ subjects = [], brandColor = "#1
         </thead>
         <tbody>
           {safeSubjects.length > 0 ? safeSubjects.map((subject, index) => {
-            const rowBackground = index % 2 === 0 ? "#ffffff" : "#eaf1f8";
             const bodyCell: React.CSSProperties = {
               ...cellBase,
-              backgroundColor: rowBackground,
+              backgroundColor: "transparent",
             };
             return (
-              <tr key={subject._id || index}>
+              <tr key={subject._id || index} className={index % 2 === 0 ? "report-subject-row-even" : "report-subject-row-odd"}>
                 <td style={{ ...bodyCell, textAlign: "center", fontWeight: 700, whiteSpace: "nowrap" }}>{index + 1}.</td>
                 <td style={{ ...bodyCell, textAlign: "left", paddingLeft: "7px", fontWeight: 700, overflowWrap: "anywhere" }}>
                   {formatSubjectName(subject.subjectName)}

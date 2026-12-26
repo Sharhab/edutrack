@@ -457,10 +457,15 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 }
 .academic-table-wrapper .report-subject-table tbody td {
   color: #172033 !important;
-  background-color: #ffffff !important;
   opacity: 1 !important;
   visibility: visible !important;
   -webkit-text-fill-color: #172033 !important;
+}
+.academic-table-wrapper .report-subject-table tbody tr.report-subject-row-even > td {
+  background-color: #ffffff !important;
+}
+.academic-table-wrapper .report-subject-table tbody tr.report-subject-row-odd > td {
+  background-color: #eaf1f8 !important;
 }
 
 .academic-table-wrapper .report-subject-table tbody td span {
@@ -484,37 +489,13 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   color: #fff;
 }
 
+/* Column sizing is owned by the table colgroup. */
 .academic-table-wrapper .report-subject-table th:first-child,
-.academic-table-wrapper .report-subject-table td:first-child {
-  width: 23%;
-  text-align: left;
-}
-
+.academic-table-wrapper .report-subject-table td:first-child { text-align: center; }
 .academic-table-wrapper .report-subject-table th:nth-child(2),
-.academic-table-wrapper .report-subject-table th:nth-child(3),
-.academic-table-wrapper .report-subject-table th:nth-child(5),
-.academic-table-wrapper .report-subject-table th:nth-child(6),
 .academic-table-wrapper .report-subject-table td:nth-child(2),
-.academic-table-wrapper .report-subject-table td:nth-child(3),
-.academic-table-wrapper .report-subject-table td:nth-child(5),
-.academic-table-wrapper .report-subject-table td:nth-child(6) {
-  width: 9%;
-}
-
-.academic-table-wrapper .report-subject-table th:nth-child(4),
-.academic-table-wrapper .report-subject-table td:nth-child(4) {
-  width: 12%;
-}
-
-.academic-table-wrapper .report-subject-table th:nth-child(7),
-.academic-table-wrapper .report-subject-table td:nth-child(7) {
-  width: 9%;
-}
-
-.academic-table-wrapper .report-subject-table th:nth-child(8),
-.academic-table-wrapper .report-subject-table td:nth-child(8) {
-  width: 20%;
-}
+.academic-table-wrapper .report-subject-table th:last-child,
+.academic-table-wrapper .report-subject-table td:last-child { text-align: left; }
 
 @media print {
   .academic-table-wrapper .report-subject-table th,
@@ -524,7 +505,54 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     line-height: 1.15 !important;
   }
 }
-        .horizontal-section-row {
+        
+.report-attendance-summary {
+  display: grid;
+  grid-template-columns: 24mm minmax(0, 1fr);
+  align-items: center;
+  gap: 2mm;
+  padding: 1.5mm 2mm;
+  font-family: inherit;
+}
+.report-attendance-percentage {
+  min-height: 12mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid;
+  background: #f8fafc;
+}
+.report-attendance-percentage strong { font-size: 13px; line-height: 1; }
+.report-attendance-percentage span {
+  margin-top: 1mm;
+  font-size: 6px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.report-attendance-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1mm 3mm;
+}
+.report-attendance-stat {
+  display: flex;
+  justify-content: space-between;
+  gap: 1mm;
+  padding: 1mm 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 6.5px;
+  line-height: 1.15;
+}
+.report-attendance-stat strong { white-space: nowrap; }
+@media print {
+  .report-attendance-summary { padding: 1mm !important; gap: 1mm !important; }
+  .report-attendance-percentage { min-height: 10mm !important; }
+  .report-attendance-percentage strong { font-size: 10px !important; }
+  .report-attendance-stat { font-size: 6px !important; }
+}
+
+.horizontal-section-row {
           width: 100%;
           display: grid;
           grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1560,10 +1588,10 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .academic-table-wrapper .report-subject-table tbody td:nth-child(2) {
     font-weight: 700 !important;
   }
-  .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-even td {
+  .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-even > td {
     background: #ffffff !important;
   }
-  .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-odd td {
+  .academic-table-wrapper .report-subject-table tbody tr.report-subject-row-odd > td {
     background: #eaf1f8 !important;
   }
 
@@ -1805,7 +1833,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
 {/* PSYCHOMOTOR & AFFECTIVE TRAITS */}
 
-{traitAssessment && (
+{(
   <div className="trait-assessment-section">
     <div className="section-title">
       <span className="section-title-bar" />
@@ -1818,11 +1846,11 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
       {[
         {
           title: "Psychomotor Skills",
-          traits: traitAssessment.psychomotor ?? [],
+          traits: traitAssessment?.psychomotor ?? [],
         },
         {
           title: "Affective Traits",
-          traits: traitAssessment.affective ?? [],
+          traits: traitAssessment?.affective ?? [],
         },
       ].map((group) => (
         <div
@@ -1847,16 +1875,13 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
                   <tr key={trait.traitKey}>
                     <td>{trait.traitName}</td>
                     <td>
-                    {trait.rating} -{" "}
-{(
-  {
-    5: "Excellent",
-    4: "Very Good",
-    3: "Good",
-    2: "Fair",
-    1: "Needs Improvement",
-  } as Record<number, string>
-)[trait.rating] ?? "—"}
+                    {trait.rating == null ? "—" : `${trait.rating} - ${({
+  5: "Excellent",
+  4: "Very Good",
+  3: "Good",
+  2: "Fair",
+  1: "Needs Improvement",
+} as Record<number, string>)[trait.rating] ?? "—"}`}
                     </td>
                   </tr>
                 ))}
@@ -1871,7 +1896,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
       ))}
     </div>
 
-    {traitAssessment.teacherComment?.trim() && (
+    {traitAssessment?.teacherComment?.trim() && (
       <div className="trait-teacher-comment">
         <strong>Class Teacher&apos;s Trait Comment:</strong>{" "}
         {traitAssessment.teacherComment}
