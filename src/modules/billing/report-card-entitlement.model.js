@@ -31,7 +31,7 @@ const reportCardEntitlementSchema = new mongoose.Schema(
     sampleLimit: {
       type: Number,
       min: 0,
-      default: 3,
+      default: 1,
     },
     sampleStudentIds: [{
       type: mongoose.Schema.Types.ObjectId,
