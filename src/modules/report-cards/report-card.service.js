@@ -1253,11 +1253,11 @@ export async function generateClassReportCardsBundle({
     await ReportCardEntitlement.updateOne(
       { schoolId, sessionId: sessionObjectId, termId: termObjectId },
       {
+        $set: { sampleLimit: 1 },
         $setOnInsert: {
           schoolId,
           sessionId: sessionObjectId,
           termId: termObjectId,
-          sampleLimit: 1,
           sampleStudentIds: [],
           bulkGenerationUnlocked: false,
         },
