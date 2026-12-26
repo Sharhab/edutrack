@@ -1243,9 +1243,9 @@ export async function generateClassReportCardsBundle({
   let bundleAccess = {
     billingEnabled: false,
     unlocked: true,
-    sampleLimit: 3,
+    sampleLimit: 1,
     sampleUsed: 0,
-    sampleRemaining: 3,
+    sampleRemaining: 1,
     isSampleBundle: false,
   };
 
@@ -1257,7 +1257,7 @@ export async function generateClassReportCardsBundle({
           schoolId,
           sessionId: sessionObjectId,
           termId: termObjectId,
-          sampleLimit: 3,
+          sampleLimit: 1,
           sampleStudentIds: [],
           bulkGenerationUnlocked: false,
         },
@@ -1275,13 +1275,13 @@ export async function generateClassReportCardsBundle({
       bundleAccess = {
         billingEnabled: true,
         unlocked: true,
-        sampleLimit: entitlement.sampleLimit ?? 3,
+        sampleLimit: entitlement.sampleLimit ?? 1,
         sampleUsed: (entitlement.sampleStudentIds || []).length,
         sampleRemaining: 0,
         isSampleBundle: false,
       };
     } else {
-      // Reserve up to three distinct students across the whole school/term.
+      // Reserve one distinct sample student across the whole school/term.
       // Repeated bundle requests reuse the same IDs and never consume quota
       // again. The conditional update prevents concurrent requests from
       // exceeding the configured limit.
@@ -1322,7 +1322,7 @@ export async function generateClassReportCardsBundle({
       );
 
       const used = entitlement?.sampleStudentIds?.length || 0;
-      const limit = entitlement?.sampleLimit ?? 3;
+      const limit = entitlement?.sampleLimit ?? 1;
       bundleAccess = {
         billingEnabled: true,
         unlocked: false,
@@ -1331,8 +1331,8 @@ export async function generateClassReportCardsBundle({
         sampleRemaining: Math.max(0, limit - used),
         isSampleBundle: students.length > 0,
         message: students.length
-          ? "Free sample report cards for this term. Pay to unlock the full class bundle."
-          : "Your three free sample report cards have already been used for this term. Pay to unlock the full class bundle.",
+          ? "One free sample report card is available for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle."
+          : "Your one free sample report card has already been used for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle.",
       };
     }
   }
