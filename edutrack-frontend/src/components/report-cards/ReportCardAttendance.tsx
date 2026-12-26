@@ -10,7 +10,7 @@ type Props = {
 
 export default function ReportCardAttendance({
   attendance,
-  brandColor = "#7b2638",
+  brandColor = "#12395B",
 }: Props) {
   const total = Math.max(0, Number(attendance?.total ?? 0));
   const present = Math.max(0, Number(attendance?.present ?? 0));
@@ -28,7 +28,7 @@ export default function ReportCardAttendance({
 
   return (
     <div className="report-attendance-summary" style={{ color: "#172033" }}>
-      <div className="report-attendance-percentage" style={{ borderColor: `${brandColor}55` }}>
+      <div className="report-attendance-percentage" style={{ borderColor: "var(--report-brand-border, #aab9c9)" }}>
         <strong style={{ color: brandColor }}>{percentage}%</strong>
         <span>Attendance</span>
       </div>
