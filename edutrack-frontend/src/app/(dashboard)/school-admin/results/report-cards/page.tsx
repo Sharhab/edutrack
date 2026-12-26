@@ -380,7 +380,7 @@ export default function ReportCardsDashboardPage() {
         </select>
 
         <button
-          onClick={handleGenerate}
+          onClick={billingMode === "report_card_termly" && billingSummary && !["paid", "waived"].includes(billingSummary.status) && viewMode === "student" ? handleGenerateSample : handleGenerate}
           disabled={
             generating ||
             loading ||
