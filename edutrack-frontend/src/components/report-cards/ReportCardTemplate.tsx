@@ -1685,6 +1685,21 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .report-card-dense .grading-table th,
   .report-card-dense .grading-table td { font-size: 6.5px !important; padding: 0.6mm !important; }
 }
+/* Give the school identity the visual prominence shown in the approved sample. */
+.report-card-header.has-passport { grid-template-columns: 28mm minmax(0, 1fr) 22mm !important; }
+.report-card-header.no-passport { grid-template-columns: 28mm minmax(0, 1fr) !important; }
+.report-card-header .logo-area { width: 24mm !important; height: 24mm !important; min-width: 24mm !important; min-height: 24mm !important; border-width: 1px !important; }
+.report-card-header .logo-area img { width: 100% !important; height: 100% !important; object-fit: contain !important; }
+.report-card-header .school-heading { padding-left: 1mm !important; padding-right: 1mm !important; }
+.report-card-dense .report-card-header.has-passport { grid-template-columns: 27mm minmax(0, 1fr) 20mm !important; }
+.report-card-dense .report-card-header.no-passport { grid-template-columns: 27mm minmax(0, 1fr) !important; }
+.report-card-dense .report-card-header .logo-area { width: 22mm !important; height: 22mm !important; min-width: 22mm !important; min-height: 22mm !important; }
+@media print {
+  .report-card-header.has-passport { grid-template-columns: 28mm minmax(0, 1fr) 22mm !important; }
+  .report-card-header.no-passport { grid-template-columns: 28mm minmax(0, 1fr) !important; }
+  .report-card-header .logo-area { width: 24mm !important; height: 24mm !important; min-width: 24mm !important; min-height: 24mm !important; }
+  .report-card-dense .report-card-header .logo-area { width: 22mm !important; height: 22mm !important; min-width: 22mm !important; min-height: 22mm !important; }
+}
 `}
 
 </style>
