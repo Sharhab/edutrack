@@ -29,6 +29,39 @@ schoolStamp?: string;
 
 const BACKEND_URL = "https://edutrack-dpui.onrender.com";
 
+function hexToRgb(value: string) {
+  const normalized = value.replace("#", "").trim();
+  const expanded = normalized.length === 3
+    ? normalized.split("").map((part) => part + part).join("")
+    : normalized;
+  if (!/^[0-9a-fA-F]{6}$/.test(expanded)) return null;
+  return {
+    r: parseInt(expanded.slice(0, 2), 16),
+    g: parseInt(expanded.slice(2, 4), 16),
+    b: parseInt(expanded.slice(4, 6), 16),
+  };
+}
+
+function blendHex(color: string, target: string, amount: number) {
+  const sourceRgb = hexToRgb(color);
+  const targetRgb = hexToRgb(target);
+  if (!sourceRgb || !targetRgb) return target;
+  const channel = (key: "r" | "g" | "b") =>
+    Math.round(sourceRgb[key] * amount + targetRgb[key] * (1 - amount))
+      .toString(16).padStart(2, "0");
+  return `#${channel("r")}${channel("g")}${channel("b")}`;
+}
+
+function getBrandPalette(value?: string) {
+  const brand = value && hexToRgb(value) ? value : "#12395B";
+  return {
+    brand,
+    soft: blendHex(brand, "#ffffff", 0.10),
+    pale: blendHex(brand, "#ffffff", 0.05),
+    border: blendHex(brand, "#cbd5e1", 0.32),
+  };
+}
+
 function resolveSchoolLogoUrl(logoUrl?: string) {
   if (!logoUrl) return "";
 
@@ -73,6 +106,8 @@ export default function ReportCardTemplate({
   schoolStamp,
   brandColor = "#12395B",
 }: Props) {
+  const palette = getBrandPalette(brandColor);
+  const brand = palette.brand;
   const {
     student,
     session,
@@ -137,10 +172,10 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
          */
 
         .report-card-page {
-          --report-brand: ${brandColor};
-          --report-brand-soft: color-mix(in srgb, var(--report-brand) 10%, white);
-          --report-brand-pale: color-mix(in srgb, var(--report-brand) 5%, white);
-          --report-brand-border: color-mix(in srgb, var(--report-brand) 32%, #cbd5e1);
+          --report-brand: ${brand};
+          --report-brand-soft: ${palette.soft};
+          --report-brand-pale: ${palette.pale};
+          --report-brand-border: ${palette.border};
           width: 100%;
           max-width: 210mm;
           min-width: 0;
@@ -171,7 +206,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           align-items: center;
           box-sizing: border-box;
           padding: 3.5mm 4mm;
-          border-bottom: 2px solid ${brandColor};
+          border-bottom: 2px solid ${brand};
         }
         .report-card-header {
   min-height: 27mm !important;
@@ -359,7 +394,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           height: 12px;
           flex-shrink: 0;
           border-radius: 2px;
-          background: ${brandColor};
+          background: ${brand};
         }
 
         .section-title-text {
@@ -1654,7 +1689,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
 
 </style>
 
-      <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount} style={{ "--report-brand": brandColor } as React.CSSProperties}>
+      <div className={`report-card-page ${isDenseReport ? "report-card-dense" : ""}`} data-subject-count={subjectCount} style={{ "--report-brand": brand, "--report-brand-soft": palette.soft, "--report-brand-pale": palette.pale, "--report-brand-border": palette.border } as React.CSSProperties}>
         <div className="report-card-paper">
           {/* HEADER */}
            
@@ -1724,7 +1759,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
     ) : (
       <div className="passport-placeholder">
         <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
-          <circle cx="24" cy="15" r="9" fill={brandColor} opacity="0.22" />
+          <circle cx="24" cy="15" r="9" fill={brand} opacity="0.22" />
           <path d="M7 43c1-10 7-15 17-15s16 5 17 15" fill={brandColor} opacity="0.22" />
         </svg>
         <span>PHOTO</span>
@@ -1782,7 +1817,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               <div className="report-box-body">
                 <ReportCardSummary
                   summary={summary}
-                  brandColor={brandColor}
+                  brandColor={brand}
                   overallGrade={overallGrade}
                 />
               </div>
@@ -1801,7 +1836,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
               <div className="academic-table-wrapper">
                 <ReportCardSubjectTable
                   subjects={results}
-                  brandColor={brandColor}
+                  brandColor={brand}
                 />
               </div>
             </div>
@@ -1830,7 +1865,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   <div className="report-box attendance-box">
   <div className="report-box-title">Attendance Summary</div>
   <div className="report-box-body">
-    <ReportCardAttendance attendance={attendance} brandColor={brandColor} />
+    <ReportCardAttendance attendance={attendance} brandColor={brand} />
   </div>
 </div>
 </div>
