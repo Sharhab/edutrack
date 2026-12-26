@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { FileText, Loader2, Search } from "lucide-react";
+import { CheckCircle2, CreditCard, FileText, Loader2, Users } from "lucide-react";
 
 import {
   getSessions,
@@ -23,6 +23,8 @@ import type { ReportCardFilter } from "../../../../../types/report-card";
 type OptionItem = {
   _id: string;
   name: string;
+  isCurrent?: boolean;
+  sessionId?: string;
 };
 
 type Student = {
@@ -76,6 +78,11 @@ export default function ReportCardsDashboardPage() {
   const [viewMode, setViewMode] = useState<"student" | "class" | "bundle">(
     "student"
   );
+  const [billingMode, setBillingMode] = useState("");
+  const [billingSummary, setBillingSummary] = useState<any>(null);
+  const [billingStatusLoading, setBillingStatusLoading] = useState(false);
+  const [billingStatusError, setBillingStatusError] = useState("");
+  const [paymentLoading, setPaymentLoading] = useState(false);
 
   /* =========================================
      LOAD OPTIONS
@@ -93,6 +100,13 @@ export default function ReportCardsDashboardPage() {
         setSessions(s || []);
         setTerms(t || []);
         setClasses(c || []);
+        const currentSession = (s || []).find((item: OptionItem) => item.isCurrent) || (s || [])[0];
+        if (currentSession?._id) {
+          setSelectedSession(currentSession._id);
+          const sessionTerms = (t || []).filter((item: OptionItem) => !item.sessionId || String(item.sessionId) === String(currentSession._id));
+          const currentTerm = sessionTerms.find((item: OptionItem) => item.isCurrent) || sessionTerms[0];
+          if (currentTerm?._id) setSelectedTerm(currentTerm._id);
+        }
       } catch (err) {
         console.error("Failed loading options", err);
       }
@@ -101,6 +115,66 @@ export default function ReportCardsDashboardPage() {
     loadOptions();
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    api.get("/billing/current").then((response) => {
+      const payload = response.data?.data ?? response.data;
+      if (active) setBillingMode(String(payload?.billingMode || ""));
+    }).catch((err) => console.error("Failed to load billing mode", err));
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    if (billingMode !== "report_card_termly" || !selectedSession || !selectedTerm) { setBillingSummary(null); return; }
+    let active = true;
+    setBillingStatusLoading(true);
+    setBillingStatusError("");
+    api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" })
+      .then((response) => { if (active) setBillingSummary(response.data?.data ?? response.data); })
+      .catch((err) => { if (active) setBillingStatusError(err?.response?.data?.message || err?.message || "Unable to calculate this term report-card fee."); })
+      .finally(() => { if (active) setBillingStatusLoading(false); });
+    return () => { active = false; };
+  }, [billingMode, selectedSession, selectedTerm]);
+
+  const handlePayAndUnlock = async () => {
+    if (!billingSummary?.billingPeriodId || paymentLoading) return;
+    setPaymentLoading(true);
+    setBillingStatusError("");
+    try {
+      const response = await api.post("/billing/report-cards/paystack/initialize", { billingPeriodId: billingSummary.billingPeriodId, callbackUrl: window.location.href });
+      const payload = response.data?.data ?? response.data;
+      if (!payload?.authorizationUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(payload.authorizationUrl)) throw new Error("Invalid Paystack checkout link.");
+      window.location.assign(payload.authorizationUrl);
+    } catch (err: any) {
+      setBillingStatusError(err?.response?.data?.message || err?.message || "Unable to start payment.");
+      setPaymentLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const reference = params.get("reference") || params.get("trxref");
+    if (!reference || !selectedSession || !selectedTerm) return;
+    let active = true;
+    api.get("/billing/report-cards/paystack/verify/" + encodeURIComponent(reference))
+      .then(async () => {
+        const response = await api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" });
+        if (active) setBillingSummary(response.data?.data ?? response.data);
+        window.history.replaceState({}, "", window.location.pathname);
+      })
+      .catch((err) => { if (active) setBillingStatusError(err?.response?.data?.message || "Payment verification is pending. Refresh to check again."); });
+    return () => { active = false; };
+  }, [selectedSession, selectedTerm]);
+
+  const handleGenerateSample = async () => {
+    if (!selectedSession || !selectedTerm || !selectedStudent || generating) return;
+    setGenerating(true);
+    try {
+      await fetchStudentReportCard(selectedStudent, { sessionId: selectedSession, termId: selectedTerm, classId: selectedClass, studentId: selectedStudent });
+      router.push("/school-admin/results/report-cards/" + selectedStudent + "?sessionId=" + selectedSession + "&termId=" + selectedTerm);
+    } catch (err) { console.error("Sample report-card generation failed", err); }
+    finally { setGenerating(false); }
+  };
   /* =========================================
      LOAD STUDENTS
   ========================================= */
@@ -114,6 +188,7 @@ export default function ReportCardsDashboardPage() {
       }
 
       try {
+        setSelectedStudent("");
         setLoadingStudents(true);
 
         const res = await api.get(`/students/class/${selectedClass}`);
@@ -246,8 +321,28 @@ export default function ReportCardsDashboardPage() {
         </p>
       </div>
 
+      {billingMode === "report_card_termly" && (
+        <section className="rounded-2xl border border-cyan-400/30 bg-slate-950/70 p-4 text-white shadow-lg">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-300">Term report-card access</p><h2 className="mt-1 text-xl font-bold">Your school billing summary</h2><p className="mt-1 text-sm text-slate-300">Active enrolment and termly cost are checked automatically.</p></div>
+            {billingSummary && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">{billingSummary.status === "paid" || billingSummary.status === "waived" ? "PAID · FULL TERM UNLOCKED" : billingSummary.status === "awaiting_payment" ? "AWAITING PAYMENT" : "PAYMENT REQUIRED"}</span>}
+          </div>
+          {billingStatusLoading ? <p className="mt-4 text-sm text-slate-300">Checking payment and counting active students…</p> : billingSummary ? (
+            <>
+              <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p className="text-xs text-slate-400">Active students</p><p className="mt-1 flex items-center gap-2 text-2xl font-bold"><Users className="h-5 w-5 text-cyan-300" />{Number(billingSummary.studentCount || 0).toLocaleString("en-NG")}</p></div>
+                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p className="text-xs text-slate-400">Total termly cost</p><p className="mt-1 text-2xl font-bold">{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingSummary.amount || 0))}</p></div>
+                <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 md:col-span-1"><p className="text-xs text-slate-400">Academic period</p><p className="mt-1 font-semibold">{sessions.find((item) => item._id === selectedSession)?.name} · {terms.find((item) => item._id === selectedTerm)?.name}</p></div>
+              </div>
+              {["paid", "waived"].includes(billingSummary.status) ? <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-5 w-5" /> Payment confirmed. Full term report-card generation is unlocked.</p> : <div className="mt-4 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={handlePayAndUnlock} disabled={paymentLoading || !billingSummary.billingPeriodId} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-bold text-slate-950 disabled:opacity-60">{paymentLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}{paymentLoading ? "Connecting to Paystack…" : "Pay and Unlock Full Term Reports"}</button><button type="button" onClick={() => { document.getElementById("report-card-generator")?.scrollIntoView({ behavior: "smooth", block: "center" }); setViewMode("student"); }} className="rounded-xl border border-cyan-300/40 px-4 py-3 font-semibold text-cyan-100">Choose Student for Free Sample</button></div>}
+            </>
+          ) : <p className="mt-3 text-sm text-rose-300">{billingStatusError || "Select an academic session and term to calculate the report-card fee."}</p>}
+          {billingStatusError && billingSummary && <p role="alert" className="mt-3 text-sm text-rose-300">{billingStatusError}</p>}
+        </section>
+      )}
+
       {/* FILTERS */}
-      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:grid-cols-5">
+      <div id="report-card-generator" className="grid grid-cols-1 gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 md:grid-cols-5">
         <select value={selectedSession} onChange={(e) => setSelectedSession(e.target.value)}>
           <option value="">Select Session</option>
           {sessions.map((s) => (
@@ -269,6 +364,11 @@ export default function ReportCardsDashboardPage() {
           ))}
         </select>
 
+        <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} disabled={!selectedClass || loadingStudents}>
+          <option value="">{loadingStudents ? "Loading students…" : "Select Student (sample)"}</option>
+          {filteredStudents.map((student) => <option key={student._id} value={student._id}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ")} · {student.admissionNumber}</option>)}
+        </select>
+
         <select
           value={viewMode}
           onChange={(e) =>
@@ -281,7 +381,7 @@ export default function ReportCardsDashboardPage() {
         </select>
 
         <button
-          onClick={handleGenerate}
+          onClick={billingMode === "report_card_termly" && billingSummary && !["paid", "waived"].includes(billingSummary.status) && viewMode === "student" ? handleGenerateSample : handleGenerate}
           disabled={
             generating ||
             loading ||
