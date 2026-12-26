@@ -1765,6 +1765,22 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .report-card-dense .report-academic-summary .report-summary-value { font-size: 9px !important; }
   .report-card-dense .report-academic-summary .report-summary-label { font-size: 5.8px !important; }
 }
+/* Make marks easier to read, especially the CA, exam and total score columns. */
+.academic-table-wrapper .report-subject-table tbody td:nth-child(n+3):nth-child(-n+7) {
+  font-size: 8.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.1 !important;
+}
+.academic-table-wrapper .report-subject-table tbody td:nth-child(7) {
+  font-size: 9px !important;
+  font-weight: 800 !important;
+}
+@media print {
+  .academic-table-wrapper .report-subject-table tbody td:nth-child(n+3):nth-child(-n+7) { font-size: 8px !important; }
+  .academic-table-wrapper .report-subject-table tbody td:nth-child(7) { font-size: 8.5px !important; }
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(n+3):nth-child(-n+7) { font-size: 7.5px !important; font-weight: 700 !important; }
+  .report-card-dense .academic-table-wrapper .report-subject-table tbody td:nth-child(7) { font-size: 8px !important; font-weight: 800 !important; }
+}
 `}
 
 </style>
