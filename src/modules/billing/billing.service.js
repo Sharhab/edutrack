@@ -66,6 +66,23 @@ export async function syncSchoolFromSubscription(schoolId) {
 
   if (!school) return null;
 
+  // Report-card-only schools never have a platform subscription or trial.
+  // Keep their normal EduTrack workspace active; term report-card invoices
+  // are enforced separately at report-card generation/export.
+  if (school.billingMode === "report_card_termly") {
+    school.subscriptionStatus = "active";
+    school.billingStatus = "active";
+    school.trialStartAt = null;
+    school.trialEndsAt = null;
+    school.subscriptionStartedAt = null;
+    school.subscriptionExpiresAt = null;
+    school.isTrial = false;
+    school.isActive = true;
+    school.onboardingStatus = "active";
+    await school.save();
+    return school;
+  }
+
   // A newly registered paid school stays in setup-only pending state until
   // Paystack confirms payment. Do not convert this state to expired merely
   // because no active subscription exists yet.
@@ -1103,6 +1120,7 @@ export async function getCurrentBilling(schoolId) {
     billingCycle: syncedSchool.billingCycle,
     subscriptionStatus: syncedSchool.subscriptionStatus,
     billingStatus: syncedSchool.billingStatus,
+    billingMode: syncedSchool.billingMode || "legacy_subscription",
     onboardingStatus: syncedSchool.onboardingStatus,
     isActive: syncedSchool.isActive,
     isTrial,
