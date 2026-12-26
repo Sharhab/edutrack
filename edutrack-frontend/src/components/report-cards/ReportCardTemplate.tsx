@@ -1504,7 +1504,6 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           .report-summary-label,.report-summary-footnote { font-size:4.8px !important; }
           .report-card-approval-footer { margin-top:1mm !important; padding-top:.5mm !important; }
         }
-`}
 /* Final reference-match print overrides: keep typography legible and zebra rows deterministic. */
 @media print {
   @page { size: A4 portrait; margin: 0; }
@@ -1619,6 +1618,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
   .report-card-dense .grading-table th,
   .report-card-dense .grading-table td { font-size: 6.5px !important; padding: 0.6mm !important; }
 }
+`}
 
 </style>
 
