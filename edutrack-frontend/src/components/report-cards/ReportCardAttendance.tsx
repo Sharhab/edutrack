@@ -28,7 +28,7 @@ export default function ReportCardAttendance({
 
   return (
     <div className="report-attendance-summary" style={{ color: "#172033" }}>
-      <div className="report-attendance-percentage" style={{ borderColor: `${brandColor}55` }}>
+      <div className="report-attendance-percentage" style={{ borderColor: "var(--report-brand-border, #aab9c9)" }}>
         <strong style={{ color: brandColor }}>{percentage}%</strong>
         <span>Attendance</span>
       </div>
