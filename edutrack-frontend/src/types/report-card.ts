@@ -91,7 +91,7 @@ export type TermInfo = {
 export type TraitRating = {
   traitKey: string;
   traitName: string;
-  rating: number;
+  rating: number | null;
 };
 
 export type TraitAssessmentSummary = {
