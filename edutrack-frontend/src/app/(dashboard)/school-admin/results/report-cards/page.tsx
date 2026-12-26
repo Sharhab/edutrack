@@ -129,7 +129,7 @@ export default function ReportCardsDashboardPage() {
     let active = true;
     setBillingStatusLoading(true);
     setBillingStatusError("");
-    api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly", paymentTiming: "pay_now" })
+    api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" })
       .then((response) => { if (active) setBillingSummary(response.data?.data ?? response.data); })
       .catch((err) => { if (active) setBillingStatusError(err?.response?.data?.message || err?.message || "Unable to calculate this term report-card fee."); })
       .finally(() => { if (active) setBillingStatusLoading(false); });
@@ -158,7 +158,7 @@ export default function ReportCardsDashboardPage() {
     let active = true;
     api.get("/billing/report-cards/paystack/verify/" + encodeURIComponent(reference))
       .then(async () => {
-        const response = await api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly", paymentTiming: "pay_now" });
+        const response = await api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" });
         if (active) setBillingSummary(response.data?.data ?? response.data);
         window.history.replaceState({}, "", window.location.pathname);
       })
@@ -188,6 +188,7 @@ export default function ReportCardsDashboardPage() {
       }
 
       try {
+        setSelectedStudent("");
         setLoadingStudents(true);
 
         const res = await api.get(`/students/class/${selectedClass}`);
