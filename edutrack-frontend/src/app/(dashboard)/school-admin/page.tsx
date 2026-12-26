@@ -40,6 +40,7 @@ type SubscriptionData = {
   plan: string;
   billingCycle?: string;
   subscriptionStatus: string;
+  billingMode?: string;
   onboardingStatus?: string;
   billingStatus?: string;
   isActive: boolean;
@@ -383,12 +384,14 @@ const {
   )}
 </section>
       
-    <SubscriptionBanner
-  daysLeft={subscription?.daysLeft}
-  subscriptionStatus={subscription?.subscriptionStatus}
-  trialEndsAt={subscription?.trialEndsAt}
-  subscriptionExpiresAt={subscription?.subscriptionExpiresAt}
-/>
+    {subscription?.billingMode !== "report_card_termly" && (
+  <SubscriptionBanner
+    daysLeft={subscription?.daysLeft}
+    subscriptionStatus={subscription?.subscriptionStatus}
+    trialEndsAt={subscription?.trialEndsAt}
+    subscriptionExpiresAt={subscription?.subscriptionExpiresAt}
+  />
+)}
 
     {subscription?.studentPlan?.needsPlanUpgrade && (
       <StudentPlanReminder
