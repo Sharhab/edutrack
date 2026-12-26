@@ -613,7 +613,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
           align-items: center;
           padding: 0 2.5mm;
           box-sizing: border-box;
-          background: color-mix(in srgb, var(--report-brand) 9%, white);
+          background: var(--report-brand-soft);
           border-bottom: 1px solid var(--report-brand-border);
           color: var(--report-brand);
           font-size: 7px;
@@ -1760,7 +1760,7 @@ const englishSchoolName = getEnglishSchoolName(schoolName);
       <div className="passport-placeholder">
         <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true">
           <circle cx="24" cy="15" r="9" fill={brand} opacity="0.22" />
-          <path d="M7 43c1-10 7-15 17-15s16 5 17 15" fill={brandColor} opacity="0.22" />
+          <path d="M7 43c1-10 7-15 17-15s16 5 17 15" fill={brand} opacity="0.22" />
         </svg>
         <span>PHOTO</span>
       </div>
