@@ -401,9 +401,9 @@ export default function TeacherBulkEntryPage() {
     const firstLine = lines[0]?.toLowerCase() || "";
 
     const hasHeader =
-      firstLine.includes("first") &&
-      (firstLine.includes("last") ||
-        firstLine.includes("email"));
+      (firstLine.includes("first") &&
+        (firstLine.includes("last") || firstLine.includes("email"))) ||
+      (firstLine.includes("teacher") && firstLine.includes("name"));
 
     const dataLines = hasHeader
       ? lines.slice(1)
@@ -517,10 +517,6 @@ export default function TeacherBulkEntryPage() {
   function validate() {
     if (!filledRows.length) {
       return "Add or paste at least one teacher.";
-    }
-
-    if (!classes.length) {
-      return "No classes are available. Create school classes first.";
     }
 
     for (let index = 0; index < filledRows.length; index++) {
