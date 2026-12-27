@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
-import { Check, RefreshCw, Search, Users } from "lucide-react";
+import Link from "next/link";
+import { Check, RefreshCw, Search, Users, Upload } from "lucide-react";
 
 import api from "../../../../../lib/axios";
 import {
@@ -222,7 +223,7 @@ export default function FormMasterAssignmentPage() {
 
   return (
     <div className="space-y-6 p-4 md:p-6">
-      <header>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-sky-100 p-3 text-sky-700">
             <Users size={25} />
@@ -237,6 +238,10 @@ export default function FormMasterAssignmentPage() {
             </p>
           </div>
         </div>
+        <Link href="/school-admin/teachers/form-master-assignment/bulk" className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-800">
+          <Upload size={16} />
+          Bulk Import
+        </Link>
       </header>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
