@@ -802,7 +802,7 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         maritalStatus: String(row.maritalStatus || "").trim(),
         stateOfOrigin: String(row.stateOfOrigin || "").trim(),
         lga: String(row.lga || "").trim(),
-        nationality: String(row.nationality || "Nigerian").trim(),
+        nationality: String(row.nationality || "").trim(),
         employmentDate: row.employmentDate || null,
         employmentType: row.employmentType || "full_time",
         emergencyName: String(row.emergencyName || "").trim(),
