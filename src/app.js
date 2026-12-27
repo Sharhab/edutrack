@@ -93,6 +93,8 @@ app.options(/.*/, cors(corsOptions));
 
 app.use(
   express.json({
+    // Bounded allowance for legitimate assessment updates larger than the 100 KB default.
+    limit: "1mb",
     verify: (req, res, buf) => {
       const requestPath = req.originalUrl?.split("?")[0];
 
