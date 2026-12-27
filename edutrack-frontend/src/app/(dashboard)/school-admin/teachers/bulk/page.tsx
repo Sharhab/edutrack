@@ -426,17 +426,18 @@ export default function TeacherBulkEntryPage() {
           return;
         }
 
-        // Keep the supplied name intact when displayed: first token is stored
-        // as firstName and the remaining supplied text as lastName.
+        // Preserve first, middle and last names separately without dropping
+        // any part of the supplied full name.
         importedRows.push({
           ...createEmptyRow(),
           firstName: nameParts[0],
-          lastName: nameParts.slice(1).join(" "),
+          middleName: nameParts.length > 2 ? nameParts.slice(1, -1).join(" ") : "",
+          lastName: nameParts[nameParts.length - 1],
         });
       }
     } else {
       for (let index = 0; index < dataLines.length; index++) {
-        const columns = dataLines[index].split("\\t").map((column) => column.trim());
+        const columns = dataLines[index].split("\t").map((column) => column.trim());
         const normalizedGender = (value: string) => {
           const candidate = value.trim().toLowerCase();
           if (["male", "m"].includes(candidate)) return "male";
@@ -540,8 +541,12 @@ export default function TeacherBulkEntryPage() {
         return `Row ${rowNumber}: Enter a valid email or leave it blank.`;
       }
 
+      if (!row.gender) {
+        return `Row ${rowNumber}: Select Male or Female before saving.`;
+      }
+
       if (!row.classIds.length) {
-        return `Row ${rowNumber}: Select at least one class.`;
+        return `Row ${rowNumber}: Select at least one class before saving.`;
       }
     }
 
@@ -1120,16 +1125,17 @@ export default function TeacherBulkEntryPage() {
 
         <div className="rounded-lg border border-cyan-500/20 bg-cyan-500/5 p-3 text-xs leading-6 text-slate-300">
           <p className="font-semibold text-cyan-300">
-            Supported column order
+            Quick enrollment: names only
           </p>
 
-          First Name | Middle Name | Last Name | Email (optional) |
-          Phone | Qualification | Designation | Gender |
-          Date of Birth | State of Origin
+          Paste one complete teacher name per line. EduTrack keeps the first,
+          middle and last names in their correct fields. You can then complete
+          gender, class assignments and any other available details below.
 
           <p className="mt-2 text-slate-400">
-            Gender must be Male or Female. Date of birth should use
-            YYYY-MM-DD. Email may be left blank.
+            Gender and at least one class must be selected for every teacher
+            before saving. Email, phone, date of birth and other profile details
+            can remain blank.
           </p>
         </div>
 
@@ -1137,7 +1143,7 @@ export default function TeacherBulkEntryPage() {
           rows={6}
           value={pasteText}
           onChange={(event) => setPasteText(event.target.value)}
-          placeholder="Paste teacher records copied from Excel here..."
+          placeholder={"GADDAFI YUSUF\nZAINAB JIBRIL SULAIMAN\nISAH YUSUF ISHAQ"}
           className="input min-h-[140px] w-full resize-y font-mono text-xs"
         />
 
