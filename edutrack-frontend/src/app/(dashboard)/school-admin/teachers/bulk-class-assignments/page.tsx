@@ -103,7 +103,10 @@ export default function BulkTeacherClassAssignmentsPage() {
     }
     const hasReplacement = mode === "replace" && validRows.some((item) => ids(item.teacher.classIds).some((id) => !item.matchedIds.includes(id)));
     if (hasReplacement && !window.confirm("Replace mode will remove existing class assignments not listed in this import. Continue?")) return;
-    if (duplicateTeacherIds.size && !window.confirm("Some teachers appear more than once. Their rows will be processed in order, and later rows may change the earlier result. Continue?")) return;
+    if (duplicateTeacherIds.size) {
+      setError("A teacher appears more than once. Combine all their classes into one row before importing.");
+      return;
+    }
 
     setSaving(true);
     const output: ResultRow[] = [];
