@@ -109,7 +109,7 @@ function createEmptyRow(): Row {
 
     stateOfOrigin: "",
     lga: "",
-    nationality: "Nigerian",
+    nationality: "",
 
     employmentDate: "",
     employmentType: "full_time",
