@@ -5,11 +5,11 @@ import axios from "axios";
 import Link from "next/link";
 import { ArrowLeft, Loader2, RefreshCw, Upload } from "lucide-react";
 
-import api from "../../../../../../lib/axios";
-import { getClasses } from "../../../../../../lib/classes";
-import { getTeachers } from "../../../../../../lib/teachers";
-import type { ClassItem } from "../../../../../../types/class";
-import type { Teacher } from "../../../../../../types/teacher";
+import api from "../../../../../lib/axios";
+import { getClasses } from "../../../../../lib/classes";
+import { getTeachers } from "../../../../../lib/teachers";
+import type { ClassItem } from "../../../../../types/class";
+import type { Teacher } from "../../../../../types/teacher";
 
 type ImportRow = { teacherName: string; classNames: string[]; line: number };
 type ResultRow = ImportRow & { status: "updated" | "unchanged" | "failed"; message: string };
