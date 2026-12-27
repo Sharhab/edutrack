@@ -1315,7 +1315,8 @@ export default function TeacherBulkEntryPage() {
                       )
                     }
                     options={[
-                      { label: "Not provided", value: "" },\n                      { label: "Male", value: "male" },
+                      { label: "Not provided", value: "" },
+                      { label: "Male", value: "male" },
                       { label: "Female", value: "female" },
                     ]}
                   />
