@@ -782,10 +782,9 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         throw new Error("Enter a valid email address or leave it blank");
       }
 
-      const classIds = await validateClassIds(
-        row.classIds,
-        schoolId
-      );
+      const classIds = row.classIds?.length
+        ? await validateClassIds(row.classIds, schoolId)
+        : [];
 
       const status =
         row.status === "inactive" || row.isActive === false
@@ -797,7 +796,7 @@ export async function bulkUpsertTeachers(rows = [], schoolId) {
         phone,
         qualification: String(row.qualification || "").trim(),
         designation: String(row.designation || "").trim(),
-        gender: row.gender === "female" ? "female" : "male",
+        ...(row.gender === "male" || row.gender === "female" ? { gender: row.gender } : {}),
         dateOfBirth: row.dateOfBirth || null,
         address: String(row.address || "").trim(),
         maritalStatus: String(row.maritalStatus || "").trim(),
