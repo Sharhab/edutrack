@@ -79,7 +79,6 @@ export default function FormMasterAssignmentPage() {
     try {
       const rows = await getFormMasterAssignments(id);
       setAssignments(Array.isArray(rows) ? rows : []);
-      setError("");
     } catch (err) {
       setAssignments([]);
       setError(errorMessage(err));
