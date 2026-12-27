@@ -69,13 +69,23 @@ export default function FormMasterAssignmentPage() {
   const [search, setSearch] = useState("");
 
   const [loading, setLoading] = useState(true);
+  const [loadingAssignments, setLoadingAssignments] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const loadAssignments = useCallback(async (id: string) => {
-    const rows = await getFormMasterAssignments(id);
-    setAssignments(rows);
+    setLoadingAssignments(true);
+    try {
+      const rows = await getFormMasterAssignments(id);
+      setAssignments(Array.isArray(rows) ? rows : []);
+      setError("");
+    } catch (err) {
+      setAssignments([]);
+      setError(errorMessage(err));
+    } finally {
+      setLoadingAssignments(false);
+    }
   }, []);
 
   const loadPage = useCallback(async () => {
@@ -83,29 +93,48 @@ export default function FormMasterAssignmentPage() {
       setLoading(true);
       setError("");
 
-      const [sessionResponse, classRows, teacherRows] =
-        await Promise.all([
-          api.get("/sessions"),
-          getClasses(),
-          getTeachers({ search: "" }),
-        ]);
+      // Load independent reference data separately so a slow assignments
+      // endpoint cannot keep the entire admin page stuck on its loading screen.
+      const [sessionResult, classResult, teacherResult] = await Promise.allSettled([
+        api.get("/sessions"),
+        getClasses(),
+        getTeachers({ search: "" }),
+      ]);
 
-      const sessionRows: FormMasterSession[] =
-        sessionResponse.data.data || [];
+      const failures: string[] = [];
 
-      setSessions(sessionRows);
-      setClasses(classRows || []);
-      setTeachers(teacherRows || []);
+      if (sessionResult.status === "fulfilled") {
+        const data = sessionResult.value?.data?.data;
+        const sessionRows: FormMasterSession[] = Array.isArray(data) ? data : [];
+        setSessions(sessionRows);
 
-      const current =
-        sessionRows.find((session) => session.isCurrent) ||
-        sessionRows[0];
+        const current =
+          sessionRows.find((session) => session.isCurrent) || sessionRows[0];
 
-      if (current) {
-        setSessionId(current._id);
-        await loadAssignments(current._id);
+        if (current?._id) {
+          setSessionId(current._id);
+        } else {
+          setSessionId("");
+          setAssignments([]);
+        }
       } else {
-        setAssignments([]);
+        failures.push(`Sessions: ${errorMessage(sessionResult.reason)}`);
+      }
+
+      if (classResult.status === "fulfilled") {
+        setClasses(Array.isArray(classResult.value) ? classResult.value : []);
+      } else {
+        failures.push(`Classes: ${errorMessage(classResult.reason)}`);
+      }
+
+      if (teacherResult.status === "fulfilled") {
+        setTeachers(Array.isArray(teacherResult.value) ? teacherResult.value : []);
+      } else {
+        failures.push(`Teachers: ${errorMessage(teacherResult.reason)}`);
+      }
+
+      if (failures.length) {
+        setError(failures.join(" "));
       }
     } catch (err) {
       setError(errorMessage(err));
@@ -216,7 +245,7 @@ export default function FormMasterAssignmentPage() {
   if (loading) {
     return (
       <div className="p-6 text-sm text-slate-500">
-        Loading Form Master assignments...
+        Loading sessions, classes and teachers...
       </div>
     );
   }
@@ -370,7 +399,9 @@ export default function FormMasterAssignmentPage() {
               Existing Form Master Assignments
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              {assignments.length} assignment(s) for the selected session.
+              {loadingAssignments
+                ? "Loading assignments..."
+                : `${assignments.length} assignment(s) for the selected session.`}
             </p>
           </div>
 
