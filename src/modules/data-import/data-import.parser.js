@@ -14,7 +14,8 @@ const ALIASES = {
 };
 
 function normalizeHeader(value) {
-  return String(value || "").toLowerCase().replace(/[_-]/g, " ").replace(/\s+/g, " ").trim();
+  // Canonicalize headers so camelCase, spaces, underscores and punctuation match.
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 function decodeXml(value = "") {
