@@ -421,8 +421,17 @@ export default function TeacherBulkEntryPage() {
         .split("\t")
         .map((column) => column.trim());
 
-      const genderIndex = columns.findIndex((column) =>
-        ["male", "female"].includes(column.toLowerCase())
+      // Accept the full values and common spreadsheet abbreviations.
+      // Match the value wherever it appears so optional columns do not shift parsing.
+      const normalizedGender = (value: string) => {
+        const candidate = value.trim().toLowerCase();
+        if (["male", "m"].includes(candidate)) return "male";
+        if (["female", "f"].includes(candidate)) return "female";
+        return "";
+      };
+
+      const genderIndex = columns.findIndex(
+        (column) => Boolean(normalizedGender(column))
       );
 
       if (genderIndex === -1) {
@@ -475,10 +484,7 @@ export default function TeacherBulkEntryPage() {
         qualification: columns[qualificationIndex] || "",
         designation: columns[designationIndex] || "",
 
-        gender:
-          columns[genderIndex].toLowerCase() === "female"
-            ? "female"
-            : "male",
+        gender: normalizedGender(columns[genderIndex]) as Row["gender"],
 
         dateOfBirth,
         stateOfOrigin,
