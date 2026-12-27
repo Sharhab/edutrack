@@ -39,7 +39,7 @@ type Row = {
 
   classIds: string[];
 
-  gender: "male" | "female";
+  gender: "" | "male" | "female";
   address: string;
   dateOfBirth: string;
   maritalStatus: string;
@@ -102,7 +102,7 @@ function createEmptyRow(): Row {
 
     classIds: [],
 
-    gender: "male",
+    gender: "",
     address: "",
     dateOfBirth: "",
     maritalStatus: "",
@@ -415,99 +415,75 @@ export default function TeacherBulkEntryPage() {
     }
 
     const importedRows: Row[] = [];
+    const namesOnly = dataLines.every((line) => !line.includes("\\t"));
 
-    for (let index = 0; index < dataLines.length; index++) {
-      const columns = dataLines[index]
-        .split("\t")
-        .map((column) => column.trim());
+    if (namesOnly) {
+      for (let index = 0; index < dataLines.length; index++) {
+        const fullName = dataLines[index].trim().replace(/\\s+/g, " ");
+        const nameParts = fullName.split(" ").filter(Boolean);
+        if (nameParts.length < 2) {
+          setError(`Row ${index + 1}: Enter the teacher's complete name.`);
+          return;
+        }
 
-      // Accept the full values and common spreadsheet abbreviations.
-      // Match the value wherever it appears so optional columns do not shift parsing.
-      const normalizedGender = (value: string) => {
-        const candidate = value.trim().toLowerCase();
-        if (["male", "m"].includes(candidate)) return "male";
-        if (["female", "f"].includes(candidate)) return "female";
-        return "";
-      };
-
-      const genderIndex = columns.findIndex(
-        (column) => Boolean(normalizedGender(column))
-      );
-
-      if (genderIndex === -1) {
-        setError(
-          `Row ${index + 1}: Gender must be Male or Female. Check your pasted columns.`
-        );
-        return;
+        // Keep the supplied name intact when displayed: first token is stored
+        // as firstName and the remaining supplied text as lastName.
+        importedRows.push({
+          ...createEmptyRow(),
+          firstName: nameParts[0],
+          lastName: nameParts.slice(1).join(" "),
+        });
       }
-
-      if (genderIndex < 6) {
-        setError(
-          `Row ${index + 1}: Not enough columns were supplied.`
-        );
-        return;
+    } else {
+      for (let index = 0; index < dataLines.length; index++) {
+        const columns = dataLines[index].split("\\t").map((column) => column.trim());
+        const normalizedGender = (value: string) => {
+          const candidate = value.trim().toLowerCase();
+          if (["male", "m"].includes(candidate)) return "male";
+          if (["female", "f"].includes(candidate)) return "female";
+          return "";
+        };
+        const genderIndex = columns.findIndex((column) => Boolean(normalizedGender(column)));
+        if (genderIndex === -1) {
+          setError(`Row ${index + 1}: Gender must be Male or Female in tabular format. For names only, paste one full name per line.`);
+          return;
+        }
+        if (genderIndex < 6) {
+          setError(`Row ${index + 1}: Not enough columns were supplied.`);
+          return;
+        }
+        const hasEmailColumn = genderIndex >= 7;
+        const email = hasEmailColumn ? columns[3] || "" : "";
+        const phoneIndex = hasEmailColumn ? 4 : 3;
+        const qualificationIndex = hasEmailColumn ? 5 : 4;
+        const designationIndex = hasEmailColumn ? 6 : 5;
+        const dateOfBirth = columns[genderIndex + 1] || "";
+        const stateOfOrigin = columns[genderIndex + 2] || "";
+        if (dateOfBirth && !/^\\d{4}-\\d{2}-\\d{2}$/.test(dateOfBirth)) {
+          setError(`Row ${index + 1}: Invalid date of birth "${dateOfBirth}". Use YYYY-MM-DD or leave it blank.`);
+          return;
+        }
+        importedRows.push({
+          ...createEmptyRow(),
+          firstName: columns[0] || "",
+          middleName: columns[1] || "",
+          lastName: columns[2] || "",
+          email,
+          phone: columns[phoneIndex] || "",
+          qualification: columns[qualificationIndex] || "",
+          designation: columns[designationIndex] || "",
+          gender: normalizedGender(columns[genderIndex]) as Row["gender"],
+          dateOfBirth,
+          stateOfOrigin,
+        });
       }
-
-      const hasEmailColumn = genderIndex >= 7;
-
-      const email = hasEmailColumn
-        ? columns[3] || ""
-        : "";
-
-      const phoneIndex = hasEmailColumn ? 4 : 3;
-      const qualificationIndex = hasEmailColumn ? 5 : 4;
-      const designationIndex = hasEmailColumn ? 6 : 5;
-
-      const dateOfBirth = columns[genderIndex + 1] || "";
-      const stateOfOrigin = columns[genderIndex + 2] || "";
-
-      if (
-        dateOfBirth &&
-        !/^\d{4}-\d{2}-\d{2}$/.test(dateOfBirth)
-      ) {
-        setError(
-          `Row ${index + 1}: Invalid date of birth "${dateOfBirth}". Use YYYY-MM-DD or leave it blank.`
-        );
-        return;
-      }
-
-      importedRows.push({
-        ...createEmptyRow(),
-
-        firstName: columns[0] || "",
-        middleName: columns[1] || "",
-        lastName: columns[2] || "",
-
-        email,
-        phone: columns[phoneIndex] || "",
-
-        qualification: columns[qualificationIndex] || "",
-        designation: columns[designationIndex] || "",
-
-        gender: normalizedGender(columns[genderIndex]) as Row["gender"],
-
-        dateOfBirth,
-        stateOfOrigin,
-      });
     }
 
     const invalidRows = importedRows
-      .map((row, index) => ({
-        row,
-        number: index + 1,
-      }))
-      .filter(
-        ({ row }) =>
-          row.firstName.trim().length < 2 ||
-          row.lastName.trim().length < 2
-      );
-
+      .map((row, index) => ({ row, number: index + 1 }))
+      .filter(({ row }) => row.firstName.trim().length < 2 || row.lastName.trim().length < 2);
     if (invalidRows.length) {
-      setError(
-        `Rows ${invalidRows
-          .map((item) => item.number)
-          .join(", ")}: First name and last name are required.`
-      );
+      setError(`Rows ${invalidRows.map((item) => item.number).join(", ")}: Enter a complete teacher name.`);
       return;
     }
 
@@ -528,7 +504,7 @@ export default function TeacherBulkEntryPage() {
     ]);
 
     setPasteMessage(
-      `${importedRows.length} teacher(s) imported. Assign classes before saving.`
+      `${importedRows.length} teacher(s) imported. Add any available details and assign classes later if needed.`
     );
 
     setPasteText("");
@@ -604,7 +580,7 @@ export default function TeacherBulkEntryPage() {
 
       classIds: row.classIds,
 
-      gender: row.gender,
+      ...(row.gender ? { gender: row.gender } : {}),
 
       address: row.address.trim(),
       dateOfBirth: row.dateOfBirth || null,
@@ -1208,7 +1184,7 @@ export default function TeacherBulkEntryPage() {
             </h2>
 
             <p className="text-xs text-slate-400">
-              Complete teacher information and assign at least one class.
+              Paste full names now; add class assignments and other details when available.
             </p>
           </div>
 
@@ -1337,7 +1313,7 @@ export default function TeacherBulkEntryPage() {
                       )
                     }
                     options={[
-                      { label: "Male", value: "male" },
+                      { label: "Not provided", value: "" },\n                      { label: "Male", value: "male" },
                       { label: "Female", value: "female" },
                     ]}
                   />
@@ -1618,7 +1594,7 @@ export default function TeacherBulkEntryPage() {
           <p className="text-xs leading-6 text-slate-400">
             Employee IDs and secure temporary passwords are generated
             automatically by the backend. Email addresses are optional.
-            Every teacher must have at least one assigned class.
+            Teacher names can be imported without gender, email, phone, or class assignment. Add those details later when available.
           </p>
 
           <p className="mt-2 text-xs leading-6 text-cyan-300">
