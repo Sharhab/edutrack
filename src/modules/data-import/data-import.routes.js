@@ -8,7 +8,7 @@ import { previewSmartStudentImport, executeSmartStudentImportHandler } from "./d
 const router = express.Router();
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  limits: { fileSize: 25 * 1024 * 1024, files: 1 },
   fileFilter: (req, file, callback) => {
     const extension = file.originalname.toLowerCase().split(".").pop();
     const allowed = ["csv", "xlsx", "docx"].includes(extension);
