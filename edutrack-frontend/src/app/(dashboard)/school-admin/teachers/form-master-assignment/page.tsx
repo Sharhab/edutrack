@@ -31,30 +31,33 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong.";
 }
 
-function sessionName(value: FormMasterAssignment["sessionId"]) {
-  return typeof value === "string" ? value : value.name;
+function sessionName(value: FormMasterAssignment["sessionId"] | null | undefined) {
+  if (!value) return "Session unavailable";
+  return typeof value === "string" ? value : value.name || "Session unavailable";
 }
 
-function className(value: FormMasterAssignment["classId"]) {
-  return typeof value === "string" ? value : value.name;
+function className(value: FormMasterAssignment["classId"] | null | undefined) {
+  if (!value) return "Class unavailable";
+  return typeof value === "string" ? value : value.name || "Class unavailable";
 }
 
-function teacherName(value: FormMasterAssignment["teacherId"]) {
+function teacherName(value: FormMasterAssignment["teacherId"] | null | undefined) {
+  if (!value) return "Teacher details unavailable";
   if (typeof value === "string") return value;
 
   const user = value.userId;
 
   return user
-    ? `${user.firstName} ${user.lastName}`.trim()
+    ? `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Teacher details unavailable"
     : "Teacher details unavailable";
 }
 
-function teacherId(value: FormMasterAssignment["teacherId"]) {
-  return typeof value === "string" ? value : value._id;
+function teacherId(value: FormMasterAssignment["teacherId"] | null | undefined) {
+  return !value ? "" : typeof value === "string" ? value : value._id || "";
 }
 
-function classId(value: FormMasterAssignment["classId"]) {
-  return typeof value === "string" ? value : value._id;
+function classId(value: FormMasterAssignment["classId"] | null | undefined) {
+  return !value ? "" : typeof value === "string" ? value : value._id || "";
 }
 
 export default function FormMasterAssignmentPage() {
@@ -174,13 +177,14 @@ export default function FormMasterAssignmentPage() {
 
     if (!query) return assignments;
 
-    return assignments.filter((assignment) =>
-      `${className(assignment.classId)} ${teacherName(
+    return assignments.filter((assignment) => {
+      if (!assignment) return false;
+      return `${className(assignment.classId)} ${teacherName(
         assignment.teacherId
       )}`
         .toLowerCase()
-        .includes(query)
-    );
+        .includes(query);
+    });
   }, [assignments, search]);
 
   async function handleAssign() {
@@ -203,7 +207,7 @@ export default function FormMasterAssignmentPage() {
     }
 
     const existing = assignments.find(
-      (item) => classId(item.classId) === selectedClass
+      (item) => item && classId(item.classId) === selectedClass
     );
 
     try {
