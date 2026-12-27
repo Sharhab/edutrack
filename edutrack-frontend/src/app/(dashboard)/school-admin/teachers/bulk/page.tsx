@@ -415,11 +415,11 @@ export default function TeacherBulkEntryPage() {
     }
 
     const importedRows: Row[] = [];
-    const namesOnly = dataLines.every((line) => !line.includes("\\t"));
+    const namesOnly = dataLines.every((line) => !line.includes("\t"));
 
     if (namesOnly) {
       for (let index = 0; index < dataLines.length; index++) {
-        const fullName = dataLines[index].trim().replace(/\\s+/g, " ");
+        const fullName = dataLines[index].trim().replace(/\s+/g, " ");
         const nameParts = fullName.split(" ").filter(Boolean);
         if (nameParts.length < 2) {
           setError(`Row ${index + 1}: Enter the teacher's complete name.`);
