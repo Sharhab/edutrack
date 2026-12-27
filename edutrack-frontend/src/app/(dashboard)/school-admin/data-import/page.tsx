@@ -178,7 +178,10 @@ export default function SmartDataImportPage() {
       const body = new FormData();
       body.append("columnMapping", JSON.stringify(columnMapping));
       body.append("file", file);
-      const response = await api.post("/data-import/students/preview", body);
+      // Let the browser set the multipart boundary. Avoid the shared Axios JSON default.
+      const response = await api.post("/data-import/students/preview", body, {
+        headers: { "Content-Type": undefined },
+      });
       setRows(response.data.data.rows || []);
       setSummary(response.data.data);
       setHeaders(response.data.data.headers || []);
