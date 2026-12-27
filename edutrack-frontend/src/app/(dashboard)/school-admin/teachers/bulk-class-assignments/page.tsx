@@ -7,7 +7,7 @@ import { ArrowLeft, Loader2, RefreshCw, Upload } from "lucide-react";
 
 import api from "../../../../../../lib/axios";
 import { getClasses } from "../../../../../../lib/classes";
-import { getTeachers, updateTeacher } from "../../../../../../lib/teachers";
+import { getTeachers } from "../../../../../../lib/teachers";
 import type { ClassItem } from "../../../../../../types/class";
 import type { Teacher } from "../../../../../../types/teacher";
 
@@ -119,7 +119,7 @@ export default function BulkTeacherClassAssignmentsPage() {
         continue;
       }
       try {
-        await updateTeacher(item.teacher._id, { classIds: nextIds } as any);
+        await api.put(`/teachers/${item.teacher._id}`, { classIds: nextIds });
         output.push({ ...item.row, status: "updated", message: mode === "add" ? "Classes added; existing assignments retained." : "Class assignments replaced." });
       } catch (err) {
         output.push({ ...item.row, status: "failed", message: errorText(err) });
