@@ -108,7 +108,7 @@ const teacherSchema = new mongoose.Schema(
     gender: {
       type: String,
       enum: ["male", "female"],
-      default: "male",
+      default: null,
     },
 
     dateOfBirth: {
@@ -157,7 +157,7 @@ const teacherSchema = new mongoose.Schema(
 
     nationality: {
       type: String,
-      default: "Nigerian",
+      default: "",
       trim: true,
     },
 
