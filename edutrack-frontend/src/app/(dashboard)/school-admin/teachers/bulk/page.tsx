@@ -3,6 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
   Plus,
   Trash2,
@@ -844,15 +845,24 @@ export default function TeacherBulkEntryPage() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadOptions()}
-          disabled={fetching || loading}
-          className="btn-secondary inline-flex items-center justify-center gap-2"
-        >
-          <RefreshCw size={16} />
-          Refresh Classes
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/school-admin/teachers/bulk-class-assignments"
+            className="btn-secondary inline-flex items-center justify-center gap-2"
+          >
+            <Users size={16} />
+            Bulk Class Assignments
+          </Link>
+          <button
+            type="button"
+            onClick={() => void loadOptions()}
+            disabled={fetching || loading}
+            className="btn-secondary inline-flex items-center justify-center gap-2"
+          >
+            <RefreshCw size={16} />
+            Refresh Classes
+          </button>
+        </div>
       </div>
 
       {/* ACCOUNT SECURITY INFORMATION */}
