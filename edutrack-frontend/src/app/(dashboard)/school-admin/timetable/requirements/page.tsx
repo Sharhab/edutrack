@@ -356,8 +356,8 @@ export default function TimetableRequirementsPage() {
     }
   }
 
-  async function loadRequirements() {
-    if (!sessionId || !termId) return;
+  async function loadRequirements(): Promise<Requirement[]> {
+    if (!sessionId || !termId) return [];
 
     try {
       setLoadingRequirements(true);
@@ -375,11 +375,13 @@ export default function TimetableRequirementsPage() {
       ]);
 
       setRequirements(requirementList);
+      return requirementList;
     } catch (err: any) {
       setError(
         err?.response?.data?.message ||
           "Failed to load timetable requirements."
       );
+      return [];
     } finally {
       setLoadingRequirements(false);
     }
@@ -497,9 +499,7 @@ export default function TimetableRequirementsPage() {
           teacherId: row.teacherId,
           periodsPerWeek: Number(row.periodsPerWeek),
           allowDoublePeriod: Boolean(row.allowDoublePeriod),
-          maxConsecutivePeriods: Number(
-            row.maxConsecutivePeriods
-          ),
+          maxConsecutivePeriods: Number(row.maxConsecutivePeriods),
           isActive: Boolean(row.isActive),
         })),
       };
@@ -509,8 +509,6 @@ export default function TimetableRequirementsPage() {
         payload
       );
 
-      // The API responds with { success, data: { total, created, skipped, failed, errors } }.
-      // Unwrap defensively so a nested response never becomes a false "0 created" success.
       const result =
         response?.data?.data?.data ||
         response?.data?.data ||
@@ -521,34 +519,48 @@ export default function TimetableRequirementsPage() {
       const failed = Number(result.failed ?? 0);
       const total = Number(result.total ?? rows.length);
 
-      if (created > 0) {
+      // Confirm persistence by reading the selected session/term back
+      // from the API before telling the administrator that saving worked.
+      const savedRequirements = await loadRequirements();
+      const isConfirmed = (row: RequirementRow) =>
+        savedRequirements.some((item) =>
+          getId(item.sessionId) === sessionId &&
+          getId(item.termId) === termId &&
+          getId(item.classId) === row.classId &&
+          getId(item.subjectId) === row.subjectId &&
+          getId(item.teacherId) === row.teacherId
+        );
+
+      const confirmedCount = payload.requirements.filter(isConfirmed).length;
+      const missingCount = payload.requirements.length - confirmedCount;
+
+      if (confirmedCount === payload.requirements.length && failed === 0) {
+        const newlyCreated = Math.min(created, confirmedCount);
+        const alreadyPresent = Math.max(
+          skipped,
+          confirmedCount - newlyCreated
+        );
         const summary = [
-          `${created} of ${total} requirement(s) created`,
-          skipped > 0 ? `${skipped} already existed and were skipped` : "",
-          failed > 0 ? `${failed} failed` : "",
-        ].filter(Boolean).join(". ");
-        setSuccess(`Save completed: ${summary}.`);
-        if (created === total && skipped === 0 && failed === 0) {
-          setRows([{ ...emptyRow }]);
-        }
-      } else if (failed > 0) {
+          newlyCreated > 0
+            ? `${newlyCreated} requirement(s) saved`
+            : "",
+          alreadyPresent > 0
+            ? `${alreadyPresent} requirement(s) were already saved`
+            : "",
+        ].filter(Boolean).join("; ");
+
+        setSuccess(
+          `Verified: ${summary || `${confirmedCount} requirement(s) are saved`} and loaded from the database.`
+        );
+        setRows([{ ...emptyRow }]);
+      } else {
         const details = Array.isArray(result.errors)
           ? result.errors.map((item: any) => item.message).filter(Boolean).join(" ")
           : "";
         setError(
-          `No requirements were saved. ${failed} row(s) failed validation.${details ? ` ${details}` : " Review the selected class, subject and teacher assignments, then try again."}`
-        );
-      } else if (skipped > 0) {
-        setError(
-          `No new requirements were created. All ${skipped} submitted row(s) already exist for this session and term.`
-        );
-      } else {
-        setError(
-          "The server did not confirm that any requirements were created. Your entries have been kept; refresh the existing requirements list and try again."
+          `Save not confirmed: ${confirmedCount} of ${total} submitted requirement(s) were found after refreshing; ${missingCount} are missing and ${failed} failed. ${details || "Your entries have been kept so you can retry."}`
         );
       }
-
-      await loadRequirements();
     } catch (err: any) {
       const responseData = err?.response?.data;
 
@@ -561,14 +573,13 @@ export default function TimetableRequirementsPage() {
       } else {
         setError(
           responseData?.message ||
-            "Failed to save timetable requirements."
+            "Failed to save timetable requirements. Your entries have been kept."
         );
       }
     } finally {
       setSaving(false);
     }
   }
-
   async function deleteRequirement(id: string) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this timetable requirement?"
