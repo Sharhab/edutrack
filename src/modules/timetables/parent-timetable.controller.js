@@ -5,7 +5,7 @@ import { listTimetableService } from "./timetable.service.js";
 export async function getParentStudentsHandler(req, res) {
   const parent = await Parent.findOne({
     userId: req.user._id,
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
   })
     .populate(
       "studentIds",
@@ -55,7 +55,7 @@ export async function getParentTimetableHandler(req, res) {
   // within the same school.
   const parent = await Parent.findOne({
     userId: req.user._id,
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     studentIds: studentId,
   }).select("_id");
 
@@ -69,7 +69,7 @@ export async function getParentTimetableHandler(req, res) {
   // Student uses "status", not "isActive".
   const student = await Student.findOne({
     _id: studentId,
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     status: "active",
   }).select("_id classId firstName middleName lastName admissionNumber");
 
@@ -88,7 +88,7 @@ export async function getParentTimetableHandler(req, res) {
   }
 
   const entries = await listTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     classId: student.classId,
