@@ -146,6 +146,7 @@ export default function SubjectsPage() {
   const [editingClassIds, setEditingClassIds] = useState<string[]>([]);
   const [editingSubjectName, setEditingSubjectName] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [bulkDeletingSubjects, setBulkDeletingSubjects] = useState(false);
 
   const assignedClassCount = useMemo(
     () => classes.length,
@@ -209,6 +210,25 @@ export default function SubjectsPage() {
     void loadClasses();
     void loadSubjects();
   }, [loadClasses, loadSubjects]);
+
+  async function handleDeleteAllSubjects() {
+    if (!subjects.length || bulkDeletingSubjects) return;
+    const confirmed = window.confirm(
+      `Delete all ${subjects.length} subjects from this school? This cannot be undone.`
+    );
+    if (!confirmed) return;
+    try {
+      setBulkDeletingSubjects(true);
+      clearFeedback();
+      const response = await api.delete("/subjects/bulk-delete");
+      setSubjects([]);
+      setSuccess(response?.data?.message || "All subjects deleted successfully.");
+    } catch (err: any) {
+      setError(getErrorMessage(err, "Failed to delete all subjects."));
+    } finally {
+      setBulkDeletingSubjects(false);
+    }
+  }
 
   /* =========================================
      FEEDBACK
@@ -1183,11 +1203,22 @@ Computer\t\tgeneral`}
 
       {/* EXISTING SUBJECTS */}
       <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold">Existing Subjects</h2>
-          <p className="text-sm text-slate-400">
-            Edit subject names, capitalize them automatically, and manage class assignments.
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Existing Subjects</h2>
+            <p className="text-sm text-slate-400">
+              Edit subject names, capitalize them automatically, and manage class assignments.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleDeleteAllSubjects()}
+            disabled={!subjects.length || bulkDeletingSubjects || loadingSubjects}
+            className="inline-flex items-center gap-2 rounded-xl border border-red-500/30 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Trash2 size={16} />
+            {bulkDeletingSubjects ? "Deleting..." : "Delete All Subjects"}
+          </button>
         </div>
 
         <div className="overflow-x-auto rounded-2xl border border-white/10">
