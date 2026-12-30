@@ -510,15 +510,44 @@ export default function TimetableRequirementsPage() {
         payload
       );
 
-      const result = response?.data?.data || response?.data;
+      // The API responds with { success, data: { total, created, skipped, failed, errors } }.
+      // Unwrap defensively so a nested response never becomes a false "0 created" success.
+      const result =
+        response?.data?.data?.data ||
+        response?.data?.data ||
+        response?.data ||
+        {};
+      const created = Number(result.created ?? result.createdCount ?? 0);
+      const skipped = Number(result.skipped ?? 0);
+      const failed = Number(result.failed ?? 0);
+      const total = Number(result.total ?? rows.length);
 
-      setSuccess(
-        `Requirements saved successfully. ${
-          result?.created ?? rows.length
-        } requirement(s) created.`
-      );
-
-      setRows([{ ...emptyRow }]);
+      if (created > 0) {
+        const summary = [
+          `${created} of ${total} requirement(s) created`,
+          skipped > 0 ? `${skipped} already existed and were skipped` : "",
+          failed > 0 ? `${failed} failed` : "",
+        ].filter(Boolean).join(". ");
+        setSuccess(`Save completed: ${summary}.`);
+        if (created === total && skipped === 0 && failed === 0) {
+          setRows([{ ...emptyRow }]);
+        }
+      } else if (failed > 0) {
+        const details = Array.isArray(result.errors)
+          ? result.errors.map((item: any) => item.message).filter(Boolean).join(" ")
+          : "";
+        setError(
+          `No requirements were saved. ${failed} row(s) failed validation.${details ? ` ${details}` : " Review the selected class, subject and teacher assignments, then try again."}`
+        );
+      } else if (skipped > 0) {
+        setError(
+          `No new requirements were created. All ${skipped} submitted row(s) already exist for this session and term.`
+        );
+      } else {
+        setError(
+          "The server did not confirm that any requirements were created. Your entries have been kept; refresh the existing requirements list and try again."
+        );
+      }
 
       await loadRequirements();
     } catch (err: any) {
@@ -570,7 +599,7 @@ export default function TimetableRequirementsPage() {
   }
 
   return (
-    <div className="space-y-6 text-white">
+    <div className="space-y-5 pb-28 text-white sm:space-y-6 sm:pb-10">
       <div>
         <h1 className="text-2xl font-semibold">
           Teaching Requirements
@@ -645,7 +674,7 @@ export default function TimetableRequirementsPage() {
       </div>
 
       <div className="rounded-2xl border border-white/10 bg-white/5">
-        <div className="flex flex-col gap-3 border-b border-white/10 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 border-b border-white/10 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
           <div>
             <h2 className="text-lg font-semibold">
               Add Teaching Requirements
@@ -660,14 +689,80 @@ export default function TimetableRequirementsPage() {
           <button
             type="button"
             onClick={addRow}
-            className="btn-secondary inline-flex items-center justify-center gap-2"
+            className="btn-secondary inline-flex min-h-11 w-full items-center justify-center gap-2 sm:w-auto"
           >
             <Plus size={16} />
             Add Row
           </button>
         </div>
 
-        <div className="overflow-x-auto">
+        <div className="space-y-4 p-4 md:hidden">
+          {rows.map((row, index) => (
+            <section key={index} className="space-y-4 rounded-xl border border-white/10 bg-slate-950/30 p-4">
+              <div className="flex items-center justify-between">
+                <h3 className="font-semibold text-white">Requirement {index + 1}</h3>
+                <button
+                  type="button"
+                  onClick={() => removeRow(index)}
+                  disabled={rows.length === 1}
+                  className="rounded-lg p-2 text-red-300 hover:bg-red-500/10 disabled:opacity-30"
+                  aria-label={`Remove requirement row ${index + 1}`}
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-3">
+                <label className="block text-sm text-white/70">
+                  Class
+                  <select className="input mt-1 w-full" value={row.classId} onChange={(event) => updateRow(index, "classId", event.target.value)}>
+                    <option value="">Select class</option>
+                    {availableClasses.map((item) => <option key={item._id} value={item._id}>{item.name}{item.level ? ` - ${item.level}` : ""}{item.code ? ` (${item.code})` : ""}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm text-white/70">
+                  Subject
+                  <select className="input mt-1 w-full" value={row.subjectId} onChange={(event) => updateRow(index, "subjectId", event.target.value)}>
+                    <option value="">Select subject</option>
+                    {subjects.map((item) => <option key={item._id} value={item._id}>{item.name}{item.code ? ` (${item.code})` : ""}</option>)}
+                  </select>
+                </label>
+                <label className="block text-sm text-white/70">
+                  Teacher
+                  <select className="input mt-1 w-full" value={row.teacherId} onChange={(event) => updateRow(index, "teacherId", event.target.value)}>
+                    <option value="">Select teacher</option>
+                    {availableTeachers.map((teacher) => {
+                      const userId = getSelectedTeacherId(teacher);
+                      return <option key={userId} value={userId}>{getTeacherName(teacher)}</option>;
+                    })}
+                  </select>
+                  {teachers.length > 0 && availableTeachers.length === 0 && <span className="mt-1 block text-xs text-amber-300">Teacher user IDs are unavailable.</span>}
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block text-sm text-white/70">
+                    Periods per week
+                    <input type="number" min={1} max={20} className="input mt-1 w-full" value={row.periodsPerWeek} onChange={(event) => updateRow(index, "periodsPerWeek", Number(event.target.value))} />
+                  </label>
+                  <label className="block text-sm text-white/70">
+                    Max consecutive
+                    <input type="number" min={1} max={4} className="input mt-1 w-full" value={row.maxConsecutivePeriods} onChange={(event) => updateRow(index, "maxConsecutivePeriods", Number(event.target.value))} />
+                  </label>
+                </div>
+                <div className="flex flex-wrap gap-5 border-t border-white/10 pt-3">
+                  <label className="inline-flex items-center gap-2 text-sm text-white/70">
+                    <input type="checkbox" checked={row.allowDoublePeriod} onChange={(event) => updateRow(index, "allowDoublePeriod", event.target.checked)} className="h-4 w-4 rounded border-white/20 bg-white/10" />
+                    Allow double period
+                  </label>
+                  <label className="inline-flex items-center gap-2 text-sm text-white/70">
+                    <input type="checkbox" checked={row.isActive} onChange={(event) => updateRow(index, "isActive", event.target.checked)} className="h-4 w-4 rounded border-white/20 bg-white/10" />
+                    Active
+                  </label>
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[1200px] text-sm">
             <thead className="bg-white/5 text-left text-white/60">
               <tr>
@@ -898,12 +993,12 @@ export default function TimetableRequirementsPage() {
           </table>
         </div>
 
-        <div className="flex justify-end border-t border-white/10 p-5">
+        <div className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-white/10 bg-slate-950/95 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur sm:flex-row sm:justify-end sm:p-5">
           <button
             type="button"
             onClick={saveRequirements}
             disabled={saving || !sessionId || !termId}
-            className="btn-primary inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary inline-flex min-h-11 w-full items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             <Save size={17} />
 
