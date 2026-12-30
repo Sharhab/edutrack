@@ -32,7 +32,7 @@ export async function getTimetableSettingHandler(
 
   const data =
     await getTimetableSetting(
-      req.user.schoolId,
+      req.tenant.schoolId,
       sessionId,
       termId
     );
@@ -61,7 +61,7 @@ export async function createTimetableSettingHandler(
   const data =
     await createTimetableSetting(
       parsed,
-      req.user.schoolId
+      req.tenant.schoolId
     );
 
   res.status(201).json({
@@ -91,7 +91,7 @@ export async function updateTimetableSettingHandler(
     await updateTimetableSetting(
       req.params.id,
       parsed,
-      req.user.schoolId
+      req.tenant.schoolId
     );
 
   res.status(200).json({
@@ -114,7 +114,7 @@ export async function deleteTimetableSettingHandler(
 ) {
   await deleteTimetableSetting(
     req.params.id,
-    req.user.schoolId
+    req.tenant.schoolId
   );
 
   res.status(200).json({
