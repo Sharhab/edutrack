@@ -27,7 +27,7 @@ export async function getStudentTimetableHandler(req, res) {
 
   const student = await Student.findOne({
     _id: req.user.studentId,
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     status: "active",
   }).select("_id classId firstName lastName admissionNumber");
 
@@ -46,7 +46,7 @@ export async function getStudentTimetableHandler(req, res) {
   }
 
   const entries = await listTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     classId: student.classId,
