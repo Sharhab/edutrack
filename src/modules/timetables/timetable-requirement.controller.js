@@ -31,7 +31,7 @@ export async function createTimetableRequirementHandler(
   const data =
     await createTimetableRequirement(
       parsed,
-      req.user.schoolId
+      req.tenant.schoolId
     );
 
   res.status(201).json({
@@ -54,7 +54,7 @@ export async function listTimetableRequirementsHandler(
 ) {
   const data =
     await listTimetableRequirements(
-      req.user.schoolId,
+      req.tenant.schoolId,
       {
         sessionId: req.query.sessionId,
         termId: req.query.termId,
@@ -90,7 +90,7 @@ export async function getTimetableRequirementHandler(
   const data =
     await getTimetableRequirementById(
       req.params.id,
-      req.user.schoolId
+      req.tenant.schoolId
     );
 
   res.status(200).json({
@@ -118,7 +118,7 @@ export async function updateTimetableRequirementHandler(
     await updateTimetableRequirement(
       req.params.id,
       parsed,
-      req.user.schoolId
+      req.tenant.schoolId
     );
 
   res.status(200).json({
@@ -141,7 +141,7 @@ export async function deleteTimetableRequirementHandler(
 ) {
   await deleteTimetableRequirement(
     req.params.id,
-    req.user.schoolId
+    req.tenant.schoolId
   );
 
   res.status(200).json({
@@ -169,7 +169,7 @@ export async function bulkCreateTimetableRequirementsHandler(
   const data =
     await bulkCreateTimetableRequirements(
       parsed.requirements,
-      req.user.schoolId
+      req.tenant.schoolId
     );
 
   res.status(201).json({
