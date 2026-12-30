@@ -35,7 +35,7 @@ export async function getClassTimetableHandler(
   }
 
   const entries = await listTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     classId,
