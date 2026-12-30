@@ -27,7 +27,7 @@ export async function getTeacherTimetableHandler(
   }
 
   const entries = await listTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     teacherId: req.user._id,
