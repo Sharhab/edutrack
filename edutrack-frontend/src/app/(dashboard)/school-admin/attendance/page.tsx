@@ -12,7 +12,10 @@ import AttendanceStats from "../../../../components/attendance/AttendanceStats";
 import AttendanceAnalytics from "../../../../components/attendance/AttendanceAnalytics";
 import AttendanceTable from "../../../../components/attendance/AttendanceTable";
 
-import { getAttendanceRecords } from "../../../../lib/attendance";
+import {
+  deleteAttendance,
+  getAttendanceRecords,
+} from "../../../../lib/attendance";
 import { getClassOptions } from "../../../../lib/options";
 
 import {
@@ -33,24 +36,18 @@ const emptySummary: AttendanceSummary = {
 
 export default function SchoolAdminAttendancePage() {
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
-  const [summary, setSummary] =
-    useState<AttendanceSummary>(emptySummary);
-
+  const [summary, setSummary] = useState<AttendanceSummary>(emptySummary);
   const [classes, setClasses] = useState<ClassOption[]>([]);
-
   const [filters, setFilters] = useState<AttendanceFilters>({
     classId: "",
     studentId: "",
     date: "",
   });
-
-  const [initialLoading, setInitialLoading] =
-    useState(true);
-
-  const [tableLoading, setTableLoading] =
-    useState(false);
-
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [tableLoading, setTableLoading] = useState(false);
   const [pageError, setPageError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   function normalizeAttendanceResponse(data: any) {
     const recordsData = Array.isArray(data)
@@ -62,15 +59,12 @@ export default function SchoolAdminAttendancePage() {
       : [];
 
     const total = recordsData.length;
-
     const present = recordsData.filter(
       (item: AttendanceRecord) => item.status === "present"
     ).length;
-
     const absent = recordsData.filter(
       (item: AttendanceRecord) => item.status === "absent"
     ).length;
-
     const late = recordsData.filter(
       (item: AttendanceRecord) => item.status === "late"
     ).length;
@@ -82,9 +76,7 @@ export default function SchoolAdminAttendancePage() {
         present,
         absent,
         late,
-        attendanceRate: total
-          ? Math.round((present / total) * 100)
-          : 0,
+        attendanceRate: total ? Math.round((present / total) * 100) : 0,
       },
     };
   }
@@ -92,9 +84,6 @@ export default function SchoolAdminAttendancePage() {
   async function loadClasses() {
     try {
       const data = await getClassOptions();
-
-      console.log("📚 ATTENDANCE CLASSES:", data);
-
       setClasses(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("FAILED TO LOAD CLASSES:", error);
@@ -113,18 +102,12 @@ export default function SchoolAdminAttendancePage() {
         date: nextFilters?.date ?? filters.date,
       };
 
-      console.log("🔍 LOADING ATTENDANCE:", activeFilters);
-
       const data = await getAttendanceRecords(activeFilters);
-
-      console.log("📊 ATTENDANCE RESPONSE:", data);
-
       const normalized = normalizeAttendanceResponse(data);
-
       setRecords(normalized.records);
       setSummary(normalized.summary);
     } catch (err: unknown) {
-      console.error("❌ ATTENDANCE ERROR:", err);
+      console.error("ATTENDANCE ERROR:", err);
 
       if (axios.isAxiosError(err)) {
         setPageError(
@@ -144,18 +127,39 @@ export default function SchoolAdminAttendancePage() {
     }
   }
 
+  async function handleDeleteAttendance(record: AttendanceRecord) {
+    const confirmed = window.confirm(
+      `Delete the attendance record for ${record.studentName} on ${record.date}? This action cannot be undone.`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingId(record._id);
+      setActionError("");
+      await deleteAttendance(record._id);
+      await loadAttendance(filters);
+    } catch (error: unknown) {
+      console.error("FAILED TO DELETE ATTENDANCE:", error);
+      if (axios.isAxiosError(error)) {
+        setActionError(
+          error.response?.data?.message || "Unable to delete this attendance record."
+        );
+      } else {
+        setActionError("Unable to delete this attendance record.");
+      }
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   useEffect(() => {
     async function start() {
       try {
         setInitialLoading(true);
-
         await Promise.allSettled([
           loadClasses(),
-          loadAttendance({
-            classId: "",
-            studentId: "",
-            date: "",
-          }),
+          loadAttendance({ classId: "", studentId: "", date: "" }),
         ]);
       } finally {
         setInitialLoading(false);
@@ -165,9 +169,7 @@ export default function SchoolAdminAttendancePage() {
     start();
   }, []);
 
-  if (initialLoading) {
-    return <PageLoader />;
-  }
+  if (initialLoading) return <PageLoader />;
 
   if (pageError) {
     return (
@@ -213,6 +215,15 @@ export default function SchoolAdminAttendancePage() {
         title="Attendance Records"
         subtitle="Filtered attendance log across classes and dates"
       >
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-4 rounded-xl border border-red-400/20 bg-red-500/10 px-4 py-3 text-sm text-red-300"
+          >
+            {actionError}
+          </div>
+        )}
+
         {tableLoading ? (
           <PageLoader />
         ) : records.length === 0 ? (
@@ -221,7 +232,11 @@ export default function SchoolAdminAttendancePage() {
             description="No records found for selected filters."
           />
         ) : (
-          <AttendanceTable data={records} />
+          <AttendanceTable
+            data={records}
+            onDelete={handleDeleteAttendance}
+            deletingId={deletingId}
+          />
         )}
       </SectionCard>
     </div>
