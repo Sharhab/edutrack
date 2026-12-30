@@ -269,64 +269,63 @@ export default function TimetableRequirementsPage() {
   }, [sessionId, termId]);
 
   async function loadInitialData() {
-    try {
-      setLoading(true);
-      setError("");
+    setLoading(true);
+    setError("");
 
-      const [
-        sessionsResponse,
-        classesResponse,
-        subjectsResponse,
-        teachersResponse,
-      ] = await Promise.all([
-        api.get("/sessions"),
-        api.get("/classes"),
-        api.get("/subjects"),
-        api.get("/teachers"),
-      ]);
+    const requests = [
+      { label: "sessions", request: () => api.get("/sessions") },
+      { label: "classes", request: () => api.get("/classes") },
+      { label: "subjects", request: () => api.get("/subjects") },
+      { label: "teachers", request: () => api.get("/teachers") },
+    ] as const;
 
-      const sessionList = extractArray<Session>(sessionsResponse, [
-        "sessions",
-      ]);
+    // Load each resource independently. A failure in one endpoint must not
+    // discard the sessions, classes, subjects or teachers that did load.
+    const results = await Promise.allSettled(
+      requests.map(({ request }) => request())
+    );
 
-      const classList = extractArray<ClassOption>(classesResponse, [
-        "classes",
-      ]);
+    const failures: string[] = [];
 
-      const subjectList = extractArray<SubjectOption>(subjectsResponse, [
-        "subjects",
-      ]);
+    results.forEach((result, index) => {
+      const label = requests[index].label;
 
-      const teacherList = extractArray<TeacherOption>(teachersResponse, [
-        "teachers",
-      ]);
-
-      setSessions(sessionList);
-
-      /*
-       * Keep ALL classes returned by the school classes endpoint.
-       * Do not filter by selected session or term.
-       */
-      setClasses(classList);
-
-      setSubjects(subjectList);
-      setTeachers(teacherList);
-
-      const currentSession =
-        sessionList.find((session: any) => session.isCurrent) ||
-        sessionList[0];
-
-      if (currentSession?._id) {
-        setSessionId(currentSession._id);
+      if (result.status === "rejected") {
+        const responseData = result.reason?.response?.data;
+        const status = result.reason?.response?.status;
+        const message =
+          responseData?.message ||
+          result.reason?.message ||
+          "Request failed";
+        failures.push(
+          `${label}: ${status ? `HTTP ${status} – ` : ""}${message}`
+        );
+        return;
       }
-    } catch (err: any) {
+
+      const response = result.value;
+
+      if (label === "sessions") {
+        const list = extractArray<Session>(response, ["sessions"]);
+        setSessions(list);
+        const current = list.find((item: any) => item.isCurrent) || list[0];
+        if (current?._id) setSessionId(current._id);
+      } else if (label === "classes") {
+        setClasses(extractArray<ClassOption>(response, ["classes"]));
+      } else if (label === "subjects") {
+        setSubjects(extractArray<SubjectOption>(response, ["subjects"]));
+      } else if (label === "teachers") {
+        setTeachers(extractArray<TeacherOption>(response, ["teachers"]));
+      }
+    });
+
+    if (failures.length) {
       setError(
-        err?.response?.data?.message ||
-          "Failed to load timetable requirement data."
+        `Some teaching requirement data could not be loaded: ${failures.join(" | ")}. Other available data has been kept. Use Refresh to try again.`
       );
-    } finally {
-      setLoading(false);
     }
+
+    setLoading(false);
   }
 
   async function loadTerms(selectedSessionId: string) {
