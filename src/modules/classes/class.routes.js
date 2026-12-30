@@ -11,6 +11,7 @@ import {
   listClassesHandler,
   updateClassHandler,
   bulkUpsertClassesHandler,
+  deleteAllClassesHandler,
 } from "./class.controller.js";
 
 const router = express.Router();
@@ -30,6 +31,8 @@ router.post(
   "/bulk-upsert",
   asyncHandler(bulkUpsertClassesHandler)
 );
+
+router.delete("/bulk-delete", asyncHandler(deleteAllClassesHandler));
 
 /**
  * =========================

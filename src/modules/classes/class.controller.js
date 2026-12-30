@@ -12,6 +12,7 @@ import {
   updateClass,
   bulkUpsertClasses,
 } from "./class.service.js";
+import { deleteAllClasses } from "./class.bulk-delete.service.js";
 import { logSchoolAdminActivity } from "../school-monitoring/school-admin-activity.service.js";
 export async function createClassHandler(req, res) {
 
@@ -117,4 +118,18 @@ export async function bulkUpsertClassesHandler(req, res, next) {
   } catch (error) {
     next(error);
   }
+}
+
+
+export async function deleteAllClassesHandler(req, res) {
+  const data = await deleteAllClasses(req.user.schoolId);
+  await logSchoolAdminActivity({
+    user: req.user,
+    action: "classes_bulk_deleted",
+    module: "classes",
+    description: "Deleted all classes for this school",
+    entityType: "Class",
+    metadata: data,
+  });
+  res.json({ success: true, message: `${data.deletedCount} class(es) deleted successfully`, data });
 }

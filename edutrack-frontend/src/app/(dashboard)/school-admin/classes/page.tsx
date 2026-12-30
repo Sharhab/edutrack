@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import { Plus, Search, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
+import api from "../../../../lib/axios";
 
 import SectionCard from "../../../../components/ui/SectionCard";
 import Modal from "../../../../components/ui/Modal";
@@ -54,6 +55,7 @@ export default function ClassesPage() {
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [pageError, setPageError] = useState("");
   const [actionError, setActionError] = useState("");
 
@@ -245,6 +247,25 @@ export default function ClassesPage() {
     }
   }
 
+  async function handleDeleteAllClasses() {
+    if (!items.length || bulkDeleting) return;
+    const confirmed = window.confirm(
+      `Delete all ${items.length} classes from this school? Subject class assignments will also be cleared. This cannot be undone.`
+    );
+    if (!confirmed) return;
+    try {
+      setBulkDeleting(true);
+      setActionError("");
+      const response = await api.delete("/classes/bulk-delete");
+      setItems([]);
+      window.alert(response?.data?.message || "All classes deleted successfully.");
+    } catch (error: unknown) {
+      setActionError(getErrorMessage(error, "Failed to delete all classes."));
+    } finally {
+      setBulkDeleting(false);
+    }
+  }
+
   if (loading) {
     return <PageLoader />;
   }
@@ -274,6 +295,16 @@ export default function ClassesPage() {
               Add Class
             </button>
 
+            <button
+              type="button"
+              onClick={() => void handleDeleteAllClasses()}
+              disabled={!items.length || bulkDeleting}
+              className="btn-secondary inline-flex items-center text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 size={16} className="mr-2" />
+              {bulkDeleting ? "Deleting..." : "Delete All Classes"}
+            </button>
+
             <Link
               href="/school-admin/classes/bulk"
               className="btn-secondary inline-flex items-center"
@@ -283,6 +314,8 @@ export default function ClassesPage() {
           </>
         }
       >
+        {actionError && <p role="alert" className="mb-4 text-sm text-red-400">{actionError}</p>}
+
         <div className="mb-5 max-w-md">
           <label
             htmlFor="class-search"

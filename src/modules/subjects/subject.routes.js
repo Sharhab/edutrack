@@ -16,6 +16,7 @@ import {
   getSubjectHandler,
   listSubjectsHandler,
   updateSubjectHandler,
+  deleteAllSubjectsHandler,
 } from "./subject.controller.js";
 
 const router =
@@ -40,6 +41,8 @@ router.post(
     bulkCreateSubjectsHandler
   )
 );
+
+router.delete("/bulk-delete", asyncHandler(deleteAllSubjectsHandler));
 
 router.get(
   "/",
