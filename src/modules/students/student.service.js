@@ -1330,6 +1330,10 @@ return {
  * Assign existing, currently unassigned students to classes by admission number.
  * Preflight validation and updates run in one transaction; assigned students are never overwritten.
  */
+/**
+ * Assign or reassign existing students to classes by admission number.
+ * All rows are validated before any write; updates are atomic and school-scoped.
+ */
 export async function bulkAssignStudentClasses(assignments, schoolId) {
   if (!Array.isArray(assignments) || assignments.length === 0 || assignments.length > 500) {
     throw new ApiError(400, "Provide between 1 and 500 class assignments");
@@ -1378,45 +1382,53 @@ export async function bulkAssignStudentClasses(assignments, schoolId) {
 
       const studentMap = new Map(students.map((student) => [student.admissionNumber, student]));
       const missingStudents = admissionNumbers.filter((number) => !studentMap.has(number));
-      const alreadyAssigned = students
-        .filter((student) => student.classId)
-        .map((student) => student.admissionNumber);
 
-      if (missingStudents.length || alreadyAssigned.length) {
-        const details = [];
-        if (missingStudents.length) details.push(`Unknown admission numbers: ${missingStudents.join(", ")}`);
-        if (alreadyAssigned.length) details.push(`Already assigned (left unchanged): ${alreadyAssigned.join(", ")}`);
-        throw new ApiError(409, details.join(". "));
+      if (missingStudents.length) {
+        throw new ApiError(404, `Unknown admission numbers: ${missingStudents.join(", ")}`);
       }
 
-      const operations = normalized.map((row) => ({
-        updateOne: {
-          filter: {
-            _id: studentMap.get(row.admissionNumber)._id,
-            schoolId,
-            admissionNumber: row.admissionNumber,
-            $or: [{ classId: null }, { classId: { $exists: false } }],
+      const operations = normalized.map((row) => {
+        const student = studentMap.get(row.admissionNumber);
+        const targetClass = classMap.get(row.className.toLowerCase());
+        return {
+          updateOne: {
+            filter: {
+              _id: student._id,
+              schoolId,
+              admissionNumber: row.admissionNumber,
+              classId: student.classId ?? null,
+            },
+            update: { $set: { classId: targetClass._id } },
           },
-          update: { $set: { classId: classMap.get(row.className.toLowerCase())._id } },
-        },
-      }));
+        };
+      });
 
       const result = await Student.bulkWrite(operations, {
         ordered: true,
         session,
       });
 
-      if (result.modifiedCount !== normalized.length) {
+      if (result.matchedCount !== normalized.length) {
         throw new ApiError(409, "Some student records changed during assignment. The batch was rolled back; refresh the register and retry.");
       }
 
+      const classBreakdown = {};
+      let moved = 0;
+      let newlyAssigned = 0;
+      normalized.forEach((row) => {
+        const student = studentMap.get(row.admissionNumber);
+        const targetId = String(classMap.get(row.className.toLowerCase())._id);
+        if (student.classId && String(student.classId) !== targetId) moved += 1;
+        if (!student.classId) newlyAssigned += 1;
+        classBreakdown[row.className] = (classBreakdown[row.className] || 0) + 1;
+      });
+
       summary = {
         requested: normalized.length,
-        assigned: result.modifiedCount,
-        classBreakdown: normalized.reduce((counts, row) => {
-          counts[row.className] = (counts[row.className] || 0) + 1;
-          return counts;
-        }, {}),
+        assigned: newlyAssigned,
+        moved,
+        unchanged: normalized.length - newlyAssigned - moved,
+        classBreakdown,
       };
     });
 

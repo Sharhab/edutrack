@@ -76,7 +76,7 @@ export default function StudentClassAssignmentTool({ onComplete }: { onComplete:
   async function handleAssign() {
     if (!assignments.length) return;
     const confirmed = window.confirm(
-      `Assign ${assignments.length} existing students to the classes in "${fileName}"? Only students without a class will be updated. No student records will be created or overwritten.`
+      `Apply ${assignments.length} class assignments from "${fileName}"? Students without a class will be assigned, and students already in a class will be moved to the class shown in the file. This will replace their current class assignments.`
     );
     if (!confirmed) return;
 
@@ -85,7 +85,7 @@ export default function StudentClassAssignmentTool({ onComplete }: { onComplete:
     setMessage("");
     try {
       const result = await bulkAssignStudentClasses(assignments);
-      setMessage(`Successfully assigned ${result.assigned} existing students.`);
+      setMessage(`Completed: ${result.assigned || 0} newly assigned, ${result.moved || 0} moved to another class, ${result.unchanged || 0} already in the requested class.`);
       setAssignments([]);
       setFileName("");
       if (inputRef.current) inputRef.current.value = "";
@@ -105,9 +105,9 @@ export default function StudentClassAssignmentTool({ onComplete }: { onComplete:
       <div className="flex items-start gap-3">
         <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-300"><FileUp size={19} /></div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-semibold text-white">Repair missing class assignments</h3>
+          <h3 className="font-semibold text-white">Assign or move students between classes</h3>
           <p className="mt-1 text-sm text-slate-400">
-            Upload the safe class-assignment CSV. EduTrack matches existing students by admission number and only fills an empty class.
+            Upload a class-assignment CSV. EduTrack matches existing students by admission number, assigns students without a class, and can move students who already belong to another class.
           </p>
         </div>
       </div>
@@ -128,7 +128,7 @@ export default function StudentClassAssignmentTool({ onComplete }: { onComplete:
           className="btn-primary inline-flex shrink-0 items-center justify-center disabled:opacity-50"
         >
           {busy ? <Loader2 size={16} className="mr-2 animate-spin" /> : <CheckCircle2 size={16} className="mr-2" />}
-          {busy ? "Assigning..." : `Assign ${assignments.length || ""} Students`}
+          {busy ? "Assigning..." : `Apply ${assignments.length || ""} Assignments`}
         </button>
       </div>
 
@@ -139,7 +139,7 @@ export default function StudentClassAssignmentTool({ onComplete }: { onComplete:
       {message && <p role="status" className="mt-3 flex items-start gap-2 text-sm text-emerald-300"><CheckCircle2 size={16} className="mt-0.5 shrink-0" />{message}</p>}
 
       <p className="mt-3 text-xs text-slate-500">
-        Safety checks: school-scoped admission numbers, valid classes, no duplicate rows, and no overwriting students who already have a class. A failed validation prevents the batch from being applied.
+        Safety checks: school-scoped admission numbers, valid classes, no duplicate rows, and full-batch validation before changes are applied. Existing class assignments are changed only to the class named in the uploaded file.
       </p>
     </div>
   );

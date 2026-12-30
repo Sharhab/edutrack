@@ -306,7 +306,7 @@ export async function bulkAssignStudentClassesHandler(req, res, next) {
       user: req.user,
       action: "students_bulk_class_assigned",
       module: "students",
-      description: "Assigned existing unassigned students to classes",
+      description: "Assigned or moved existing students between classes",
       entityType: "Student",
       metadata: { requested: data.requested, assigned: data.assigned, classBreakdown: data.classBreakdown },
     });
