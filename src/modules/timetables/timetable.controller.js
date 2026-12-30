@@ -23,7 +23,7 @@ export async function createTimetableEntryHandler(req, res) {
   } = req.body;
 
   const entry = await createTimetableEntryService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     classId,
@@ -60,7 +60,7 @@ export async function listTimetableHandler(req, res) {
       : undefined;
 
   const entries = await listTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     classId,
@@ -77,7 +77,7 @@ export async function listTimetableHandler(req, res) {
 
 export async function getTimetableEntryHandler(req, res) {
   const entry = await getTimetableEntryService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     id: req.params.id,
   });
 
@@ -99,7 +99,7 @@ export async function updateTimetableEntryHandler(req, res) {
   } = req.body;
 
   const entry = await updateTimetableEntryService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     id: req.params.id,
     day,
     periodId,
@@ -119,7 +119,7 @@ export async function updateTimetableEntryHandler(req, res) {
 
 export async function deleteTimetableEntryHandler(req, res) {
   const result = await deleteTimetableEntryService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     id: req.params.id,
   });
 
@@ -133,7 +133,7 @@ export async function clearTimetableHandler(req, res) {
   const { sessionId, termId } = req.body;
 
   const result = await clearTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
   });
@@ -149,7 +149,7 @@ export async function getTimetableStatsHandler(req, res) {
   const { sessionId, termId } = req.query;
 
   const stats = await getTimetableStatsService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
   });
@@ -168,7 +168,7 @@ export async function generateTimetableHandler(req, res) {
   } = req.body;
 
   const result = await generateTimetableService({
-    schoolId: req.user.schoolId,
+    schoolId: req.tenant.schoolId,
     sessionId,
     termId,
     clearExisting:
