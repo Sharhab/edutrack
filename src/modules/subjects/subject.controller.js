@@ -1,3 +1,6 @@
+import { deleteAllSubjects } from "./subject.bulk-delete.service.js";
+import { logSchoolAdminActivity } from "../school-monitoring/school-admin-activity.service.js";
+
 import {
   createSubjectSchema,
   updateSubjectSchema,
@@ -158,4 +161,18 @@ export async function deleteSubjectHandler(
       "Subject deleted successfully",
     data,
   });
+}
+
+
+export async function deleteAllSubjectsHandler(req, res) {
+  const data = await deleteAllSubjects(req.user.schoolId);
+  await logSchoolAdminActivity({
+    user: req.user,
+    action: "subjects_bulk_deleted",
+    module: "subjects",
+    description: "Deleted all subjects for this school",
+    entityType: "Subject",
+    metadata: data,
+  });
+  res.json({ success: true, message: `${data.deletedCount} subject(s) deleted successfully`, data });
 }
