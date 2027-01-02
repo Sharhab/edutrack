@@ -48,6 +48,7 @@ type StudentItem = {
   _id: string;
   firstName: string;
   lastName: string;
+  admissionNumber?: string;
   classId?: SelectReference;
 };
 
@@ -136,6 +137,8 @@ export default function FeePlansPage() {
     studentId: "",
     feePlanId: "",
   });
+  const [assignStudentClassId, setAssignStudentClassId] = useState("");
+  const [assignStudentSearch, setAssignStudentSearch] = useState("");
 
   const [assignClass, setAssignClass] = useState({
     classId: "",
@@ -230,6 +233,20 @@ const bulkTerms = useMemo(() => {
       )?.description || "",
     [form.paymentMode]
   );
+
+  const studentsForFeeAssignment = useMemo(() => {
+    const search = assignStudentSearch.trim().toLowerCase();
+    return students.filter((student) => {
+      const matchesClass = !assignStudentClassId ||
+        getReferenceId(student.classId || null) === assignStudentClassId;
+      const fullName = `${student.firstName || ""} ${student.lastName || ""}`.toLowerCase();
+      const matchesSearch = !search || fullName.includes(search) ||
+        String(student.admissionNumber || "").toLowerCase().includes(search);
+      return matchesClass && matchesSearch;
+    }).sort((a, b) =>
+      `${a.firstName} ${a.lastName}`.localeCompare(`${b.firstName} ${b.lastName}`)
+    );
+  }, [students, assignStudentClassId, assignStudentSearch]);
 
   const availableStudentPlans = useMemo(() => {
     const student = students.find(
@@ -1326,6 +1343,40 @@ async function submitBulkClassFees(
 
         <form onSubmit={assignToStudent} className="space-y-3">
           <label className="block space-y-1 text-sm">
+            <span>Filter students by class</span>
+            <select
+              value={assignStudentClassId}
+              onChange={(event) => {
+                setAssignStudentClassId(event.target.value);
+                setAssignStudent({ studentId: "", feePlanId: "" });
+              }}
+              className="w-full rounded-xl border border-white/10 bg-black/30 p-3"
+            >
+              <option value="">All classes</option>
+              {classes.map((item) => (
+                <option key={item._id} value={item._id}>
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block space-y-1 text-sm">
+            <span>Search student by name or admission number</span>
+            <input
+              type="search"
+              value={assignStudentSearch}
+              onChange={(event) => setAssignStudentSearch(event.target.value)}
+              placeholder="Type a student name or admission number"
+              className="w-full rounded-xl border border-white/10 bg-black/30 p-3"
+            />
+          </label>
+
+          <p className="text-xs text-white/50">
+            Showing {studentsForFeeAssignment.length} of {students.length} student(s)
+          </p>
+
+          <label className="block space-y-1 text-sm">
             <span>Student</span>
             <select
               required
@@ -1339,12 +1390,18 @@ async function submitBulkClassFees(
               className="w-full rounded-xl border border-white/10 bg-black/30 p-3"
             >
               <option value="">Select student</option>
-              {students.map((student) => (
+              {studentsForFeeAssignment.map((student) => (
                 <option key={student._id} value={student._id}>
                   {student.firstName} {student.lastName}
+                  {student.admissionNumber ? ` — ${student.admissionNumber}` : ""}
                 </option>
               ))}
             </select>
+            {studentsForFeeAssignment.length === 0 && (
+              <span className="block text-xs text-amber-300">
+                No students match this class and search.
+              </span>
+            )}
           </label>
 
           <label className="block space-y-1 text-sm">
