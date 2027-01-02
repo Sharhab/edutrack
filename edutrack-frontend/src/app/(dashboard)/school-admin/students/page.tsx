@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../../../../components/providers/AuthProvider";
 import axios from "axios";
 import Link from "next/link";
@@ -146,6 +146,7 @@ function mergeCredentials(
 export default function SchoolAdminStudentsPage() {
   const { user } = useAuth();
   const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
+  const studentRequestSequence = useRef(0);
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [parents, setParents] = useState<ParentOption[]>([]);
@@ -197,6 +198,9 @@ export default function SchoolAdminStudentsPage() {
   >([]);
 
   const loadStudents = useCallback(async () => {
+    // Ignore responses from requests started under an older school context.
+    const requestId = ++studentRequestSequence.current;
+
     // Never leave the previous branch's records visible while the new
     // branch-scoped request is loading.
     setStudents([]);
@@ -205,11 +209,15 @@ export default function SchoolAdminStudentsPage() {
       setPageError("");
 
       const result = await getStudents();
+      if (requestId !== studentRequestSequence.current) return;
       setStudents(result || []);
     } catch (error) {
+      if (requestId !== studentRequestSequence.current) return;
       setPageError(getErrorMessage(error, "Failed to load students."));
     } finally {
-      setLoading(false);
+      if (requestId === studentRequestSequence.current) {
+        setLoading(false);
+      }
     }
   }, [activeSchoolId]);
 
