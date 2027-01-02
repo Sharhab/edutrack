@@ -11,6 +11,8 @@ import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/apiError.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { getOrCreateReportBillingQuote, initializeReportBillingPayment, confirmManualReportCardPayment } from "./report-billing.service.js";
+import { getOrCreateReportSessionBillingQuote, initializeReportSessionBillingPayment } from "./report-session-billing.service.js";
+import { ReportSessionPayment } from "./report-session-payment.model.js";
 import { ReportPayment } from "./report-payment.model.js";
 import { ReportBillingPeriod } from "./report-billing-period.model.js";
 
@@ -695,6 +697,68 @@ export async function verifyReportBillingPaymentHandler(req, res) {
   });
 }
 
+
+/**
+ * Full-session report-card billing: one upfront invoice covers all three terms.
+ */
+export async function getReportSessionBillingQuoteHandler(req, res) {
+  const data = await getOrCreateReportSessionBillingQuote(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Full-session report-card quote prepared successfully",
+    data,
+  });
+}
+
+export async function initializeReportSessionBillingPaymentHandler(req, res) {
+  const data = await initializeReportSessionBillingPayment(req.user, req.body || {});
+  return res.status(200).json({
+    success: true,
+    message: "Full-session report-card payment initialized successfully",
+    data,
+  });
+}
+
+export async function verifyReportSessionBillingPaymentHandler(req, res) {
+  const reference = String(req.params.reference || "").trim();
+  const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+  if (!reference) throw new ApiError(400, "Payment reference is required");
+  if (!schoolId) throw new ApiError(403, "School context is required");
+
+  const payment = await ReportSessionPayment.findOne({
+    reference,
+    schoolId,
+    "metadata.purpose": "edutrack_report_card_session",
+  });
+  if (!payment) throw new ApiError(404, "Full-session report-card payment was not found for this school");
+
+  const verification = await verifyPaystackPayment(reference);
+  const transaction = verification?.data;
+  if (verification?.status !== true || String(transaction?.reference || "") !== reference) {
+    throw new ApiError(400, "Paystack could not confirm this payment reference");
+  }
+  const status = String(transaction?.status || "").toLowerCase();
+  if (["failed", "abandoned"].includes(status)) {
+    if (payment.status === "success") throw new ApiError(409, "EduTrack already recorded this payment as successful. Contact support for reconciliation.");
+    payment.status = status;
+    payment.failedAt = new Date();
+    payment.gatewayResponse = { ...(payment.gatewayResponse || {}), stage: "verification", status, reference };
+    await payment.save();
+    throw new ApiError(409, status === "abandoned"
+      ? "This checkout was abandoned and was not paid. You can safely retry."
+      : "Paystack confirmed that this payment failed. You can safely retry.");
+  }
+  if (status !== "success") throw new ApiError(409, "Payment is not complete yet. Verify again after Paystack confirms it.");
+
+  const result = await handlePaystackWebhook({ event: "charge.success", data: transaction });
+  return res.status(200).json({
+    success: true,
+    message: result.alreadyProcessed
+      ? "Full-session payment was already verified"
+      : "Full-session payment verified; all three terms are unlocked",
+    data: result,
+  });
+}
 
 /**
  * Super Admin-only confirmation of a manually received report-card payment.
