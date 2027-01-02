@@ -9,7 +9,14 @@ import { School } from "../modules/schools/school.model.js";
 export async function protect(req, res, next) {
   try {
     const bearer = req.headers.authorization;
-    const token = req.cookies?.token || (bearer && bearer.split(" ")[1]);
+    // API clients attach the active session token as a Bearer token. Prefer it
+    // over cookies because browsers can send an older same-name cookie (for
+    // example, after switching from the home school into a group branch).
+    // Cookie authentication remains available for browser form/session flows.
+    const bearerToken = typeof bearer === "string" && /^Bearer\s+/i.test(bearer)
+      ? bearer.replace(/^Bearer\s+/i, "").trim()
+      : null;
+    const token = bearerToken || req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({ success: false, message: "Unauthorized - no token" });
