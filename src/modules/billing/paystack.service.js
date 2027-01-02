@@ -655,9 +655,22 @@ export async function handlePaystackWebhook(event) {
         }).session(session);
         if (!entitlement) throw new ApiError(409, "Report-card entitlement record is missing");
 
+        const priorPaidAmount = Number(period.totalPaidAmount || 0);
+        period.totalPaidAmount = priorPaidAmount + Number(currentPayment.amount);
+        period.coveredStudentCount = Number(
+          period.metadata?.targetCoveredStudentCount ||
+          period.maxStudents ||
+          period.studentCount ||
+          0
+        );
         period.status = "paid";
         period.paidAt = paidAt;
         period.paymentMethod = "paystack";
+        period.metadata = {
+          ...(period.metadata || {}),
+          isEnrolmentTopUp: false,
+          lastTopUpPaidAt: period.metadata?.isEnrolmentTopUp ? paidAt : (period.metadata?.lastTopUpPaidAt || null),
+        };
         await period.save({ session });
 
         entitlement.billingPeriodId = period._id;
