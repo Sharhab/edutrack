@@ -24,7 +24,11 @@ type Term = {
 
 type GenerationResult = {
   totalRequirements: number;
+  requiredPeriods?: number;
   generated: number;
+  complete?: boolean;
+  replacedExisting?: boolean;
+  message?: string;
   conflicts: Array<{
     classId: string;
     subjectId: string;
@@ -170,13 +174,15 @@ export default function TimetableGeneratorPage() {
 
       setResult(data);
 
-      if (data?.conflicts?.length > 0) {
-        setSuccess(
-          `Timetable generated with ${data.conflicts.length} unresolved requirement(s).`
+      if (data?.complete === false || data?.conflicts?.length > 0) {
+        setError(
+          data?.message ||
+            `Generation incomplete: ${data.conflicts.length} requirement(s) could not be fully scheduled. Existing timetable was preserved.`
         );
       } else {
         setSuccess(
-          "Timetable generated successfully with no scheduling conflicts."
+          data?.message ||
+            "All teaching requirements were scheduled successfully."
         );
       }
     } catch (err: any) {
@@ -417,6 +423,14 @@ export default function TimetableGeneratorPage() {
 
             <div className="rounded-xl border border-white/10 bg-white/5 p-4">
               <p className="text-xs text-white/50">
+                Required Weekly Periods
+              </p>
+              <p className="mt-1 text-2xl font-semibold">
+                {result.requiredPeriods ?? "—"}
+              </p>
+            </div>
+            <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+              <p className="text-xs text-white/50">
                 Periods Generated
               </p>
 
@@ -436,7 +450,7 @@ export default function TimetableGeneratorPage() {
             </div>
           </div>
 
-          {result.conflicts?.length === 0 ? (
+          {result.complete !== false && result.conflicts?.length === 0 ? (
             <div className="mx-5 mb-5 flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4">
               <CheckCircle2
                 size={20}
