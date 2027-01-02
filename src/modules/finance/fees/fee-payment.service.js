@@ -435,7 +435,87 @@ export async function updateFeePlan({
 
   await feePlan.save();
 
+  // Keep already-assigned student fee accounts and invoices in sync.
+  // Recorded payments remain unchanged; only the outstanding balance is recalculated.
+  const studentFees = await StudentFee.find({
+    schoolId,
+    feePlanId: feePlan._id,
+  });
+
+  for (const studentFee of studentFees) {
+    const amountPaid = Number(studentFee.amountPaid) || 0;
+    studentFee.title = title;
+    studentFee.totalAmount = amount;
+    studentFee.balance = Math.max(0, amount - amountPaid);
+    studentFee.status = paymentStatus(amountPaid, amount);
+    await studentFee.save();
+
+    const invoice = await findInvoiceForFee({
+      schoolId,
+      studentId: studentFee.studentId,
+      studentFee,
+    });
+    if (invoice) {
+      await syncInvoiceFromStudentFee({ invoice, studentFee });
+    }
+  }
+
   return feePlan;
+}
+
+
+/* =========================================
+   UPDATE ONE STUDENT'S ASSIGNED FEE
+========================================= */
+export async function updateStudentFee({
+  schoolId,
+  studentFeeId,
+  title,
+  amount,
+  description,
+}) {
+  validateObjectId(studentFeeId, "studentFeeId");
+
+  const numericAmount = Number(amount);
+  if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    throw new ApiError(400, "Valid fee amount required");
+  }
+
+  const studentFee = await StudentFee.findOne({
+    _id: studentFeeId,
+    schoolId,
+  });
+
+  if (!studentFee) {
+    throw new ApiError(404, "Student fee not found");
+  }
+
+  const amountPaid = Number(studentFee.amountPaid) || 0;
+  const nextTitle = title === undefined
+    ? studentFee.title
+    : String(title).trim();
+
+  if (!nextTitle) {
+    throw new ApiError(400, "Fee title is required");
+  }
+
+  studentFee.title = nextTitle;
+  studentFee.totalAmount = numericAmount;
+  studentFee.balance = Math.max(0, numericAmount - amountPaid);
+  studentFee.status = paymentStatus(amountPaid, numericAmount);
+  if (description !== undefined) studentFee.description = String(description ?? "").trim();
+  await studentFee.save();
+
+  const invoice = await findInvoiceForFee({
+    schoolId,
+    studentId: studentFee.studentId,
+    studentFee,
+  });
+  if (invoice) {
+    await syncInvoiceFromStudentFee({ invoice, studentFee });
+  }
+
+  return studentFee;
 }
 
 
