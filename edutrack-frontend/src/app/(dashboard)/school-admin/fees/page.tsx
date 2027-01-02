@@ -174,19 +174,22 @@ export default function FeePlansPage() {
         termResponse,
         studentResponse,
         planResponse,
+        studentFeeResponse,
       ] = await Promise.all([
         api.get("/classes"),
         api.get("/sessions"),
         api.get("/terms"),
         api.get("/students"),
         api.get("/finance/fees/plans"),
+        api.get("/finance/fees/student-fees"),
       ]);
 
       setClasses(classResponse.data?.data || []);
       setSessions(sessionResponse.data?.data || []);
       setTerms(termResponse.data?.data || []);
       setStudents(studentResponse.data?.data || []);
-      setFeePlans(planResponse.data?.data || []);\n      setStudentFees(studentFeeResponse.data?.data || []);
+      setFeePlans(planResponse.data?.data || []);
+      setStudentFees(studentFeeResponse.data?.data || []);
     } catch (error: unknown) {
       setLoadError(
         getErrorMessage(
