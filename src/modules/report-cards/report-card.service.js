@@ -1226,7 +1226,11 @@ export async function generateClassReportCardsBundle({
   const classStudents = await Student.find({
     schoolId,
     classId: classObjectId,
-    status: "active",
+    $or: [
+      { status: "active" },
+      { status: { $exists: false } },
+      { status: null },
+    ],
   })
     .select("_id firstName lastName admissionNumber")
     .sort({
