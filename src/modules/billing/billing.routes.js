@@ -28,6 +28,10 @@ import {
   verifyReportBillingPaymentHandler,
   confirmManualReportCardPaymentHandler,
   listReportBillingPeriodsHandler,
+  listReportSessionBillingInvoicesHandler,
+  getReportSessionBillingQuoteHandler,
+  initializeReportSessionBillingPaymentHandler,
+  verifyReportSessionBillingPaymentHandler,
 } from "./billing.controller.js";
 
 const router = express.Router();
@@ -93,11 +97,36 @@ router.get(
   asyncHandler(verifyReportBillingPaymentHandler)
 );
 
+// Upfront full-session report-card billing; separate from termly invoices.
+router.post(
+  "/report-cards/session/quote",
+  authorize("school_admin"),
+  asyncHandler(getReportSessionBillingQuoteHandler)
+);
+
+router.post(
+  "/report-cards/session/paystack/initialize",
+  authorize("school_admin"),
+  asyncHandler(initializeReportSessionBillingPaymentHandler)
+);
+
+router.get(
+  "/report-cards/session/paystack/verify/:reference",
+  authorize("school_admin"),
+  asyncHandler(verifyReportSessionBillingPaymentHandler)
+);
+
 // Super Admin invoice queue for report-card term billing.
 router.get(
   "/report-cards/invoices",
   authorize("super_admin"),
   asyncHandler(listReportBillingPeriodsHandler)
+);
+
+router.get(
+  "/report-cards/session/invoices",
+  authorize("super_admin"),
+  asyncHandler(listReportSessionBillingInvoicesHandler)
 );
 
 // Manual report-card payment confirmation is privileged and audited.

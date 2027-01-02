@@ -89,8 +89,16 @@ export default function ClassReportBundlePage() {
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
   const [paymentTiming, setPaymentTiming] = useState<"pay_now" | "end_of_term">("pay_now");
+  const [billingCycle, setBillingCycle] = useState<"termly" | "annually">(() => searchParams.get("reportBillingCycle") === "annually" ? "annually" : "termly");
   const [billingQuote, setBillingQuote] = useState<{
-    billingPeriodId: string;
+    billingPeriodId?: string;
+    sessionBillingId?: string;
+    billingCycle?: "termly" | "annually";
+    discountPercent?: number;
+    alreadyCovered?: boolean;
+    topUpRequired?: boolean;
+    termsCovered?: number;
+    remainingTerms?: number;
     amount: number;
     currency: string;
     status: string;
@@ -163,15 +171,12 @@ console.log(
     setBillingLoading(true);
     setBillingError(null);
     try {
-      if (!isValidObjectId(sessionId) || !isValidObjectId(termId)) {
+      if (!isValidObjectId(sessionId) || (billingCycle === "termly" && !isValidObjectId(termId))) {
         throw new Error("Select a valid academic session and term first.");
       }
-      const response = await api.post("/billing/report-cards/quote", {
-        sessionId,
-        termId,
-        billingCycle: "termly",
-        paymentTiming,
-      });
+      const response = billingCycle === "annually"
+        ? await api.post("/billing/report-cards/session/quote", { sessionId })
+        : await api.post("/billing/report-cards/quote", { sessionId, termId, billingCycle: "termly", paymentTiming });
       const payload = response.data?.data ?? response.data;
       setBillingQuote(payload);
     } catch (err: unknown) {
@@ -179,17 +184,18 @@ console.log(
     } finally {
       setBillingLoading(false);
     }
-  }, [sessionId, termId, paymentTiming]);
+  }, [sessionId, termId, paymentTiming, billingCycle]);
 
   const startReportBillingCheckout = useCallback(async () => {
-    if (!billingQuote?.billingPeriodId) return;
+    if (billingCycle === "annually" ? !billingQuote?.sessionBillingId : !billingQuote?.billingPeriodId) return;
     setBillingLoading(true);
     setBillingError(null);
     try {
-      const response = await api.post("/billing/report-cards/paystack/initialize", {
-        billingPeriodId: billingQuote.billingPeriodId,
-        callbackUrl: window.location.href,
-      });
+      const callback = new URL(window.location.href);
+      callback.searchParams.set("reportBillingCycle", billingCycle);
+      const response = billingCycle === "annually"
+        ? await api.post("/billing/report-cards/session/paystack/initialize", { sessionBillingId: billingQuote!.sessionBillingId, callbackUrl: callback.toString() })
+        : await api.post("/billing/report-cards/paystack/initialize", { billingPeriodId: billingQuote!.billingPeriodId, callbackUrl: callback.toString() });
       const payload = response.data?.data ?? response.data;
       if (!payload?.authorizationUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(payload.authorizationUrl)) {
         throw new Error("The payment provider returned an invalid checkout link.");
@@ -199,7 +205,7 @@ console.log(
       setBillingError(getErrorMessage(err));
       setBillingLoading(false);
     }
-  }, [billingQuote]);
+  }, [billingQuote, billingCycle]);
 
   useEffect(() => {
     if (bundle?.bundleAccess?.billingEnabled && !bundle.bundleAccess.unlocked && !billingQuote && !billingLoading) {
@@ -215,7 +221,12 @@ console.log(
       setBillingLoading(true);
       setBillingError(null);
       try {
-        await api.get(`/billing/report-cards/paystack/verify/${encodeURIComponent(reference)}`);
+        const cycle = searchParams.get("reportBillingCycle");
+        if (cycle === "annually") {
+          await api.get(`/billing/report-cards/session/paystack/verify/${encodeURIComponent(reference)}`);
+        } else {
+          await api.get(`/billing/report-cards/paystack/verify/${encodeURIComponent(reference)}`);
+        }
         if (active) {
           await fetchBundle();
           setBillingQuote(null);
@@ -502,6 +513,9 @@ const reports = bundle.reports
         <div className="flex flex-wrap gap-2">
           {bundle.bundleAccess?.billingEnabled && !bundle.bundleAccess.unlocked && (
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => { setBillingCycle("termly"); setBillingQuote(null); }} aria-pressed={billingCycle === "termly"} className={`rounded-md border px-3 py-2 text-sm font-medium ${billingCycle === "termly" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}>Pay Per Term</button>
+              <button type="button" onClick={() => { setBillingCycle("annually"); setBillingQuote(null); }} aria-pressed={billingCycle === "annually"} className={`rounded-md border px-3 py-2 text-sm font-medium ${billingCycle === "annually" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}>Pay Full Session · Save 10%</button>
+              {billingCycle === "termly" && <>
               <button
                 type="button"
                 onClick={() => setPaymentTiming("pay_now")}
@@ -518,6 +532,7 @@ const reports = bundle.reports
               >
                 Pay at End of Term
               </button>
+              </>}
               <button
                 type="button"
                 onClick={() => void prepareReportBillingQuote()}
@@ -546,19 +561,19 @@ const reports = bundle.reports
       )}
       {billingQuote && (
         <section className="mb-6 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-          <h2 className="font-semibold text-gray-900">{billingQuote.isEnrolmentTopUp ? "Additional enrolment payment for this term" : "Report-card payment for this term"}</h2>
+          <h2 className="font-semibold text-gray-900">{billingCycle === "annually" ? (billingQuote.isEnrolmentTopUp ? "Full-session enrolment top-up" : "Full academic session report-card payment") : (billingQuote.isEnrolmentTopUp ? "Additional enrolment payment for this term" : "Report-card payment for this term")}</h2>
           <p className="mt-1 text-sm text-gray-600">
             Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} students ·
             {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
           </p>
-          {billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-700">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-gray-500">This payment unlocks the complete report-card bundle for this school, session and term. Normal school operations remain available.</p>}
-          {billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
+          {billingCycle === "annually" && <p className="mt-2 text-sm text-green-700">Covers all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-700">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-gray-500">{billingCycle === "annually" ? "This payment unlocks report-card generation for all three terms in this academic session." : "This payment unlocks the complete report-card bundle for this school, session and term."} Normal school operations remain available.</p>}
+          {billingCycle === "termly" && billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
             <p className="mt-2 text-sm text-amber-700">
               Payment scheduled for the end of this term ({new Date(billingQuote.dueDate).toLocaleDateString("en-NG")}). Full report-card generation and export remain locked until payment is confirmed.
             </p>
           )}
-          {billingQuote.status === "paid" || billingQuote.status === "waived" ? (
-            <p className="mt-3 text-sm font-medium text-green-700">This term is already settled.</p>
+          {billingQuote.alreadyCovered || billingQuote.status === "paid" || billingQuote.status === "waived" ? (
+            <p className="mt-3 text-sm font-medium text-green-700">{billingCycle === "annually" ? "All three terms are already covered by the full-session payment." : "This term is already settled."}</p>
           ) : (
             <button
               type="button"

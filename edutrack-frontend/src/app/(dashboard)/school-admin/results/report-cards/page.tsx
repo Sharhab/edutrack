@@ -83,6 +83,7 @@ export default function ReportCardsDashboardPage() {
     "student"
   );
   const [billingMode, setBillingMode] = useState("");
+  const [reportBillingCycle, setReportBillingCycle] = useState<"termly" | "annually">("termly");
   const [billingSummary, setBillingSummary] = useState<any>(null);
   const [billingStatusLoading, setBillingStatusLoading] = useState(false);
   const [billingStatusError, setBillingStatusError] = useState("");
@@ -142,23 +143,30 @@ export default function ReportCardsDashboardPage() {
   }, [activeSchoolId]);
 
   useEffect(() => {
-    if (billingMode !== "report_card_termly" || !selectedSession || !selectedTerm) { setBillingSummary(null); return; }
+    if (billingMode !== "report_card_termly" || !selectedSession || (reportBillingCycle === "termly" && !selectedTerm)) { setBillingSummary(null); return; }
     let active = true;
     setBillingStatusLoading(true);
     setBillingStatusError("");
-    api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" })
+    const quoteRequest = reportBillingCycle === "annually"
+      ? api.post("/billing/report-cards/session/quote", { sessionId: selectedSession })
+      : api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" });
+    quoteRequest
       .then((response) => { if (active) setBillingSummary(response.data?.data ?? response.data); })
       .catch((err) => { if (active) setBillingStatusError(err?.response?.data?.message || err?.message || "Unable to calculate this term report-card fee."); })
       .finally(() => { if (active) setBillingStatusLoading(false); });
     return () => { active = false; };
-  }, [billingMode, selectedSession, selectedTerm]);
+  }, [billingMode, selectedSession, selectedTerm, reportBillingCycle]);
 
   const handlePayAndUnlock = async () => {
-    if (!billingSummary?.billingPeriodId || paymentLoading) return;
+    if ((reportBillingCycle === "annually" ? !billingSummary?.sessionBillingId : !billingSummary?.billingPeriodId) || paymentLoading) return;
     setPaymentLoading(true);
     setBillingStatusError("");
     try {
-      const response = await api.post("/billing/report-cards/paystack/initialize", { billingPeriodId: billingSummary.billingPeriodId, callbackUrl: window.location.href });
+      const callback = new URL(window.location.href);
+      callback.searchParams.set("reportBillingCycle", reportBillingCycle);
+      const response = reportBillingCycle === "annually"
+        ? await api.post("/billing/report-cards/session/paystack/initialize", { sessionBillingId: billingSummary.sessionBillingId, callbackUrl: callback.toString() })
+        : await api.post("/billing/report-cards/paystack/initialize", { billingPeriodId: billingSummary.billingPeriodId, callbackUrl: callback.toString() });
       const payload = response.data?.data ?? response.data;
       if (!payload?.authorizationUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(payload.authorizationUrl)) throw new Error("Invalid Paystack checkout link.");
       window.location.assign(payload.authorizationUrl);
@@ -171,17 +179,22 @@ export default function ReportCardsDashboardPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const reference = params.get("reference") || params.get("trxref");
-    if (!reference || !selectedSession || !selectedTerm) return;
+    if (!reference || !selectedSession || (params.get("reportBillingCycle") !== "annually" && !selectedTerm)) return;
+    const callbackCycle = params.get("reportBillingCycle");
+    if (callbackCycle === "annually") setReportBillingCycle("annually");
     let active = true;
-    api.get("/billing/report-cards/paystack/verify/" + encodeURIComponent(reference))
+    const verifyUrl = callbackCycle === "annually" ? "/billing/report-cards/session/paystack/verify/" : "/billing/report-cards/paystack/verify/";
+    api.get(verifyUrl + encodeURIComponent(reference))
       .then(async () => {
-        const response = await api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" });
+        const response = callbackCycle === "annually"
+          ? await api.post("/billing/report-cards/session/quote", { sessionId: selectedSession })
+          : await api.post("/billing/report-cards/quote", { sessionId: selectedSession, termId: selectedTerm, billingCycle: "termly" });
         if (active) setBillingSummary(response.data?.data ?? response.data);
         window.history.replaceState({}, "", window.location.pathname);
       })
       .catch((err) => { if (active) setBillingStatusError(err?.response?.data?.message || "Payment verification is pending. Refresh to check again."); });
     return () => { active = false; };
-  }, [selectedSession, selectedTerm]);
+  }, [selectedSession, selectedTerm, reportBillingCycle]);
 
   const handleGenerateSample = async () => {
     if (!selectedSession || !selectedTerm || !selectedStudent || generating) return;
@@ -341,17 +354,22 @@ export default function ReportCardsDashboardPage() {
       {billingMode === "report_card_termly" && (
         <section className="rounded-2xl border border-cyan-400/30 bg-slate-950/70 p-4 text-white shadow-lg">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-300">Term report-card access</p><h2 className="mt-1 text-xl font-bold">Your school billing summary</h2><p className="mt-1 text-sm text-slate-300">Active enrolment is checked against the student capacity covered by your verified payment.</p></div>
-            {billingSummary && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">{billingSummary.status === "paid" || billingSummary.status === "waived" ? "PAID · FULL TERM UNLOCKED" : billingSummary.status === "awaiting_payment" ? "AWAITING PAYMENT" : "PAYMENT REQUIRED"}</span>}
+            <div><p className="text-xs font-bold uppercase tracking-widest text-cyan-300">Term report-card access</p><h2 className="mt-1 text-xl font-bold">Your school billing summary</h2><p className="mt-1 text-sm text-slate-300">Active enrolment is checked against the student capacity covered by your verified payment.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={() => setReportBillingCycle("termly")} aria-pressed={reportBillingCycle === "termly"} className="rounded-lg border border-cyan-300 px-3 py-2 text-sm font-semibold text-cyan-100">Pay Per Term</button>
+                <button type="button" onClick={() => setReportBillingCycle("annually")} aria-pressed={reportBillingCycle === "annually"} className="rounded-lg border border-cyan-300 px-3 py-2 text-sm font-semibold text-cyan-100">Pay Full Session · Save 10%</button>
+              </div>
+              {reportBillingCycle === "annually" && <p className="mt-2 text-xs text-cyan-100">One upfront payment covers all three terms. Enrolment increases are recalculated only for terms that have not yet ended.</p>}</div>
+            {billingSummary && <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold">{billingSummary.status === "paid" || billingSummary.status === "waived" ? reportBillingCycle === "annually" ? "PAID · ALL 3 TERMS UNLOCKED" : "PAID · FULL TERM UNLOCKED" : billingSummary.status === "awaiting_payment" ? "AWAITING PAYMENT" : "PAYMENT REQUIRED"}</span>}
           </div>
           {billingStatusLoading ? <p className="mt-4 text-sm text-slate-300">Checking payment and counting active students…</p> : billingSummary ? (
             <>
               <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p className="text-xs text-slate-400">Active students</p><p className="mt-1 flex items-center gap-2 text-2xl font-bold"><Users className="h-5 w-5 text-cyan-300" />{Number(billingSummary.studentCount || 0).toLocaleString("en-NG")}</p></div>
                 <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3"><p className="text-xs text-slate-400">{billingSummary.isEnrolmentTopUp ? "Additional amount due" : "Total termly cost"}</p><p className="mt-1 text-2xl font-bold">{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingSummary.amount || 0))}</p>{billingSummary.isEnrolmentTopUp && <p className="mt-1 text-xs text-amber-300">Previous payment: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingSummary.previousPaidAmount || 0))}. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingSummary.targetTotalAmount || 0))}.</p>}</div>
-                <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 md:col-span-1"><p className="text-xs text-slate-400">Academic period</p><p className="mt-1 font-semibold">{sessions.find((item) => item._id === selectedSession)?.name} · {terms.find((item) => item._id === selectedTerm)?.name}</p></div>
+                <div className="col-span-2 rounded-xl border border-white/10 bg-white/[0.04] p-3 md:col-span-1"><p className="text-xs text-slate-400">Academic period</p><p className="mt-1 font-semibold">{sessions.find((item) => item._id === selectedSession)?.name} · {reportBillingCycle === "annually" ? "All three terms" : terms.find((item) => item._id === selectedTerm)?.name}</p></div>
               </div>
-              {["paid", "waived"].includes(billingSummary.status) ? <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-5 w-5" /> Payment confirmed. Full term report-card generation is unlocked.</p> : <div className="mt-4 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={handlePayAndUnlock} disabled={paymentLoading || !billingSummary.billingPeriodId} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-bold text-slate-950 disabled:opacity-60">{paymentLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}{paymentLoading ? "Connecting to Paystack…" : "Pay and Unlock Full Term Reports"}</button><button type="button" onClick={() => { document.getElementById("report-card-generator")?.scrollIntoView({ behavior: "smooth", block: "center" }); setViewMode("student"); }} className="rounded-xl border border-cyan-300/40 px-4 py-3 font-semibold text-cyan-100">Choose Student for Free Sample</button></div>}
+              {["paid", "waived"].includes(billingSummary.status) ? <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-emerald-300"><CheckCircle2 className="h-5 w-5" /> {reportBillingCycle === "annually" ? "Full-session payment confirmed. All three terms are unlocked." : "Payment confirmed. Full term report-card generation is unlocked."}</p> : <div className="mt-4 flex flex-col gap-3 sm:flex-row"><button type="button" onClick={handlePayAndUnlock} disabled={paymentLoading || !(reportBillingCycle === "annually" ? billingSummary.sessionBillingId : billingSummary.billingPeriodId)} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-cyan-400 px-4 py-3 font-bold text-slate-950 disabled:opacity-60">{paymentLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <CreditCard className="h-5 w-5" />}{paymentLoading ? "Connecting to Paystack…" : reportBillingCycle === "annually" ? "Pay Full Session and Unlock All Terms" : "Pay and Unlock Full Term Reports"}</button><button type="button" onClick={() => { document.getElementById("report-card-generator")?.scrollIntoView({ behavior: "smooth", block: "center" }); setViewMode("student"); }} className="rounded-xl border border-cyan-300/40 px-4 py-3 font-semibold text-cyan-100">Choose Student for Free Sample</button></div>}
             </>
           ) : <p className="mt-3 text-sm text-rose-300">{billingStatusError || "Select an academic session and term to calculate the report-card fee."}</p>}
           {billingStatusError && billingSummary && <p role="alert" className="mt-3 text-sm text-rose-300">{billingStatusError}</p>}

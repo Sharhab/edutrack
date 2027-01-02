@@ -1,8 +1,8 @@
 import mongoose from "mongoose";
 
 /**
- * Report-card access is scoped to one academic term. Sample usage is tracked
- * by distinct student IDs on the server, not by browser/session state.
+ * Report-card access is scoped to one academic term. A term may be covered
+ * either by its own ReportBillingPeriod or by an upfront session invoice.
  */
 const reportCardEntitlementSchema = new mongoose.Schema(
   {
@@ -25,6 +25,12 @@ const reportCardEntitlementSchema = new mongoose.Schema(
     billingPeriodId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "ReportBillingPeriod",
+      default: null,
+      index: true,
+    },
+    sessionBillingId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "ReportSessionBilling",
       default: null,
       index: true,
     },
@@ -59,9 +65,8 @@ const reportCardEntitlementSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-// One entitlement ledger per school/session/term.
 reportCardEntitlementSchema.index(
-  { schoolId: 1, sessionId: 1, termId: 1 },
+  { schoolId:  1, sessionId: 1, termId: 1 },
   { unique: true }
 );
 
