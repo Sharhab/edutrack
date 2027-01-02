@@ -44,6 +44,8 @@ type TermItem = {
   sessionId?: SelectReference;
 };
 
+type StudentFeeItem = { _id: string; studentId: SelectReference; title: string; totalAmount: number; amountPaid: number; balance: number; status: string; session?: string; term?: string; };
+
 type StudentItem = {
   _id: string;
   firstName: string;
@@ -129,6 +131,11 @@ export default function FeePlansPage() {
   const [terms, setTerms] = useState<TermItem[]>([]);
   const [students, setStudents] = useState<StudentItem[]>([]);
   const [feePlans, setFeePlans] = useState<FeePlan[]>([]);
+  const [studentFees, setStudentFees] = useState<StudentFeeItem[]>([]);
+  const [editingStudentFeeId, setEditingStudentFeeId] = useState("");
+  const [studentFeeAmount, setStudentFeeAmount] = useState("");
+  const [studentFeeTitle, setStudentFeeTitle] = useState("");
+  const [studentFeeSearch, setStudentFeeSearch] = useState("");
 
   const [form, setForm] = useState(initialForm);
   const [editingPlanId, setEditingPlanId] = useState<string | null>(null);
@@ -167,12 +174,14 @@ export default function FeePlansPage() {
         termResponse,
         studentResponse,
         planResponse,
+        studentFeeResponse,
       ] = await Promise.all([
         api.get("/classes"),
         api.get("/sessions"),
         api.get("/terms"),
         api.get("/students"),
         api.get("/finance/fees/plans"),
+        api.get("/finance/fees/student-fees"),
       ]);
 
       setClasses(classResponse.data?.data || []);
@@ -180,6 +189,7 @@ export default function FeePlansPage() {
       setTerms(termResponse.data?.data || []);
       setStudents(studentResponse.data?.data || []);
       setFeePlans(planResponse.data?.data || []);
+      setStudentFees(studentFeeResponse.data?.data || []);
     } catch (error: unknown) {
       setLoadError(
         getErrorMessage(
@@ -633,6 +643,45 @@ async function submitBulkClassFees(
             : "Failed to create fee plan."
         )
       );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const filteredStudentFees = useMemo(() => {
+    const query = studentFeeSearch.trim().toLowerCase();
+    return studentFees.filter((fee) => {
+      const student = students.find((item) => item._id === getReferenceId(fee.studentId));
+      const name = student ? `${student.firstName} ${student.lastName}`.toLowerCase() : "";
+      return !query || name.includes(query) || String(student?.admissionNumber || "").toLowerCase().includes(query) || fee.title.toLowerCase().includes(query);
+    });
+  }, [studentFees, students, studentFeeSearch]);
+
+  function startEditingStudentFee(fee: StudentFeeItem) {
+    setEditingStudentFeeId(fee._id);
+    setStudentFeeAmount(String(fee.totalAmount));
+    setStudentFeeTitle(fee.title);
+    setPageError("");
+    setNotice("");
+  }
+
+  async function saveStudentFee(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPageError("");
+    setNotice("");
+    const amount = Number(studentFeeAmount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setPageError("Enter a valid fee amount greater than zero.");
+      return;
+    }
+    try {
+      setLoading(true);
+      await api.patch(`/finance/fees/student-fees/${editingStudentFeeId}`, { title: studentFeeTitle.trim(), amount });
+      setNotice("Student fee updated. Recorded payments were preserved and the outstanding balance recalculated.");
+      setEditingStudentFeeId("");
+      await loadAll();
+    } catch (error: unknown) {
+      setPageError(getErrorMessage(error, "Failed to update student fee."));
     } finally {
       setLoading(false);
     }
@@ -1434,6 +1483,20 @@ async function submitBulkClassFees(
             Assign to Student
           </button>
         </form>
+      </section>
+
+      {/* INDIVIDUAL STUDENT FEE UPDATES */}
+      <section className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-5 sm:p-6">
+        <div><h2 className="text-lg font-semibold">Update Individual Student Fee</h2><p className="text-sm text-white/60">Change one student's assigned fee without changing classmates.</p></div>
+        <input type="search" value={studentFeeSearch} onChange={(event) => setStudentFeeSearch(event.target.value)} placeholder="Search student name, admission number or fee" className="w-full rounded-xl border border-white/10 bg-black/30 p-3" />
+        <div className="space-y-2">
+          {filteredStudentFees.length === 0 ? <p className="text-sm text-white/60">No assigned student fees found.</p> : filteredStudentFees.map((fee) => {
+            const student = students.find((item) => item._id === getReferenceId(fee.studentId));
+            const name = student ? `${student.firstName} ${student.lastName}` : "Student";
+            return <div key={fee._id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-3"><div><p className="font-medium">{name} · {fee.title}</p><p className="text-xs text-white/60">Fee {formatMoney(fee.totalAmount)} · Paid {formatMoney(fee.amountPaid)} · Balance {formatMoney(fee.balance)}</p></div><button type="button" onClick={() => startEditingStudentFee(fee)} disabled={loading} className="rounded-lg border border-cyan-400/40 px-3 py-2 text-sm text-cyan-200">Edit fee</button></div>;
+          })}
+        </div>
+        {editingStudentFeeId && <form onSubmit={saveStudentFee} className="space-y-3 rounded-xl border border-cyan-400/30 p-4"><h3 className="font-semibold">Edit assigned student fee</h3><label className="block space-y-1 text-sm"><span>Fee title</span><input required value={studentFeeTitle} onChange={(event) => setStudentFeeTitle(event.target.value)} className="w-full rounded-xl border border-white/10 bg-black/30 p-3" /></label><label className="block space-y-1 text-sm"><span>New fee amount (₦)</span><input required type="number" min="0.01" step="0.01" value={studentFeeAmount} onChange={(event) => setStudentFeeAmount(event.target.value)} className="w-full rounded-xl border border-white/10 bg-black/30 p-3" /></label><p className="text-xs text-white/60">Recorded payments stay unchanged; the balance is recalculated.</p><div className="flex gap-2"><button type="submit" disabled={loading} className="rounded-xl bg-cyan-600 px-4 py-3 font-semibold">{loading ? "Saving..." : "Save student fee"}</button><button type="button" onClick={() => setEditingStudentFeeId("")} className="rounded-xl border border-white/20 px-4 py-3">Cancel</button></div></form>}
       </section>
 
       {/* ASSIGN TO CLASS */}

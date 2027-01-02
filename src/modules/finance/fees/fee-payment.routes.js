@@ -10,6 +10,8 @@ import { paystackWebhookHandler } from "../payments/webhook.controller.js";
 import {
   createFeePlanHandler,
   updateFeePlanHandler,
+  updateStudentFeeHandler,
+  getStudentFeesHandler,
   assignFeeToStudentHandler,
   assignFeeToClassHandler,
   generateInvoiceHandler,
@@ -73,6 +75,18 @@ router.patch(
   "/plans/:id",
   authorize("school_admin", "super_admin"),
   asyncHandler(updateFeePlanHandler)
+);
+
+router.get(
+  "/student-fees",
+  authorize("school_admin", "super_admin"),
+  asyncHandler(getStudentFeesHandler)
+);
+
+router.patch(
+  "/student-fees/:id",
+  authorize("school_admin", "super_admin"),
+  asyncHandler(updateStudentFeeHandler)
 );
 
 /* =========================================

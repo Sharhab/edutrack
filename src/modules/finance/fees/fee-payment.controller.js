@@ -1,6 +1,7 @@
 import {
   createFeePlan,
   updateFeePlan,
+  updateStudentFee,
   assignFeeToStudent,
   assignFeeToClass, // ✅ NEW
   recordManualPayment,
@@ -321,6 +322,35 @@ export async function updateFeePlanHandler(req, res) {
   });
 }
 
+
+/* =========================================
+   UPDATE ONE STUDENT'S ASSIGNED FEE
+========================================= */
+export async function updateStudentFeeHandler(req, res) {
+  const { id } = req.params;
+  if (!isValidId(id)) {
+    throw new ApiError(400, "Invalid student fee ID");
+  }
+
+  const { title, amount, description } = req.body || {};
+  if (amount === undefined) {
+    throw new ApiError(400, "A revised fee amount is required");
+  }
+
+  const data = await updateStudentFee({
+    schoolId: req.user.schoolId,
+    studentFeeId: id,
+    title,
+    amount,
+    description,
+  });
+
+  return res.status(200).json({
+    success: true,
+    message: "Student fee updated successfully. Recorded payments were preserved.",
+    data,
+  });
+}
 
 /* =========================================
    ASSIGN FEE TO STUDENT (LEGACY SUPPORT)
