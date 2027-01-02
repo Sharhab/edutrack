@@ -824,3 +824,23 @@ export async function listReportBillingPeriodsHandler(req, res) {
     .lean();
   return res.status(200).json({ success: true, data: periods });
 }
+
+
+/** Super Admin queue for full-session report-card invoices. */
+export async function listReportSessionBillingInvoicesHandler(req, res) {
+  const filter = {};
+  if (req.query.schoolId) {
+    if (!/^[a-f0-9]{24}$/i.test(String(req.query.schoolId))) throw new ApiError(400, "Invalid school ID");
+    filter.schoolId = req.query.schoolId;
+  }
+  if (req.query.status && ["draft", "awaiting_payment", "paid", "waived", "cancelled"].includes(String(req.query.status))) {
+    filter.status = String(req.query.status);
+  }
+  const invoices = await ReportSessionBilling.find(filter)
+    .populate("schoolId", "name email")
+    .populate("sessionId", "name")
+    .sort({ createdAt: -1 })
+    .limit(200)
+    .lean();
+  return res.status(200).json({ success: true, data: invoices });
+}
