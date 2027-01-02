@@ -199,6 +199,12 @@ console.log(
   }, [billingQuote]);
 
   useEffect(() => {
+    if (bundle?.bundleAccess?.billingEnabled && !bundle.bundleAccess.unlocked && !billingQuote && !billingLoading) {
+      void prepareReportBillingQuote();
+    }
+  }, [bundle?.bundleAccess?.billingEnabled, bundle?.bundleAccess?.unlocked, billingQuote, billingLoading, prepareReportBillingQuote]);
+
+  useEffect(() => {
     const reference = searchParams.get("reference") || searchParams.get("trxref");
     if (!reference) return;
     let active = true;
