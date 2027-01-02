@@ -145,6 +145,8 @@ function formatDate(value?: string): string {
 /* ================= PAGE ================= */
 
 export default function ParentsPage() {
+  const { user } = useAuth();
+  const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
   const [parents, setParents] = useState<ParentRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
 
