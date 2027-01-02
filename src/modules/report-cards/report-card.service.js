@@ -27,6 +27,7 @@ import {
 } from "../trait-assessments/trait-assessment.constants.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 import { ReportBillingPeriod } from "../billing/report-billing-period.model.js";
+import { ReportSessionBilling } from "../billing/report-session-billing.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 /* =========================================================
    HELPERS
@@ -1292,6 +1293,14 @@ export async function generateClassReportCardsBundle({
     const billingPeriod = entitlement?.billingPeriodId
       ? await ReportBillingPeriod.findById(entitlement.billingPeriodId).lean()
       : null;
+    const sessionBilling = entitlement?.sessionBillingId
+      ? await ReportSessionBilling.findOne({
+          _id: entitlement.sessionBillingId,
+          schoolId,
+          sessionId: sessionObjectId,
+          status: { $in: ["paid", "waived"] },
+        }).lean()
+      : null;
     const currentSchoolEnrolment = await Student.countDocuments({
       schoolId,
       $or: [
@@ -1301,6 +1310,7 @@ export async function generateClassReportCardsBundle({
       ],
     });
     const coveredStudentCount = Number(
+      sessionBilling?.coveredStudentCount ||
       billingPeriod?.coveredStudentCount ||
       billingPeriod?.maxStudents ||
       billingPeriod?.studentCount ||
@@ -1317,6 +1327,8 @@ export async function generateClassReportCardsBundle({
         isSampleBundle: false,
         coveredStudentCount,
         currentStudentCount: currentSchoolEnrolment,
+        fullSessionBilling: Boolean(sessionBilling),
+        sessionBillingId: sessionBilling?._id || null,
       };
     } else {
       // No unpaid samples: require a verified term payment before a bundle
