@@ -177,9 +177,9 @@ export async function generateTimetableHandler(req, res) {
         : Boolean(clearExisting),
   });
 
-  res.status(200).json({
-    success: true,
-    message: "Timetable generated successfully.",
+  res.status(result.complete === false ? 409 : 200).json({
+    success: result.complete !== false,
+    message: result.message || "Timetable generation completed.",
     data: result,
   });
 }
