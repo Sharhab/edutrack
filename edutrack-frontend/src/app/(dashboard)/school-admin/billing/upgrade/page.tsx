@@ -79,7 +79,7 @@ export default function UpgradePage() {
         <header className="mb-8">
           <p className="text-sm font-semibold uppercase tracking-[0.2em] text-cyan-400">EduTrack Billing</p>
           <h1 className="mt-3 text-3xl font-bold sm:text-4xl">School subscription</h1>
-          <p className="mt-3 text-slate-400">Choose to pay once per academic term or once for the full academic session. Pricing is based on your active student enrolment.</p>
+          <p className="mt-3 text-slate-400">Choose Per Term or Full Session. Pricing is based on active students.</p>
         </header>
 
         {error && <div role="alert" className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-red-200">{error}</div>}
@@ -121,8 +121,8 @@ export default function UpgradePage() {
             className="mt-8 w-full rounded-2xl bg-cyan-400 px-6 py-4 font-bold text-slate-950 disabled:cursor-not-allowed disabled:opacity-50">
             {loading ? "Opening secure checkout…" : loadingBilling ? "Loading billing…" : "Continue to Paystack"}
           </button>
-          <p className="mt-4 text-center text-xs text-slate-500">Full Session covers three academic terms and includes a 10% discount. EduTrack recalculates the amount on the server; access is updated only after Paystack payment verification.</p>
-          <p className="mt-2 text-center text-xs text-slate-500">This subscription is separate from student school-fee payments.</p>
+          <p className="mt-4 text-center text-xs text-slate-500">Full Session covers 3 terms. Save 10%.</p>
+          <p className="mt-2 text-center text-xs text-slate-500">School subscription only.</p>
         </section>
       </div>
     </main>
