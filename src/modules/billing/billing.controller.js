@@ -624,6 +624,11 @@ export async function getReportBillingQuoteHandler(req, res) {
       status: period.status,
       invoiceNumber: period.invoiceNumber,
       paidAt: period.paidAt,
+      totalPaidAmount: Number(period.totalPaidAmount || 0),
+      coveredStudentCount: Number(period.coveredStudentCount || 0),
+      isEnrolmentTopUp: Boolean(period.metadata?.isEnrolmentTopUp),
+      previousPaidAmount: Number(period.metadata?.previousPaidAmount || 0),
+      targetTotalAmount: Number(period.metadata?.targetTotalAmount || period.amount || 0),
     },
   });
 }
