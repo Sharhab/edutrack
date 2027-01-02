@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../../components/providers/AuthProvider";
 import axios from "axios";
 import Link from "next/link";
 
@@ -214,9 +215,18 @@ export default function ParentsPage() {
   }
 
   useEffect(() => {
-    loadParents();
-    loadStudents();
-  }, []);
+    setParents([]);
+    setStudents([]);
+    setSelectedParent(null);
+    setForm({ ...initialForm, studentIds: [] });
+    if (!activeSchoolId) {
+      setLoading(false);
+      setLoadingOptions(false);
+      return;
+    }
+    void loadParents();
+    void loadStudents();
+  }, [activeSchoolId]);
 
   /* ================= FILTER ================= */
 
