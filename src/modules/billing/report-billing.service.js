@@ -410,6 +410,14 @@ export async function confirmManualReportCardPayment(user, payload = {}) {
         },
       }], { session });
 
+      period.totalPaidAmount = Number(period.totalPaidAmount || 0) + Number(period.amount);
+      period.coveredStudentCount = Number(
+        period.metadata?.targetCoveredStudentCount ||
+        period.maxStudents ||
+        period.studentCount ||
+        0
+      );
+      period.metadata = { ...(period.metadata || {}), isEnrolmentTopUp: false };
       period.status = "paid";
       period.paidAt = new Date();
       period.paidBy = user._id;
