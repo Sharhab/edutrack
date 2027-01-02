@@ -26,6 +26,7 @@ import {
   AFFECTIVE_TRAITS,
 } from "../trait-assessments/trait-assessment.constants.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
+import { ReportBillingPeriod } from "../billing/report-billing-period.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 /* =========================================================
    HELPERS
@@ -1288,7 +1289,25 @@ export async function generateClassReportCardsBundle({
       termId: termObjectId,
     }).lean();
 
-    if (entitlement?.bulkGenerationUnlocked) {
+    const billingPeriod = entitlement?.billingPeriodId
+      ? await ReportBillingPeriod.findById(entitlement.billingPeriodId).lean()
+      : null;
+    const currentSchoolEnrolment = await Student.countDocuments({
+      schoolId,
+      $or: [
+        { status: "active" },
+        { status: { $exists: false } },
+        { status: null },
+      ],
+    });
+    const coveredStudentCount = Number(
+      billingPeriod?.coveredStudentCount ||
+      billingPeriod?.maxStudents ||
+      billingPeriod?.studentCount ||
+      0
+    );
+    const enrolmentCovered = currentSchoolEnrolment <= coveredStudentCount;
+    if (entitlement?.bulkGenerationUnlocked && enrolmentCovered) {
       bundleAccess = {
         billingEnabled: true,
         unlocked: true,
@@ -1296,6 +1315,8 @@ export async function generateClassReportCardsBundle({
         sampleUsed: 0,
         sampleRemaining: 0,
         isSampleBundle: false,
+        coveredStudentCount,
+        currentStudentCount: currentSchoolEnrolment,
       };
     } else {
       // No unpaid samples: require a verified term payment before a bundle
@@ -1308,7 +1329,9 @@ export async function generateClassReportCardsBundle({
         sampleUsed: 0,
         sampleRemaining: 0,
         isSampleBundle: false,
-        message: "Report-card bundles are locked until this term's invoice is paid and verified.",
+        message: entitlement?.bulkGenerationUnlocked && !enrolmentCovered
+          ? "Additional active students were detected. Refresh the term billing page and settle the enrolment top-up before generating report-card bundles."
+          : "Report-card bundles are locked until this term's invoice is paid and verified.",
       };
     }
   }

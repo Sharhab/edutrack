@@ -30,6 +30,10 @@ const reportBillingPeriodSchema = new mongoose.Schema(
     },
     minStudents: { type: Number, min: 1, default: null },
     maxStudents: { type: Number, min: 1, default: null },
+    // Total verified money received for this term across the original invoice and top-ups.
+    totalPaidAmount: { type: Number, min: 0, default: 0 },
+    // Highest pricing-tier student capacity already covered by verified payments.
+    coveredStudentCount: { type: Number, min: 0, default: 0 },
     amount: {
       type: Number,
       min: 0,
