@@ -78,6 +78,7 @@ export default function ReportCardsDashboardPage() {
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedStudent, setSelectedStudent] = useState("");
   const [fixedSampleStudentId, setFixedSampleStudentId] = useState("");
+  const [fixedSampleClassId, setFixedSampleClassId] = useState("");
   const [sampleLookupLoading, setSampleLookupLoading] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -141,6 +142,7 @@ export default function ReportCardsDashboardPage() {
   useEffect(() => {
     let active = true;
     setFixedSampleStudentId("");
+    setFixedSampleClassId("");
     if (billingMode !== "report_card_termly" || !selectedSession || !selectedTerm) return;
     setSampleLookupLoading(true);
     api.get("/report-cards/admin-sample", { params: { sessionId: selectedSession, termId: selectedTerm } })
@@ -148,6 +150,8 @@ export default function ReportCardsDashboardPage() {
         if (!active) return;
         const payload = response.data?.data ?? response.data;
         setFixedSampleStudentId(payload?.sampleStudentId ? String(payload.sampleStudentId) : "");
+        setFixedSampleClassId(payload?.sampleClassId ? String(payload.sampleClassId) : "");
+        if (payload?.sampleClassId) setSelectedClass(String(payload.sampleClassId));
       })
       .catch((err) => console.error("Failed to load the fixed admin sample", err))
       .finally(() => { if (active) setSampleLookupLoading(false); });
@@ -331,7 +335,7 @@ export default function ReportCardsDashboardPage() {
           ))}
         </select>
 
-        <select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)}>
+        <select value={selectedClass} onChange={(e) => setSelectedClass(e.target.value)} disabled={Boolean(fixedSampleClassId)}>
           <option value="">Select Class</option>
           {classes.map((c) => (
             <option key={c._id} value={c._id}>{c.name}</option>
