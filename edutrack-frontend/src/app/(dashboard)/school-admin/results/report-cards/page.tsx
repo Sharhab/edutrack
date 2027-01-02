@@ -12,6 +12,7 @@ import {
 } from "../../../../../lib/options";
 
 import api from "../../../../../lib/axios";
+import { useAuth } from "../../../../../components/providers/AuthProvider";
 import { useReportCard } from "../../../../../hooks/useReportCard";
 
 import type { ReportCardFilter } from "../../../../../types/report-card";
@@ -40,6 +41,8 @@ type Student = {
 ========================================= */
 
 export default function ReportCardsDashboardPage() {
+  const { user } = useAuth();
+  const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
   const router = useRouter();
 
   const {
@@ -53,6 +56,7 @@ export default function ReportCardsDashboardPage() {
     classLoading,
     bundleLoading,
     error,
+    reset,
   } = useReportCard();
 
   /* ================= DATA ================= */
@@ -89,6 +93,19 @@ export default function ReportCardsDashboardPage() {
   ========================================= */
 
   useEffect(() => {
+    setSessions([]);
+    setTerms([]);
+    setClasses([]);
+    setStudents([]);
+    setSelectedSession("");
+    setSelectedTerm("");
+    setSelectedClass("");
+    setSelectedStudent("");
+    setBillingMode("");
+    setBillingSummary(null);
+    reset();
+    if (!activeSchoolId) return;
+
     const loadOptions = async () => {
       try {
         const [s, t, c] = await Promise.all([
@@ -113,7 +130,7 @@ export default function ReportCardsDashboardPage() {
     };
 
     loadOptions();
-  }, []);
+  }, [activeSchoolId, reset]);
 
   useEffect(() => {
     let active = true;
@@ -122,7 +139,7 @@ export default function ReportCardsDashboardPage() {
       if (active) setBillingMode(String(payload?.billingMode || ""));
     }).catch((err) => console.error("Failed to load billing mode", err));
     return () => { active = false; };
-  }, []);
+  }, [activeSchoolId]);
 
   useEffect(() => {
     if (billingMode !== "report_card_termly" || !selectedSession || !selectedTerm) { setBillingSummary(null); return; }

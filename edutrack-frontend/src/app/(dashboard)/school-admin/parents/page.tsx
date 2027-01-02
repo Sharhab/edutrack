@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../../components/providers/AuthProvider";
 import axios from "axios";
 import Link from "next/link";
 
@@ -144,6 +145,8 @@ function formatDate(value?: string): string {
 /* ================= PAGE ================= */
 
 export default function ParentsPage() {
+  const { user } = useAuth();
+  const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
   const [parents, setParents] = useState<ParentRecord[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
 
@@ -214,9 +217,18 @@ export default function ParentsPage() {
   }
 
   useEffect(() => {
-    loadParents();
-    loadStudents();
-  }, []);
+    setParents([]);
+    setStudents([]);
+    setSelectedParent(null);
+    setForm({ ...initialForm, studentIds: [] });
+    if (!activeSchoolId) {
+      setLoading(false);
+      setLoadingOptions(false);
+      return;
+    }
+    void loadParents();
+    void loadStudents();
+  }, [activeSchoolId]);
 
   /* ================= FILTER ================= */
 

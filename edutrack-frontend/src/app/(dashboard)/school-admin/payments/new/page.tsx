@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import api from "../../../../../lib/axios";
+import { useAuth } from "../../../../../components/providers/AuthProvider";
 
 import {
   ArrowLeft,
@@ -16,6 +17,8 @@ function formatCurrency(v: number) {
 }
 
 export default function NewManualPaymentPage() {
+  const { user } = useAuth();
+  const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
@@ -57,10 +60,14 @@ export default function NewManualPaymentPage() {
   };
 
   useEffect(() => {
-    loadStudents();
-  }, []);
+    setStudents([]);
+    setStudentFees([]);
+    setForm({ studentId: "", studentFeeId: "", amount: "", method: "cash" });
+    if (activeSchoolId) void loadStudents();
+  }, [activeSchoolId]);
 
   useEffect(() => {
+    setStudentFees([]);
     if (form.studentId) {
       loadStudentFees(form.studentId);
       setForm((p) => ({ ...p, studentFeeId: "", amount: "" }));

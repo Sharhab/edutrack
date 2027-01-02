@@ -47,6 +47,7 @@ export function useReportCard() {
   ===================================== */
 
   const reset = useCallback(() => {
+    cache.current.clear();
     setError("");
     setReportCard(null);
     setReportCardAccess({ previewAllowed: true, exportAllowed: true });
