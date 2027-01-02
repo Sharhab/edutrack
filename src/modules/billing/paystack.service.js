@@ -10,6 +10,8 @@ import { GroupPayment } from "../school-groups/group-payment.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 import { GroupBillingSnapshot } from "../school-groups/group-billing-snapshot.model.js";
 import { ReportPayment } from "./report-payment.model.js";
+import { ReportSessionBilling } from "./report-session-billing.model.js";
+import { ReportSessionPayment } from "./report-session-payment.model.js";
 import { ReportBillingPeriod } from "./report-billing-period.model.js";
 import { ReportCardEntitlement } from "./report-card-entitlement.model.js";
 import { sendSubscriptionPaymentReceiptEmail } from "../../services/email.service.js";
@@ -695,6 +697,101 @@ export async function handlePaystackWebhook(event) {
       await session.endSession();
     }
     return { alreadyProcessed, reconciled: true, reference, billingPeriodId: String(payment.billingPeriodId) };
+  }
+  if (eventMetadata.purpose === "edutrack_report_card_session") {
+    const payment = await ReportSessionPayment.findOne({ reference });
+    if (!payment) throw new ApiError(404, "Report-card session payment was not found");
+    const metadataMatches =
+      String(payment.schoolId) === String(eventMetadata.schoolId) &&
+      String(payment.sessionBillingId) === String(eventMetadata.sessionBillingId) &&
+      String(payment._id) === String(eventMetadata.paymentId) &&
+      payment.metadata?.purpose === "edutrack_report_card_session";
+    if (!metadataMatches) throw new ApiError(409, "Paystack session metadata does not match the saved payment");
+
+    const verification = await verifyPaystackPayment(reference);
+    const transaction = verification?.data;
+    if (verification?.status !== true || transaction?.status !== "success" ||
+        String(transaction?.reference) !== reference ||
+        String(transaction?.currency || "").toUpperCase() !== "NGN") {
+      throw new ApiError(409, "Paystack report-card session transaction verification failed");
+    }
+    const verifiedAmount = Number(transaction.amount) / 100;
+    if (!Number.isFinite(verifiedAmount) || Math.abs(verifiedAmount - Number(payment.amount)) > 0.01) {
+      throw new ApiError(409, "Verified session payment amount does not match the saved invoice");
+    }
+    const paidAt = transaction.paid_at ? new Date(transaction.paid_at) : new Date();
+    if (Number.isNaN(paidAt.getTime())) throw new ApiError(409, "Invalid Paystack payment date");
+
+    const dbSession = await mongoose.startSession();
+    let alreadyProcessed = false;
+    try {
+      await dbSession.withTransaction(async () => {
+        const currentPayment = await ReportSessionPayment.findOne({ _id: payment._id, reference }).session(dbSession);
+        if (!currentPayment) throw new ApiError(404, "Session payment record not found");
+        if (currentPayment.status === "success" && currentPayment.reconciled) {
+          alreadyProcessed = true;
+          return;
+        }
+        const invoice = await ReportSessionBilling.findOne({
+          _id: currentPayment.sessionBillingId,
+          schoolId: currentPayment.schoolId,
+          paymentReference: reference,
+          status: "awaiting_payment",
+        }).session(dbSession);
+        if (!invoice || Number(invoice.amount) !== Number(currentPayment.amount)) {
+          throw new ApiError(409, "Session invoice no longer matches this payment");
+        }
+        const terms = await Term.find({ schoolId: invoice.schoolId, sessionId: invoice.sessionId })
+          .sort({ order: 1 })
+          .session(dbSession);
+        if (terms.length !== 3) throw new ApiError(409, "The session must contain exactly three terms before access can be unlocked");
+
+        invoice.totalPaidAmount = Number(invoice.totalPaidAmount || 0) + Number(currentPayment.amount);
+        const targetCapacity = Number(invoice.metadata?.pendingTopUp?.targetCoveredStudentCount || invoice.maxStudents || invoice.studentCount || 0);
+        invoice.coveredStudentCount = Math.max(Number(invoice.coveredStudentCount || 0), targetCapacity);
+        invoice.status = "paid";
+        invoice.paidAt = paidAt;
+        invoice.paymentMethod = "paystack";
+        invoice.metadata = {
+          ...(invoice.metadata || {}),
+          pendingTopUp: null,
+          lastPaymentReference: reference,
+          lastPaymentAmount: Number(currentPayment.amount),
+        };
+        await invoice.save({ session: dbSession });
+
+        for (const term of terms) {
+          await ReportCardEntitlement.findOneAndUpdate(
+            { schoolId: invoice.schoolId, sessionId: invoice.sessionId, termId: term._id },
+            {
+              $set: {
+                sessionBillingId: invoice._id,
+                bulkGenerationUnlocked: true,
+                unlockedAt: paidAt,
+                unlockedBy: null,
+              },
+              $setOnInsert: { sampleLimit: 1, sampleStudentIds: [] },
+            },
+            { upsert: true, new: true, session: dbSession }
+          );
+        }
+
+        currentPayment.status = "success";
+        currentPayment.paidAt = paidAt;
+        currentPayment.reconciled = true;
+        currentPayment.gatewayResponse = {
+          reference,
+          transactionId: transaction.id || null,
+          channel: transaction.channel || "",
+          paidAt: transaction.paid_at || null,
+          currency: transaction.currency,
+        };
+        await currentPayment.save({ session: dbSession });
+      });
+    } finally {
+      await dbSession.endSession();
+    }
+    return { alreadyProcessed, reconciled: true, reference, sessionBillingId: String(payment.sessionBillingId), termsUnlocked: 3 };
   }
   if (eventMetadata.purpose === "edutrack_group_subscription") {
     return handleGroupSubscriptionWebhook(reference, eventMetadata);
