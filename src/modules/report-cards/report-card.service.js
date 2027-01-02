@@ -1255,7 +1255,7 @@ export async function generateClassReportCardsBundle({
     : null;
   const groupBillingEnabled = Boolean(activeGroupSubscription);
   const reportBillingEnabled =
-    billingSchool?.billingMode === "report_card_termly" && !groupBillingEnabled;
+    (billingSchool?.billingMode === "report_card_termly" || Boolean(billingSchool?.groupId)) && !groupBillingEnabled;
   let students = classStudents;
   let bundleAccess = groupBillingEnabled
     ? {
@@ -1279,104 +1279,36 @@ export async function generateClassReportCardsBundle({
       };
 
   if (reportBillingEnabled) {
-    await ReportCardEntitlement.updateOne(
-      { schoolId, sessionId: sessionObjectId, termId: termObjectId },
-      {
-        $set: { sampleLimit: 1 },
-        $setOnInsert: {
-          schoolId,
-          sessionId: sessionObjectId,
-          termId: termObjectId,
-          sampleStudentIds: [],
-          bulkGenerationUnlocked: false,
-        },
-      },
-      { upsert: true }
-    );
-
-    let entitlement = await ReportCardEntitlement.findOne({
+    const entitlement = await ReportCardEntitlement.findOne({
       schoolId,
       sessionId: sessionObjectId,
       termId: termObjectId,
-    });
+    }).lean();
 
     if (entitlement?.bulkGenerationUnlocked) {
       bundleAccess = {
         billingEnabled: true,
         unlocked: true,
-        sampleLimit: entitlement.sampleLimit ?? 1,
-        sampleUsed: (entitlement.sampleStudentIds || []).length,
+        sampleLimit: 0,
+        sampleUsed: 0,
         sampleRemaining: 0,
         isSampleBundle: false,
       };
-    } else if (user.role === "school_admin") {
-      // Reserve one distinct sample student across the whole school/term.
-      // Repeated bundle requests reuse the same IDs and never consume quota
-      // again. The conditional update prevents concurrent requests from
-      // exceeding the configured limit.
-      const sampleIds = new Set(
-        (entitlement?.sampleStudentIds || []).map(String)
-      );
-
-      for (const student of classStudents) {
-        if (sampleIds.has(String(student._id))) continue;
-        entitlement = await ReportCardEntitlement.findOneAndUpdate(
-          {
-            _id: entitlement._id,
-            $expr: {
-              $lt: [
-                { $size: { $ifNull: ["$sampleStudentIds", []] } },
-                "$sampleLimit",
-              ],
-            },
-          },
-          { $addToSet: { sampleStudentIds: student._id } },
-          { new: true }
-        );
-        if (!entitlement) break;
-        sampleIds.add(String(student._id));
-      }
-
-      entitlement = await ReportCardEntitlement.findOne({
-        schoolId,
-        sessionId: sessionObjectId,
-        termId: termObjectId,
-      });
-
-      const allowedIds = new Set(
-        (entitlement?.sampleStudentIds || []).map(String)
-      );
-      students = classStudents.filter((student) =>
-        allowedIds.has(String(student._id))
-      );
-
-      const used = entitlement?.sampleStudentIds?.length || 0;
-      const limit = entitlement?.sampleLimit ?? 1;
-      bundleAccess = {
-        billingEnabled: true,
-        unlocked: false,
-        sampleLimit: limit,
-        sampleUsed: used,
-        sampleRemaining: Math.max(0, limit - used),
-        isSampleBundle: students.length > 0,
-        message: students.length
-          ? "One free sample report card is available for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle."
-          : "Your one free sample report card has already been used for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle.",
-      };
     } else {
+      // No unpaid samples: require a verified term payment before a bundle
+      // can be generated. The quote endpoint supplies the count and amount.
       students = [];
       bundleAccess = {
         billingEnabled: true,
         unlocked: false,
-        sampleLimit: 1,
-        sampleUsed: (entitlement?.sampleStudentIds || []).length,
-        sampleRemaining: Math.max(0, 1 - (entitlement?.sampleStudentIds || []).length),
+        sampleLimit: 0,
+        sampleUsed: 0,
+        sampleRemaining: 0,
         isSampleBundle: false,
-        message: "Only a school administrator can generate the single unpaid sample report card. Complete payment to unlock the full class bundle.",
+        message: "Report-card bundles are locked until this term's invoice is paid and verified.",
       };
     }
   }
-
   if (!students.length) {
     return {
       class: {
