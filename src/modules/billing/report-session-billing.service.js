@@ -87,6 +87,18 @@ export async function getOrCreateReportSessionBillingQuote(user, payload = {}) {
   }
 
   let invoice = await ReportSessionBilling.findOne({ schoolId, sessionId });
+  if (invoice?.status === "draft" && invoice.metadata?.pendingTopUp) {
+    const pendingTopUp = invoice.metadata.pendingTopUp;
+    if (Number(pendingTopUp.studentCount) === studentCount) {
+      return serializeQuote(invoice, {
+        topUpRequired: true,
+        isEnrolmentTopUp: true,
+        remainingTerms: Number(pendingTopUp.remainingTerms || 0),
+        previousPaidAmount: Number(invoice.totalPaidAmount || 0),
+        targetCoveredStudentCount: Number(pendingTopUp.targetCoveredStudentCount || invoice.maxStudents),
+      });
+    }
+  }
   if (invoice && ["paid", "waived"].includes(invoice.status)) {
     if (invoice.status === "waived") return serializeQuote(invoice, { alreadyCovered: true });
 
