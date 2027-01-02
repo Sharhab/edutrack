@@ -93,6 +93,8 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
       return period;
     }
     const topUpAmount = currentQuote.amount - paidSoFar;
+    period.totalPaidAmount = paidSoFar;
+    period.coveredStudentCount = Number(period.coveredStudentCount || period.maxStudents || 0);
     period.studentCount = currentStudentCount;
     period.minStudents = currentQuote.minStudents;
     period.maxStudents = currentQuote.maxStudents;
