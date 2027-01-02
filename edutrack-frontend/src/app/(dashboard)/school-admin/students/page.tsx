@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "../../../../components/providers/AuthProvider";
 import axios from "axios";
 import Link from "next/link";
 
@@ -143,6 +144,8 @@ function mergeCredentials(
 }
 
 export default function SchoolAdminStudentsPage() {
+  const { user } = useAuth();
+  const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [parents, setParents] = useState<ParentOption[]>([]);
@@ -194,6 +197,9 @@ export default function SchoolAdminStudentsPage() {
   >([]);
 
   const loadStudents = useCallback(async () => {
+    // Never leave the previous branch's records visible while the new
+    // branch-scoped request is loading.
+    setStudents([]);
     try {
       setLoading(true);
       setPageError("");
@@ -205,7 +211,7 @@ export default function SchoolAdminStudentsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeSchoolId]);
 
   async function loadOptions() {
     try {
@@ -228,7 +234,7 @@ export default function SchoolAdminStudentsPage() {
   useEffect(() => {
     void loadStudents();
     void loadOptions();
-  }, [loadStudents]);
+  }, [loadStudents, activeSchoolId]);
 
   const filteredStudents = useMemo(() => {
     const query = search.trim().toLowerCase();
