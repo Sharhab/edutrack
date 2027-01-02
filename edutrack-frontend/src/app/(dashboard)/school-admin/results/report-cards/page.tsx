@@ -398,7 +398,7 @@ export default function ReportCardsDashboardPage() {
         </select>
 
         <button
-          onClick={billingMode === "report_card_termly" && billingSummary && !["paid", "waived"].includes(billingSummary.status) && viewMode === "student" ? handleGenerateSample : handleGenerate}
+          onClick={viewMode === "bundle" && billingMode === "report_card_termly" && !["paid", "waived"].includes(billingSummary?.status || "") ? handlePayAndUnlock : billingMode === "report_card_termly" && viewMode === "student" && !["paid", "waived"].includes(billingSummary?.status || "") ? handleGenerateSample : handleGenerate}
           disabled={
             generating ||
             loading ||
@@ -411,8 +411,8 @@ export default function ReportCardsDashboardPage() {
           }
           className="flex items-center gap-2 rounded-xl bg-cyan-500 px-3 py-2 text-black"
         >
-          {generating ? <Loader2 className="animate-spin" /> : <FileText />}
-          Generate
+          {generating || paymentLoading ? <Loader2 className="animate-spin" /> : viewMode === "bundle" && billingMode === "report_card_termly" && !["paid", "waived"].includes(billingSummary?.status || "") ? <CreditCard /> : <FileText />}
+          {paymentLoading ? "Opening secure payment…" : viewMode === "bundle" && billingMode === "report_card_termly" && !["paid", "waived"].includes(billingSummary?.status || "") ? "Calculate Fee & Pay to Unlock Bundle" : viewMode === "bundle" ? "Generate Full Bundle" : viewMode === "student" ? "Generate Student Report" : "Generate Class Report"}
         </button>
       </div>
 
