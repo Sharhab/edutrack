@@ -1254,8 +1254,11 @@ export async function generateClassReportCardsBundle({
       }).select("_id studentCount expiresAt").lean()
     : null;
   const groupBillingEnabled = Boolean(activeGroupSubscription);
-  const reportBillingEnabled =
-    (billingSchool?.billingMode === "report_card_termly" || Boolean(billingSchool?.groupId)) && !groupBillingEnabled;
+  // Every standalone school must settle the report-card term invoice before
+  // generating a full bundle. Legacy subscription billing does not waive this
+  // separate report-card entitlement. Group branches remain governed by the
+  // existing group subscription above.
+  const reportBillingEnabled = !groupBillingEnabled;
   let students = classStudents;
   let bundleAccess = groupBillingEnabled
     ? {

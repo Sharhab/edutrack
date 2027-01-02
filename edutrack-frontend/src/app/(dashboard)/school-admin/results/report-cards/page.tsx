@@ -136,7 +136,7 @@ export default function ReportCardsDashboardPage() {
     let active = true;
     api.get("/billing/current").then((response) => {
       const payload = response.data?.data ?? response.data;
-      if (active) setBillingMode(String(payload?.billingMode || ""));
+      if (active) setBillingMode(payload?.billingMode === "group" ? "group" : "report_card_termly");
     }).catch((err) => console.error("Failed to load billing mode", err));
     return () => { active = false; };
   }, [activeSchoolId]);
