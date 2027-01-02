@@ -1298,7 +1298,10 @@ export async function generateClassReportCardsBundle({
           _id: entitlement.sessionBillingId,
           schoolId,
           sessionId: sessionObjectId,
-          status: { $in: ["paid", "waived"] },
+          $or: [
+            { status: { $in: ["paid", "waived"] } },
+            { status: { $in: ["draft", "awaiting_payment"] }, totalPaidAmount: { $gt: 0 } },
+          ],
         }).lean()
       : null;
     const currentSchoolEnrolment = await Student.countDocuments({
