@@ -1255,7 +1255,7 @@ export async function generateClassReportCardsBundle({
     : null;
   const groupBillingEnabled = Boolean(activeGroupSubscription);
   const reportBillingEnabled =
-    billingSchool?.billingMode === "report_card_termly" && !groupBillingEnabled;
+    (billingSchool?.billingMode === "report_card_termly" || Boolean(billingSchool?.groupId)) && !groupBillingEnabled;
   let students = classStudents;
   let bundleAccess = groupBillingEnabled
     ? {
