@@ -19,9 +19,15 @@ export async function getGroupBillingQuote(groupId, billingCycle) {
 
   const branchBreakdown = await Promise.all(
     branches.map(async (branch) => {
+      // Match billingGuard: active records plus legacy records whose
+      // status field is missing/null all count toward the group total.
       const activeStudentCount = await Student.countDocuments({
         schoolId: branch._id,
-        status: "active",
+        $or: [
+          { status: "active" },
+          { status: { $exists: false } },
+          { status: null },
+        ],
       });
       return {
         schoolId: branch._id,

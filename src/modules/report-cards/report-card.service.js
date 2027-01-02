@@ -26,6 +26,7 @@ import {
   AFFECTIVE_TRAITS,
 } from "../trait-assessments/trait-assessment.constants.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
+import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -1225,7 +1226,11 @@ export async function generateClassReportCardsBundle({
   const classStudents = await Student.find({
     schoolId,
     classId: classObjectId,
-    status: "active",
+    $or: [
+      { status: "active" },
+      { status: { $exists: false } },
+      { status: null },
+    ],
   })
     .select("_id firstName lastName admissionNumber")
     .sort({
@@ -1233,20 +1238,45 @@ export async function generateClassReportCardsBundle({
       lastName: 1,
     });
 
-  // Apply report-card billing only to schools explicitly configured for
-  // report-card-termly billing; legacy subscription schools remain unchanged.
-  const billingSchool = await School.findById(schoolId).select("billingMode").lean();
+  // A paid group subscription is the single report-card entitlement for
+  // every branch in that group. Payment by the group owner therefore unlocks
+  // report cards for all students in every branch while the subscription lasts.
+  const billingSchool = await School.findById(schoolId)
+    .select("billingMode groupId")
+    .lean();
+  const now = new Date();
+  const activeGroupSubscription = billingSchool?.groupId
+    ? await GroupSubscription.findOne({
+        groupId: billingSchool.groupId,
+        status: "active",
+        startsAt: { $lte: now },
+        expiresAt: { $gt: now },
+      }).select("_id studentCount expiresAt").lean()
+    : null;
+  const groupBillingEnabled = Boolean(activeGroupSubscription);
   const reportBillingEnabled =
-    billingSchool?.billingMode === "report_card_termly";
+    billingSchool?.billingMode === "report_card_termly" && !groupBillingEnabled;
   let students = classStudents;
-  let bundleAccess = {
-    billingEnabled: false,
-    unlocked: true,
-    sampleLimit: 1,
-    sampleUsed: 0,
-    sampleRemaining: 1,
-    isSampleBundle: false,
-  };
+  let bundleAccess = groupBillingEnabled
+    ? {
+        billingEnabled: true,
+        unlocked: true,
+        groupBilling: true,
+        sampleLimit: 0,
+        sampleUsed: 0,
+        sampleRemaining: 0,
+        isSampleBundle: false,
+        groupStudentCount: activeGroupSubscription.studentCount,
+        groupSubscriptionExpiresAt: activeGroupSubscription.expiresAt,
+      }
+    : {
+        billingEnabled: false,
+        unlocked: true,
+        sampleLimit: 1,
+        sampleUsed: 0,
+        sampleRemaining: 1,
+        isSampleBundle: false,
+      };
 
   if (reportBillingEnabled) {
     await ReportCardEntitlement.updateOne(
@@ -1279,7 +1309,7 @@ export async function generateClassReportCardsBundle({
         sampleRemaining: 0,
         isSampleBundle: false,
       };
-    } else {
+    } else if (user.role === "school_admin") {
       // Reserve one distinct sample student across the whole school/term.
       // Repeated bundle requests reuse the same IDs and never consume quota
       // again. The conditional update prevents concurrent requests from
@@ -1332,6 +1362,17 @@ export async function generateClassReportCardsBundle({
         message: students.length
           ? "One free sample report card is available for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle."
           : "Your one free sample report card has already been used for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle.",
+      };
+    } else {
+      students = [];
+      bundleAccess = {
+        billingEnabled: true,
+        unlocked: false,
+        sampleLimit: 1,
+        sampleUsed: (entitlement?.sampleStudentIds || []).length,
+        sampleRemaining: Math.max(0, 1 - (entitlement?.sampleStudentIds || []).length),
+        isSampleBundle: false,
+        message: "Only a school administrator can generate the single unpaid sample report card. Complete payment to unlock the full class bundle.",
       };
     }
   }
