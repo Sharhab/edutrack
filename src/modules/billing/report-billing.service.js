@@ -73,13 +73,59 @@ export async function getOrCreateReportBillingQuote(user, payload = {}) {
   if (paymentTiming === "end_of_term" && !term.endDate) {
     throw new ApiError(409, "Set this term's closing date before choosing Pay at End of Term");
   }
+  const currentStudentCount = await getBillableStudentCount(schoolId, school);
+  const currentQuote = getEnrolmentPrice(currentStudentCount, "termly");
+  if (!currentQuote.supported) {
+    throw new ApiError(400, currentQuote.customPricingRequired
+      ? "Schools with more than 2,000 students require custom report-card pricing. Please contact EduTrack."
+      : currentQuote.reason || "A valid student count is required.");
+  }
+
+  // Paid periods are re-evaluated against the current active roster. Only the
+  // difference between the new tier and verified money already received is due.
   if (period && ["paid", "waived"].includes(period.status)) {
+    if (period.status === "waived") return period;
+    const paidSoFar = Number(period.totalPaidAmount || 0) ||
+      (Number(period.pricingSnapshot?.amount || period.amount || 0));
+    if (currentQuote.amount <= paidSoFar) {
+      period.coveredStudentCount = Math.max(Number(period.coveredStudentCount || 0), Number(currentQuote.maxStudents || currentStudentCount));
+      await period.save();
+      return period;
+    }
+    const topUpAmount = currentQuote.amount - paidSoFar;
+    period.studentCount = currentStudentCount;
+    period.minStudents = currentQuote.minStudents;
+    period.maxStudents = currentQuote.maxStudents;
+    period.amount = topUpAmount;
+    period.status = "draft";
+    period.metadata = {
+      ...(period.metadata || {}),
+      isEnrolmentTopUp: true,
+      previousPaidAmount: paidSoFar,
+      targetTotalAmount: currentQuote.amount,
+      targetStudentCount: currentStudentCount,
+      targetCoveredStudentCount: currentQuote.maxStudents,
+    };
+    period.invoiceNumber = invoiceNumber();
+    period.pricingSnapshot = {
+      studentCount: currentStudentCount,
+      minStudents: currentQuote.minStudents,
+      maxStudents: currentQuote.maxStudents,
+      amount: topUpAmount,
+      targetTotalAmount: currentQuote.amount,
+      previousPaidAmount: paidSoFar,
+      currency: "NGN",
+      billingCycle: "termly",
+      paymentTiming: period.paymentTiming,
+      quotedAt: new Date(),
+    };
+    await period.save();
     return period;
   }
 
-  if (!period || period.status === "draft") {
-    const studentCount = await getBillableStudentCount(schoolId, school);
-    const quote = getEnrolmentPrice(studentCount, "termly");
+  if (!period || (period.status === "draft" && !period.metadata?.isEnrolmentTopUp)) {
+    const studentCount = currentStudentCount;
+    const quote = currentQuote;
     if (!quote.supported) {
       throw new ApiError(400, quote.customPricingRequired
         ? "Schools with more than 2,000 students require custom report-card pricing. Please contact EduTrack."
