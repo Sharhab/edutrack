@@ -4,6 +4,7 @@ import { ApiError } from "../../utils/apiError.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 import { School } from "../schools/school.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
+import { Student } from "../students/student.model.js";
 
 import {
   generateClassReportSheet,
@@ -142,10 +143,12 @@ export async function adminReportCardSampleHandler(req, res) {
   const entitlement = await ReportCardEntitlement.findOne({ schoolId, sessionId, termId })
     .select("sampleStudentIds bulkGenerationUnlocked").lean();
   const sampleStudentId = entitlement?.bulkGenerationUnlocked ? null : entitlement?.sampleStudentIds?.[0] || null;
+  const sampleStudent = sampleStudentId ? await Student.findOne({ _id: sampleStudentId, schoolId }).select("_id classId").lean() : null;
 
   res.status(200).json({
     success: true,
-    sampleStudentId: sampleStudentId ? String(sampleStudentId) : null,
+    sampleStudentId: sampleStudent ? String(sampleStudent._id) : null,
+    sampleClassId: sampleStudent?.classId ? String(sampleStudent.classId) : null,
     sampleUsed: Boolean(sampleStudentId),
     paid: Boolean(entitlement?.bulkGenerationUnlocked),
   });
