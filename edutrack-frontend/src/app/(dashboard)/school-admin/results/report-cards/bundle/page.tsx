@@ -194,8 +194,8 @@ console.log(
       const callback = new URL(window.location.href);
       callback.searchParams.set("reportBillingCycle", billingCycle);
       const response = billingCycle === "annually"
-        ? await api.post("/billing/report-cards/session/paystack/initialize", { sessionBillingId: billingQuote.sessionBillingId, callbackUrl: callback.toString() })
-        : await api.post("/billing/report-cards/paystack/initialize", { billingPeriodId: billingQuote.billingPeriodId, callbackUrl: callback.toString() });
+        ? await api.post("/billing/report-cards/session/paystack/initialize", { sessionBillingId: billingQuote!.sessionBillingId, callbackUrl: callback.toString() })
+        : await api.post("/billing/report-cards/paystack/initialize", { billingPeriodId: billingQuote!.billingPeriodId, callbackUrl: callback.toString() });
       const payload = response.data?.data ?? response.data;
       if (!payload?.authorizationUrl || !/^https:\/\/checkout\.paystack\.com\//i.test(payload.authorizationUrl)) {
         throw new Error("The payment provider returned an invalid checkout link.");
