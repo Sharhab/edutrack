@@ -30,12 +30,35 @@ async function getStudentCount(schoolId, school) {
 }
 
 async function getSessionTerms(schoolId, sessionId) {
-  const terms = await Term.find({ schoolId, sessionId }).sort({ order: 1, startDate: 1 }).lean();
-  if (terms.length !== 3) {
-    throw new ApiError(409, "Full-session payment requires exactly three configured terms in this academic session.");
+  let terms = await Term.find({ schoolId, sessionId }).sort({ order: 1, startDate: 1 }).lean();
+  if (terms.length > 3) {
+    throw new ApiError(409, "This academic session has more than three terms. Please review its term setup before billing.");
   }
-  if (terms.some((term) => !term.startDate || !term.endDate || new Date(term.endDate) < new Date(term.startDate))) {
-    throw new ApiError(409, "Set valid start and closing dates for all three terms before using full-session payment.");
+
+  // Make the standard three-term structure available automatically. Dates remain
+  // optional here: missing calendar dates must never block a school from paying.
+  const standardTerms = [
+    { name: "First Term", order: 1 },
+    { name: "Second Term", order: 2 },
+    { name: "Third Term", order: 3 },
+  ];
+  const existingOrders = new Set(terms.map((term) => Number(term.order)));
+  for (const standardTerm of standardTerms) {
+    if (existingOrders.has(standardTerm.order)) continue;
+    const sameName = terms.find(
+      (term) => String(term.name || "").trim().toLowerCase() === standardTerm.name.toLowerCase()
+    );
+    if (sameName) continue;
+    await Term.findOneAndUpdate(
+      { schoolId, sessionId, name: standardTerm.name },
+      { $setOnInsert: { schoolId, sessionId, ...standardTerm, startDate: null, endDate: null, isCurrent: false } },
+      { upsert: true, new: true }
+    );
+  }
+
+  terms = await Term.find({ schoolId, sessionId }).sort({ order: 1, startDate: 1 }).lean();
+  if (terms.length !== 3) {
+    throw new ApiError(409, "EduTrack could not prepare the three standard terms for this session. Please contact support.");
   }
   return terms;
 }
@@ -109,7 +132,7 @@ export async function getOrCreateReportSessionBillingQuote(user, payload = {}) {
     }
 
     const now = new Date();
-    const remainingTerms = terms.filter((term) => new Date(term.endDate) >= now);
+    const remainingTerms = terms.filter((term) => !term.endDate || Number.isNaN(new Date(term.endDate).getTime()) || new Date(term.endDate) >= now);
     if (!remainingTerms.length) {
       return serializeQuote(invoice, { alreadyCovered: true, topUpRequired: false, message: "All three terms have ended; no session top-up is due." });
     }
