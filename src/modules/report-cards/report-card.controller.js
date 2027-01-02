@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { ApiError } from "../../utils/apiError.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 import { School } from "../schools/school.model.js";
+import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 
 import {
   generateClassReportSheet,
@@ -17,36 +18,109 @@ import {
 export async function studentReportCardHandler(req, res) {
   const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
   const studentId = req.params.studentId;
-  const billingSchool = await School.findById(schoolId).select("billingMode").lean();
+  const { sessionId, termId } = req.query;
+  const billingSchool = await School.findById(schoolId)
+    .select("billingMode groupId")
+    .lean();
+
   let reportCardAccess = { previewAllowed: true, exportAllowed: true };
 
-  if (billingSchool?.billingMode === "report_card_termly") {
-    const { sessionId, termId } = req.query;
+  if (billingSchool?.billingMode === "report_card_termly" || billingSchool?.groupId) {
     if (!mongoose.Types.ObjectId.isValid(sessionId) || !mongoose.Types.ObjectId.isValid(termId)) {
       throw new ApiError(400, "A valid academic session and term are required.");
     }
-    await ReportCardEntitlement.updateOne(
-      { schoolId, sessionId, termId },
-      { $set: { sampleLimit: 1 }, $setOnInsert: { schoolId, sessionId, termId, sampleStudentIds: [], bulkGenerationUnlocked: false } },
-      { upsert: true }
-    );
-    let entitlement = await ReportCardEntitlement.findOne({ schoolId, sessionId, termId });
-    const alreadySampled = entitlement?.sampleStudentIds?.some((id) => String(id) === String(studentId));
-    let allowed = Boolean(entitlement?.bulkGenerationUnlocked || alreadySampled);
-    if (!allowed && (entitlement?.sampleStudentIds?.length || 0) < (entitlement?.sampleLimit ?? 1)) {
-      entitlement = await ReportCardEntitlement.findOneAndUpdate(
-        { schoolId, sessionId, termId, $expr: { $lt: [{ $size: { $ifNull: ["$sampleStudentIds", []] } }, "$sampleLimit"] } },
-        { $addToSet: { sampleStudentIds: studentId } },
-        { new: true }
+
+    const now = new Date();
+    const groupSubscription = billingSchool.groupId
+      ? await GroupSubscription.findOne({
+          groupId: billingSchool.groupId,
+          status: "active",
+          startsAt: { $lte: now },
+          expiresAt: { $gt: now },
+        }).select("_id").lean()
+      : null;
+    const groupPaid = Boolean(groupSubscription);
+
+    const entitlement = await ReportCardEntitlement.findOne({
+      schoolId,
+      sessionId,
+      termId,
+      bulkGenerationUnlocked: true,
+    }).lean();
+
+    const paid = groupPaid || Boolean(entitlement);
+    const isSchoolAdmin = req.user.role === "school_admin";
+
+    // Only a school administrator may use the single unpaid sample.
+    // Student, parent and teacher accounts must wait for confirmed payment.
+    if (!paid && !isSchoolAdmin) {
+      throw new ApiError(402, "Report cards are locked until the school completes payment.");
+    }
+
+    if (!paid && isSchoolAdmin) {
+      await ReportCardEntitlement.updateOne(
+        { schoolId, sessionId, termId },
+        {
+          $set: { sampleLimit: 1 },
+          $setOnInsert: {
+            schoolId,
+            sessionId,
+            termId,
+            sampleStudentIds: [],
+            bulkGenerationUnlocked: false,
+          },
+        },
+        { upsert: true }
       );
-      allowed = Boolean(entitlement?.sampleStudentIds?.some((id) => String(id) === String(studentId)));
+
+      let sample = await ReportCardEntitlement.findOne({
+        schoolId,
+        sessionId,
+        termId,
+      });
+      const alreadySampled = sample?.sampleStudentIds?.some(
+        (id) => String(id) === String(studentId)
+      );
+      let allowed = Boolean(alreadySampled);
+
+      if (!allowed && (sample?.sampleStudentIds?.length || 0) < 1) {
+        sample = await ReportCardEntitlement.findOneAndUpdate(
+          {
+            schoolId,
+            sessionId,
+            termId,
+            $expr: {
+              $lt: [
+                { $size: { $ifNull: ["$sampleStudentIds", []] } },
+                1,
+              ],
+            },
+          },
+          { $addToSet: { sampleStudentIds: studentId } },
+          { new: true }
+        );
+        allowed = Boolean(sample?.sampleStudentIds?.some(
+          (id) => String(id) === String(studentId)
+        ));
+      }
+
+      if (!allowed) {
+        throw new ApiError(402, "The one admin sample report card has already been used. Complete payment to unlock all students.");
+      }
+      reportCardAccess = {
+        previewAllowed: true,
+        exportAllowed: true,
+        sample: true,
+      };
     }
-    if (!allowed) {
-      throw new ApiError(402, "Your one free sample report card has been used. Choose Pay Now or Pay at End of Term to unlock the full class bundle.");
-    }
-    reportCardAccess = { previewAllowed: true, exportAllowed: true };
   }
-  const data = await generateStudentReportCard({ user: req.user, studentId, sessionId: req.query.sessionId, termId: req.query.termId });
+
+  const data = await generateStudentReportCard({
+    user: req.user,
+    studentId,
+    sessionId,
+    termId,
+  });
   res.json({ success: true, reportCard: data.reportCard, reportCardAccess });
 }
 

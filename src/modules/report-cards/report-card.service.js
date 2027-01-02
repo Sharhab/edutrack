@@ -1309,7 +1309,7 @@ export async function generateClassReportCardsBundle({
         sampleRemaining: 0,
         isSampleBundle: false,
       };
-    } else {
+    } else if (user.role === "school_admin") {
       // Reserve one distinct sample student across the whole school/term.
       // Repeated bundle requests reuse the same IDs and never consume quota
       // again. The conditional update prevents concurrent requests from
@@ -1362,6 +1362,17 @@ export async function generateClassReportCardsBundle({
         message: students.length
           ? "One free sample report card is available for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle."
           : "Your one free sample report card has already been used for this term. Choose Pay Now or Pay at End of Term to unlock the full class bundle.",
+      };
+    } else {
+      students = [];
+      bundleAccess = {
+        billingEnabled: true,
+        unlocked: false,
+        sampleLimit: 1,
+        sampleUsed: (entitlement?.sampleStudentIds || []).length,
+        sampleRemaining: Math.max(0, 1 - (entitlement?.sampleStudentIds || []).length),
+        isSampleBundle: false,
+        message: "Only a school administrator can generate the single unpaid sample report card. Complete payment to unlock the full class bundle.",
       };
     }
   }
