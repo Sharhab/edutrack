@@ -26,6 +26,7 @@ import {
   AFFECTIVE_TRAITS,
 } from "../trait-assessments/trait-assessment.constants.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
+import { ReportBillingPeriod } from "../billing/report-billing-period.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 /* =========================================================
    HELPERS
@@ -1289,7 +1290,7 @@ export async function generateClassReportCardsBundle({
     }).lean();
 
     const billingPeriod = entitlement?.billingPeriodId
-      ? await (await import("../billing/report-billing-period.model.js")).ReportBillingPeriod.findById(entitlement.billingPeriodId).lean()
+      ? await ReportBillingPeriod.findById(entitlement.billingPeriodId).lean()
       : null;
     const currentSchoolEnrolment = await Student.countDocuments({
       schoolId,
