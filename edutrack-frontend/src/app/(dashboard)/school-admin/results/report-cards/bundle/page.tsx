@@ -479,13 +479,11 @@ const reports = bundle.reports
               <p className="font-medium text-amber-700">
                 {bundle.bundleAccess.unlocked
                   ? "Full class report-card access is active for this term."
-                  : bundle.bundleAccess.isSampleBundle
-                    ? "You are viewing your one free sample report card for this term."
-                    : "Your one free sample report card has already been used for this term."}
+                  : "Report-card bundles are locked until payment is confirmed."}
               </p>
               {!bundle.bundleAccess.unlocked && (
                 <p className="text-gray-600">
-                  Choose Pay Now to unlock the full class bundle immediately, or Pay at End of Term to settle the report-card invoice by this term's closing date. Until payment is confirmed, only the single sample report card can be generated and exported.
+                  Pay the calculated termly invoice to unlock report-card generation, printing and downloads for all students.
                 </p>
               )}
             </div>
@@ -521,7 +519,7 @@ const reports = bundle.reports
               </button>
             </div>
           )}
-          {(!bundle.bundleAccess?.billingEnabled || bundle.bundleAccess.unlocked || bundle.bundleAccess.isSampleBundle) && (
+          {(!bundle.bundleAccess?.billingEnabled || bundle.bundleAccess.unlocked) && (
             <>
               <PrintButton />
               <DownloadPdfButton
@@ -545,7 +543,7 @@ const reports = bundle.reports
             {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
           </p>
           <p className="mt-2 text-xs text-gray-500">
-            This payment unlocks bulk report-card generation for this school, session and term only. Individual report previews and normal school operations remain available.
+            This payment unlocks the complete report-card bundle for this school, session and term. Normal school operations remain available.
           </p>
           {billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
             <p className="mt-2 text-sm text-amber-700">
