@@ -27,7 +27,15 @@ export async function switchGroupBranchContext(req, res, next) {
       });
     }
 
-    const token = generateToken(req.user, null, {
+    // The token's top-level schoolId is consumed by the frontend session and
+    // tenant routing. It must identify the selected branch, not the user's
+    // home school; the signed groupContext still authorizes the branch.
+    const token = generateToken({
+      _id: req.user._id,
+      role: req.user.role,
+      schoolId: branch._id,
+      studentId: req.user.studentId,
+    }, null, {
       groupId: String(req.schoolGroup._id),
       branchId: String(branch._id),
       homeSchoolId: req.authHomeSchoolId || null,
