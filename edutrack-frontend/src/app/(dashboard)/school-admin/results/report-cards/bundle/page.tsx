@@ -482,7 +482,7 @@ const reports = bundle.reports
 
           <p className="mt-2 text-sm text-slate-300">
             Class: <span className="font-semibold text-white">{bundle.class.name}</span>
-            {" · "}Total students:{" "}
+            {" · "}Students in this class:{" "}
             <span className="font-bold text-cyan-300">{Number(bundle.totalClassStudents ?? bundle.totalStudents ?? 0).toLocaleString("en-NG")}</span>
           </p>
           <p className="mt-1 text-sm text-slate-400">
@@ -497,7 +497,7 @@ const reports = bundle.reports
               </p>
               {!bundle.bundleAccess.unlocked && (
                 <p className="max-w-2xl text-slate-300">
-                  Pay the calculated termly invoice to unlock report-card generation, printing and downloads for all students.
+                  One school-wide payment covers every active student in your school for this term, across all classes. After payment is confirmed, you can generate, print and download each class bundle.
                 </p>
               )}
             </div>
@@ -555,12 +555,12 @@ const reports = bundle.reports
       )}
       {billingQuote && (
         <section className="mb-6 rounded-2xl border border-cyan-300/25 bg-slate-900/90 p-5 text-white shadow-xl">
-          <h2 className="text-lg font-bold text-white">{billingCycle === "annually" ? (billingQuote.isEnrolmentTopUp ? "Full-session enrolment top-up" : "Full academic session report-card payment") : (billingQuote.isEnrolmentTopUp ? "Additional enrolment payment for this term" : "Report-card payment for this term")}</h2>
+          <h2 className="text-lg font-bold text-white">{billingCycle === "annually" ? (billingQuote.isEnrolmentTopUp ? "Full-session school-wide enrolment top-up" : "Full academic session report-card payment") : (billingQuote.isEnrolmentTopUp ? "Additional school-wide enrolment payment" : "School-wide report-card payment for this term")}</h2>
           <p className="mt-2 text-sm text-slate-300">
-            Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} students ·
+            Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} active students across your school ·
             {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
           </p>
-          {billingCycle === "annually" && <p className="mt-2 text-sm text-emerald-300">Covers all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-300">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-slate-400">{billingCycle === "annually" ? "This payment unlocks report-card generation for all three terms in this academic session." : "This payment unlocks the complete report-card bundle for this school, session and term."} Normal school operations remain available.</p>}
+          {billingCycle === "annually" && <p className="mt-2 text-sm text-emerald-300">Covers all active students across every class for all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-300">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-slate-400">{billingCycle === "annually" ? "This payment unlocks report-card generation for all three terms in this academic session." : "This payment unlocks the complete report-card bundle for this school, session and term."} Normal school operations remain available.</p>}
           {billingCycle === "termly" && billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
             <p className="mt-2 text-sm text-amber-700">
               Payment scheduled for the end of this term ({new Date(billingQuote.dueDate).toLocaleDateString("en-NG")}). Full report-card generation and export remain locked until payment is confirmed.
