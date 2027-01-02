@@ -609,25 +609,24 @@ export default function TeacherTimetablePage() {
           )}
         </div>
       )}
+      <style jsx global>{`
+        @media print {
+          @page { size: A4 landscape; margin: 10mm; }
+          body { background: #fff !important; color: #111 !important; }
+          .teacher-timetable-page { color: #111 !important; }
+          .teacher-timetable-page .rounded-2xl {
+            background: #fff !important;
+            border-color: #bbb !important;
+            color: #111 !important;
+            box-shadow: none !important;
+          }
+          .teacher-timetable-page table { min-width: 0 !important; width: 100% !important; }
+          .teacher-timetable-page th,
+          .teacher-timetable-page td { color: #111 !important; border-color: #aaa !important; }
+          .teacher-timetable-page td > div { min-height: 50px !important; background: #fff !important; border-color: #bbb !important; }
+          .teacher-timetable-page p { color: #222 !important; }
+        }
+      `}</style>
     </div>
   );
 }
-
-<style jsx global>{`
-  @media print {
-    @page { size: A4 landscape; margin: 10mm; }
-    body { background: #fff !important; color: #111 !important; }
-    .teacher-timetable-page { color: #111 !important; }
-    .teacher-timetable-page .rounded-2xl {
-      background: #fff !important;
-      border-color: #bbb !important;
-      color: #111 !important;
-      box-shadow: none !important;
-    }
-    .teacher-timetable-page table { min-width: 0 !important; width: 100% !important; }
-    .teacher-timetable-page th,
-    .teacher-timetable-page td { color: #111 !important; border-color: #aaa !important; }
-    .teacher-timetable-page td > div { min-height: 50px !important; background: #fff !important; border-color: #bbb !important; }
-    .teacher-timetable-page p { color: #222 !important; }
-  }
-`}</style>
