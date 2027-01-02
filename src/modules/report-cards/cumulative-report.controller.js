@@ -4,6 +4,7 @@ import { ApiError } from "../../utils/apiError.js";
 import { School } from "../schools/school.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
+import { Term } from "../terms/term.model.js";
 
 import {
   generateCumulativeStudentReport,
@@ -24,14 +25,21 @@ async function assertCumulativeReportPaid(user, sessionId) {
       }).select("_id").lean())
     : false;
 
-  const termEntitlements = await ReportCardEntitlement.find({
-    schoolId,
-    sessionId,
-    bulkGenerationUnlocked: true,
-  }).select("_id").limit(1).lean();
+  // A cumulative report combines every configured term in the session.
+  // Require a paid entitlement for each term; one paid term must not unlock
+  // the unpaid terms included in the cumulative report.
+  const terms = await Term.find({ schoolId, sessionId }).select("_id").lean();
+  const paidTermCount = terms.length
+    ? await ReportCardEntitlement.countDocuments({
+        schoolId,
+        sessionId,
+        termId: { $in: terms.map((term) => term._id) },
+        bulkGenerationUnlocked: true,
+      })
+    : 0;
 
-  if (!groupPaid && !termEntitlements.length) {
-    throw new ApiError(402, "Cumulative report cards are locked until the school completes payment.");
+  if (!groupPaid && (!terms.length || paidTermCount !== terms.length)) {
+    throw new ApiError(402, "Cumulative report cards are locked until the school completes payment for every term in the session.");
   }
 }
 
