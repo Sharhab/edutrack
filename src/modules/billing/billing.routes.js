@@ -28,6 +28,7 @@ import {
   verifyReportBillingPaymentHandler,
   confirmManualReportCardPaymentHandler,
   listReportBillingPeriodsHandler,
+  listReportSessionBillingInvoicesHandler,
   getReportSessionBillingQuoteHandler,
   initializeReportSessionBillingPaymentHandler,
   verifyReportSessionBillingPaymentHandler,
@@ -120,6 +121,12 @@ router.get(
   "/report-cards/invoices",
   authorize("super_admin"),
   asyncHandler(listReportBillingPeriodsHandler)
+);
+
+router.get(
+  "/report-cards/session/invoices",
+  authorize("super_admin"),
+  asyncHandler(listReportSessionBillingInvoicesHandler)
 );
 
 // Manual report-card payment confirmation is privileged and audited.
