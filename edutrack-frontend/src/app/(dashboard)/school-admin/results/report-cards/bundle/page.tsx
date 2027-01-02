@@ -98,6 +98,9 @@ export default function ClassReportBundlePage() {
     studentCount: number;
     paymentTiming?: "pay_now" | "end_of_term";
     dueDate?: string | null;
+    isEnrolmentTopUp?: boolean;
+    previousPaidAmount?: number;
+    targetTotalAmount?: number;
   } | null>(null);
 
   /* =========================================
@@ -543,14 +546,12 @@ const reports = bundle.reports
       )}
       {billingQuote && (
         <section className="mb-6 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-          <h2 className="font-semibold text-gray-900">Report-card payment for this term</h2>
+          <h2 className="font-semibold text-gray-900">{billingQuote.isEnrolmentTopUp ? "Additional enrolment payment for this term" : "Report-card payment for this term"}</h2>
           <p className="mt-1 text-sm text-gray-600">
             Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} students ·
             {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
           </p>
-          <p className="mt-2 text-xs text-gray-500">
-            This payment unlocks the complete report-card bundle for this school, session and term. Normal school operations remain available.
-          </p>
+          {billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-700">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-gray-500">This payment unlocks the complete report-card bundle for this school, session and term. Normal school operations remain available.</p>}
           {billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
             <p className="mt-2 text-sm text-amber-700">
               Payment scheduled for the end of this term ({new Date(billingQuote.dueDate).toLocaleDateString("en-NG")}). Full report-card generation and export remain locked until payment is confirmed.
