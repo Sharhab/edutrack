@@ -799,45 +799,78 @@ export async function generateTimetableService({
     schoolId, sessionId, termId, isActive: true,
   }).lean();
 
-  const entries = existing.map((entry) => ({
-    ...entry,
-    _existing: true,
-  }));
+  const entries = existing.map((entry) => ({ ...entry, _existing: true }));
   const conflicts = [];
-  const scheduledByRequirement = new Map();
-
   const orderedRequirements = [...requirements].sort((a, b) =>
     (b.periodsPerWeek - a.periodsPerWeek) ||
     String(a.teacherId).localeCompare(String(b.teacherId))
   );
 
-  for (const requirement of orderedRequirements) {
-    const requirementKey = String(requirement._id);
-    let scheduled = 0;
-    const subjectDays = new Set();
+  const periodIndex = (entry) => activePeriods.findIndex(
+    (period) => String(period._id) === String(entry.periodId)
+  );
+  const isAdjacent = (left, right) =>
+    Boolean(left && right) &&
+    timeToMinutes(left.endTime) === timeToMinutes(right.startTime);
 
-    while (scheduled < requirement.periodsPerWeek) {
+  function collides(requirement, day, period) {
+    return entries.some((entry) => {
+      if (entry.day !== day) return false;
+      const entryPeriod = activePeriods.find(
+        (item) => String(item._id) === String(entry.periodId)
+      );
+      if (!entryPeriod) return String(entry.periodId) === String(period._id);
+      return periodsOverlap(period, entryPeriod) && (
+        String(entry.classId) === String(requirement.classId) ||
+        String(entry.teacherId) === String(requirement.teacherId)
+      );
+    });
+  }
+
+  function sameSubjectRun(requirement, day, firstIndex, length) {
+    const matching = entries
+      .filter((entry) =>
+        entry.day === day &&
+        String(entry.classId) === String(requirement.classId) &&
+        String(entry.subjectId) === String(requirement.subjectId)
+      )
+      .map((entry) => periodIndex(entry))
+      .filter((index) => index >= 0);
+    const proposed = Array.from({ length }, (_, offset) => firstIndex + offset);
+    const all = [...matching, ...proposed].sort((a, b) => a - b);
+    let run = 1;
+    let maximum = 1;
+    for (let i = 1; i < all.length; i += 1) {
+      if (all[i] === all[i - 1] + 1 && isAdjacent(activePeriods[all[i - 1]], activePeriods[all[i]])) {
+        run += 1;
+        maximum = Math.max(maximum, run);
+      } else {
+        run = 1;
+      }
+    }
+    return maximum;
+  }
+
+  for (const requirement of orderedRequirements) {
+    let scheduled = 0;
+    const weeklyTarget = Number(requirement.periodsPerWeek || 0);
+    const maxConsecutive = Math.max(1, Number(requirement.maxConsecutivePeriods || 1));
+    const canDouble = requirement.allowDoublePeriod === true && maxConsecutive >= 2;
+
+    while (scheduled < weeklyTarget) {
+      const remaining = weeklyTarget - scheduled;
+      const groupSize = canDouble && remaining >= 2 ? 2 : 1;
       const candidates = [];
 
       for (const day of setting.days) {
-        for (let index = 0; index < activePeriods.length; index += 1) {
-          const period = activePeriods[index];
-          const clashes = entries.some((entry) => {
-            if (entry.day !== day) return false;
-            const entryPeriod = entry.periodId
-              ? activePeriods.find((item) => String(item._id) === String(entry.periodId))
-              : null;
-            const overlaps = entryPeriod
-              ? periodsOverlap(period, entryPeriod)
-              : String(entry.periodId) === String(period._id);
-            return overlaps && (
-              String(entry.classId) === String(requirement.classId) ||
-              String(entry.teacherId) === String(requirement.teacherId)
-            );
-          });
-          if (clashes) continue;
+        for (let index = 0; index <= activePeriods.length - groupSize; index += 1) {
+          const group = activePeriods.slice(index, index + groupSize);
+          if (group.length !== groupSize) continue;
+          if (groupSize === 2 && !isAdjacent(group[0], group[1])) continue;
+          if (group.some((period) => collides(requirement, day, period))) continue;
+          if (sameSubjectRun(requirement, day, index, groupSize) > maxConsecutive) continue;
 
-          const sameSubjectDay = entries.filter((entry) =>
+          const subjectDayLoad = entries.filter((entry) =>
             entry.day === day &&
             String(entry.classId) === String(requirement.classId) &&
             String(entry.subjectId) === String(requirement.subjectId)
@@ -848,12 +881,14 @@ export async function generateTimetableService({
           const teacherDayLoad = entries.filter((entry) =>
             entry.day === day && String(entry.teacherId) === String(requirement.teacherId)
           ).length;
+          const teacherWeeklyLoad = entries.filter((entry) =>
+            String(entry.teacherId) === String(requirement.teacherId)
+          ).length;
 
-          // Prefer days where this subject has not yet been placed, then
-          // balance the class and teacher workloads across the week.
-          const score = sameSubjectDay * 100 + classDayLoad * 4 +
-            teacherDayLoad * 2 + index * 0.01;
-          candidates.push({ day, period, score });
+          // Spread a subject across days, then balance class and teacher workloads.
+          const score = subjectDayLoad * 100 + classDayLoad * 4 +
+            teacherDayLoad * 3 + teacherWeeklyLoad * 0.25 + index * 0.01;
+          candidates.push({ day, group, score });
         }
       }
 
@@ -861,40 +896,39 @@ export async function generateTimetableService({
       const chosen = candidates[0];
       if (!chosen) break;
 
-      entries.push({
+      chosen.group.forEach((period) => entries.push({
         schoolId, sessionId, termId,
         classId: requirement.classId,
         subjectId: requirement.subjectId,
         teacherId: requirement.teacherId,
         day: chosen.day,
-        periodId: chosen.period._id,
-        periodName: chosen.period.name,
-        startTime: chosen.period.startTime,
-        endTime: chosen.period.endTime,
-        isDoublePeriod: false,
+        periodId: period._id,
+        periodName: period.name,
+        startTime: period.startTime,
+        endTime: period.endTime,
+        isDoublePeriod: groupSize === 2,
         isBreak: false,
         source: "generated",
         isActive: true,
-      });
-      subjectDays.add(chosen.day);
-      scheduled += 1;
+      }));
+      scheduled += groupSize;
     }
 
-    scheduledByRequirement.set(requirementKey, scheduled);
-    if (scheduled < requirement.periodsPerWeek) {
+    if (scheduled < weeklyTarget) {
       conflicts.push({
         classId: requirement.classId,
         subjectId: requirement.subjectId,
         teacherId: requirement.teacherId,
-        required: requirement.periodsPerWeek,
+        required: weeklyTarget,
         scheduled,
-        unscheduled: requirement.periodsPerWeek - scheduled,
+        unscheduled: weeklyTarget - scheduled,
+        reason: "No available slots satisfy the teacher, class, double-period, and consecutive-period constraints.",
       });
     }
   }
 
   const generatedEntries = entries.filter((entry) => !entry._existing);
-  const requiredPeriods = requirements.reduce((sum, item) => sum + item.periodsPerWeek, 0);
+  const requiredPeriods = requirements.reduce((sum, item) => sum + Number(item.periodsPerWeek || 0), 0);
 
   // Never remove a working timetable when generation is incomplete.
   if (conflicts.length) {
