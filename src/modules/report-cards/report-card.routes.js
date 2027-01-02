@@ -5,6 +5,7 @@ import { asyncHandler } from "../../utils/asyncHandler.js";
 
 import {
   classReportSheetHandler,
+  adminReportCardSampleHandler,
   studentReportCardHandler,
    generateClassReportCardsBundleController,
 } from "./report-card.controller.js";
@@ -20,6 +21,8 @@ router.use(protect);
 /* =========================
    STUDENT REPORT CARD
 ========================= */
+router.get("/admin-sample", authorize("school_admin"), asyncHandler(adminReportCardSampleHandler));
+
 router.get(
   "/class/:classId/bundle",
   protect,
