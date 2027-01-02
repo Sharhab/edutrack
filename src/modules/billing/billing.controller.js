@@ -11,7 +11,7 @@ import { env } from "../../config/env.js";
 import { ApiError } from "../../utils/apiError.js";
 import { SubPayment } from "./sub-payment.model.js";
 import { getOrCreateReportBillingQuote, initializeReportBillingPayment, confirmManualReportCardPayment } from "./report-billing.service.js";
-import { getOrCreateReportSessionBillingQuote, initializeReportSessionBillingPayment } from "./report-session-billing.service.js";
+import { getOrCreateReportSessionBillingQuote, initializeReportSessionBillingPayment, confirmManualReportSessionPayment } from "./report-session-billing.service.js";
 import { ReportSessionPayment } from "./report-session-payment.model.js";
 import { ReportSessionBilling } from "./report-session-billing.model.js";
 import { ReportPayment } from "./report-payment.model.js";
@@ -789,10 +789,13 @@ export async function verifyReportSessionBillingPaymentHandler(req, res) {
  * Super Admin-only confirmation of a manually received report-card payment.
  */
 export async function confirmManualReportCardPaymentHandler(req, res) {
-  const data = await confirmManualReportCardPayment(req.user, req.body || {});
+  const payload = req.body || {};
+  const data = payload.sessionBillingId
+    ? await confirmManualReportSessionPayment(req.user, payload)
+    : await confirmManualReportCardPayment(req.user, payload);
   return res.status(200).json({
     success: true,
-    message: "Manual report-card payment recorded and term access unlocked",
+    message: data.termsUnlocked === 3 ? "Manual full-session payment recorded and all three terms unlocked" : "Manual report-card payment recorded and term access unlocked",
     data,
   });
 }
