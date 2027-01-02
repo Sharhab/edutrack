@@ -13,6 +13,7 @@ import { SubPayment } from "./sub-payment.model.js";
 import { getOrCreateReportBillingQuote, initializeReportBillingPayment, confirmManualReportCardPayment } from "./report-billing.service.js";
 import { getOrCreateReportSessionBillingQuote, initializeReportSessionBillingPayment } from "./report-session-billing.service.js";
 import { ReportSessionPayment } from "./report-session-payment.model.js";
+import { ReportSessionBilling } from "./report-session-billing.model.js";
 import { ReportPayment } from "./report-payment.model.js";
 import { ReportBillingPeriod } from "./report-billing-period.model.js";
 
@@ -608,6 +609,30 @@ export async function subscriptionPaystackWebhookHandler(
  * This quote endpoint does not initialize a payment or alter subscriptions.
  */
 export async function getReportBillingQuoteHandler(req, res) {
+  const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+  const sessionId = String(req.body?.sessionId || "").trim();
+  const sessionInvoice = schoolId && sessionId
+    ? await ReportSessionBilling.findOne({
+        schoolId,
+        sessionId,
+        status: { $in: ["paid", "waived"] },
+      }).lean()
+    : null;
+  if (sessionInvoice) {
+    return res.status(200).json({
+      success: true,
+      message: "This academic session is covered by its full-session report-card payment",
+      data: {
+        fullSessionCovered: true,
+        sessionBillingId: sessionInvoice._id,
+        sessionId: sessionInvoice.sessionId,
+        status: sessionInvoice.status,
+        coveredStudentCount: sessionInvoice.coveredStudentCount,
+        totalPaidAmount: sessionInvoice.totalPaidAmount,
+        currency: sessionInvoice.currency,
+      },
+    });
+  }
   const period = await getOrCreateReportBillingQuote(req.user, req.body || {});
   return res.status(200).json({
     success: true,
