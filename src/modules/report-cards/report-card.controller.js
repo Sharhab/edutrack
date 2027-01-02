@@ -4,6 +4,7 @@ import { ApiError } from "../../utils/apiError.js";
 import { ReportCardEntitlement } from "../billing/report-card-entitlement.model.js";
 import { School } from "../schools/school.model.js";
 import { GroupSubscription } from "../school-groups/group-subscription.model.js";
+import { Student } from "../students/student.model.js";
 
 import {
   generateClassReportSheet,
@@ -122,6 +123,35 @@ export async function studentReportCardHandler(req, res) {
     termId,
   });
   res.json({ success: true, reportCard: data.reportCard, reportCardAccess });
+}
+
+/* =========================================================
+   GET THE FIXED ADMIN SAMPLE STUDENT
+========================================================= */
+
+export async function adminReportCardSampleHandler(req, res) {
+  const schoolId = req.user?.schoolId?._id || req.user?.schoolId;
+  const { sessionId, termId } = req.query;
+
+  if (req.user?.role !== "school_admin") {
+    throw new ApiError(403, "Only school administrators can access the free sample.");
+  }
+  if (!mongoose.Types.ObjectId.isValid(sessionId) || !mongoose.Types.ObjectId.isValid(termId)) {
+    throw new ApiError(400, "A valid academic session and term are required.");
+  }
+
+  const entitlement = await ReportCardEntitlement.findOne({ schoolId, sessionId, termId })
+    .select("sampleStudentIds bulkGenerationUnlocked").lean();
+  const sampleStudentId = entitlement?.bulkGenerationUnlocked ? null : entitlement?.sampleStudentIds?.[0] || null;
+  const sampleStudent = sampleStudentId ? await Student.findOne({ _id: sampleStudentId, schoolId }).select("_id classId").lean() : null;
+
+  res.status(200).json({
+    success: true,
+    sampleStudentId: sampleStudent ? String(sampleStudent._id) : null,
+    sampleClassId: sampleStudent?.classId ? String(sampleStudent.classId) : null,
+    sampleUsed: Boolean(sampleStudentId),
+    paid: Boolean(entitlement?.bulkGenerationUnlocked),
+  });
 }
 
 /* =========================================================
