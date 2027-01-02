@@ -147,6 +147,7 @@ export default function SchoolAdminStudentsPage() {
   const { user } = useAuth();
   const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
   const studentRequestSequence = useRef(0);
+  const optionsRequestSequence = useRef(0);
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [parents, setParents] = useState<ParentOption[]>([]);
@@ -222,6 +223,10 @@ export default function SchoolAdminStudentsPage() {
   }, [activeSchoolId]);
 
   async function loadOptions() {
+    const requestId = ++optionsRequestSequence.current;
+    setClasses([]);
+    setParents([]);
+
     try {
       setLoadingOptions(true);
 
@@ -230,12 +235,16 @@ export default function SchoolAdminStudentsPage() {
         getParentOptions(),
       ]);
 
+      if (requestId !== optionsRequestSequence.current) return;
       setClasses(classResults || []);
       setParents(parentResults || []);
     } catch (error) {
+      if (requestId !== optionsRequestSequence.current) return;
       console.error("Failed to load student form options", error);
     } finally {
-      setLoadingOptions(false);
+      if (requestId === optionsRequestSequence.current) {
+        setLoadingOptions(false);
+      }
     }
   }
 
