@@ -535,7 +535,7 @@ const reports = bundle.reports
               </>}
               <button
                 type="button"
-                onClick={() => void prepareReportBillingQuote()
+                onClick={() => void prepareReportBillingQuote()}
                 disabled={billingLoading}
                 className="rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
               >
@@ -566,7 +566,7 @@ const reports = bundle.reports
             Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} students ·
             {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
           </p>
-          {billingCycle === "annually" && <p className="mt-2 text-sm text-green-700">Covers all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-700">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-gray-500">This payment unlocks the complete report-card bundle for this school, session and term. Normal school operations remain available.</p>}
+          {billingCycle === "annually" && <p className="mt-2 text-sm text-green-700">Covers all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-700">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-gray-500">{billingCycle === "annually" ? "This payment unlocks report-card generation for all three terms in this academic session." : "This payment unlocks the complete report-card bundle for this school, session and term."} Normal school operations remain available.</p>}
           {billingCycle === "termly" && billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
             <p className="mt-2 text-sm text-amber-700">
               Payment scheduled for the end of this term ({new Date(billingQuote.dueDate).toLocaleDateString("en-NG")}). Full report-card generation and export remain locked until payment is confirmed.
