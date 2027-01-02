@@ -352,7 +352,7 @@ const reports = bundle.reports
   ========================================== */
 
   return (
-    <main className="report-bundle min-h-screen bg-gray-50 p-4 print:min-h-0 print:bg-white print:p-0">
+    <main className="report-bundle min-h-screen bg-gradient-to-br from-slate-950 via-[#111a30] to-[#17152d] p-4 text-white print:min-h-0 print:bg-white print:p-0 print:text-black">
       <style jsx global>{`
         @page {
           size: A4 portrait;
@@ -474,29 +474,29 @@ const reports = bundle.reports
 
       {/* SCREEN TOOLBAR */}
 
-      <header className="report-bundle-toolbar mb-6 flex flex-wrap items-center justify-between gap-4">
+      <header className="report-bundle-toolbar mb-6 flex flex-col gap-5 rounded-3xl border border-white/10 bg-slate-950/75 p-5 text-white shadow-2xl shadow-black/20 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">
+          <h1 className="text-2xl font-extrabold tracking-tight text-white">
             Report Card Bundle
           </h1>
 
-          <p className="mt-1 text-sm text-gray-500">
-            Class: {bundle.class.name} · Total students:{" "}
-            {bundle.totalStudents}
+          <p className="mt-2 text-sm text-slate-300">
+            Class: <span className="font-semibold text-white">{bundle.class.name}</span>
+            {" · "}Total students:{" "}
+            <span className="font-bold text-cyan-300">{Number(bundle.totalClassStudents ?? bundle.totalStudents ?? 0).toLocaleString("en-NG")}</span>
           </p>
-
-          <p className="text-sm text-gray-500">
-            Reports ready: {reports.length}
+          <p className="mt-1 text-sm text-slate-400">
+            Reports ready: <span className="font-semibold text-white">{reports.length}</span>
           </p>
           {bundle.bundleAccess?.billingEnabled && (
             <div className="mt-2 space-y-1 text-sm" role="status">
-              <p className="font-medium text-amber-700">
+              <p className="font-semibold text-amber-300">
                 {bundle.bundleAccess.unlocked
                   ? "Full class report-card access is active for this term."
                   : "Report-card bundles are locked until payment is confirmed."}
               </p>
               {!bundle.bundleAccess.unlocked && (
-                <p className="text-gray-600">
+                <p className="max-w-2xl text-slate-300">
                   Pay the calculated termly invoice to unlock report-card generation, printing and downloads for all students.
                 </p>
               )}
@@ -506,9 +506,9 @@ const reports = bundle.reports
 
         <div className="flex flex-wrap gap-2">
           {bundle.bundleAccess?.billingEnabled && !bundle.bundleAccess.unlocked && (
-            <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => { setBillingCycle("termly"); setBillingQuote(null); }} aria-pressed={billingCycle === "termly"} className={`rounded-md border px-3 py-2 text-sm font-medium ${billingCycle === "termly" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}>Pay Per Term</button>
-              <button type="button" onClick={() => { setBillingCycle("annually"); setBillingQuote(null); }} aria-pressed={billingCycle === "annually"} className={`rounded-md border px-3 py-2 text-sm font-medium ${billingCycle === "annually" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}>Pay Full Session · Save 10%</button>
+            <div className="flex w-full max-w-3xl flex-wrap items-stretch gap-3">
+              <button type="button" onClick={() => { setBillingCycle("termly"); setBillingQuote(null); }} aria-pressed={billingCycle === "termly"} className={`min-w-[210px] flex-1 rounded-xl border-2 px-4 py-3 text-left text-sm font-semibold transition ${billingCycle === "termly" ? "border-cyan-300 bg-cyan-300/10 text-cyan-100 ring-2 ring-cyan-300/20" : "border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/50"}`}>Pay Per Term</button>
+              <button type="button" onClick={() => { setBillingCycle("annually"); setBillingQuote(null); }} aria-pressed={billingCycle === "annually"} className={`min-w-[230px] flex-1 rounded-xl border-2 px-4 py-3 text-left text-sm font-semibold transition ${billingCycle === "annually" ? "border-emerald-300 bg-emerald-300/10 text-emerald-100 ring-2 ring-emerald-300/20" : "border-white/15 bg-white/[0.04] text-slate-200 hover:border-emerald-300/50"}`}>Pay Full Session · Save 10%</button>
               {billingCycle === "termly" && <>
               <button
                 type="button"
@@ -554,26 +554,26 @@ const reports = bundle.reports
         </div>
       )}
       {billingQuote && (
-        <section className="mb-6 rounded-lg border border-cyan-200 bg-white p-4 shadow-sm">
-          <h2 className="font-semibold text-gray-900">{billingCycle === "annually" ? (billingQuote.isEnrolmentTopUp ? "Full-session enrolment top-up" : "Full academic session report-card payment") : (billingQuote.isEnrolmentTopUp ? "Additional enrolment payment for this term" : "Report-card payment for this term")}</h2>
-          <p className="mt-1 text-sm text-gray-600">
+        <section className="mb-6 rounded-2xl border border-cyan-300/25 bg-slate-900/90 p-5 text-white shadow-xl">
+          <h2 className="text-lg font-bold text-white">{billingCycle === "annually" ? (billingQuote.isEnrolmentTopUp ? "Full-session enrolment top-up" : "Full academic session report-card payment") : (billingQuote.isEnrolmentTopUp ? "Additional enrolment payment for this term" : "Report-card payment for this term")}</h2>
+          <p className="mt-2 text-sm text-slate-300">
             Invoice {billingQuote.invoiceNumber} · {billingQuote.studentCount} students ·
             {" "}{new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.amount || 0))}
           </p>
-          {billingCycle === "annually" && <p className="mt-2 text-sm text-green-700">Covers all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-700">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-gray-500">{billingCycle === "annually" ? "This payment unlocks report-card generation for all three terms in this academic session." : "This payment unlocks the complete report-card bundle for this school, session and term."} Normal school operations remain available.</p>}
+          {billingCycle === "annually" && <p className="mt-2 text-sm text-emerald-300">Covers all three terms with a 10% upfront-payment discount. {billingQuote.alreadyCovered ? "This session is already covered." : billingQuote.topUpRequired ? `Only the enrolment difference for ${billingQuote.remainingTerms} remaining term(s) is due.` : ""}</p>}{billingQuote.isEnrolmentTopUp ? <p className="mt-2 text-sm text-amber-300">Your school has added students beyond the capacity covered by its earlier payment. The amount above is only the difference; your previous payment remains credited. New tier total: {new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(billingQuote.targetTotalAmount || 0))}.</p> : <p className="mt-2 text-xs text-slate-400">{billingCycle === "annually" ? "This payment unlocks report-card generation for all three terms in this academic session." : "This payment unlocks the complete report-card bundle for this school, session and term."} Normal school operations remain available.</p>}
           {billingCycle === "termly" && billingQuote.paymentTiming === "end_of_term" && billingQuote.dueDate && (
             <p className="mt-2 text-sm text-amber-700">
               Payment scheduled for the end of this term ({new Date(billingQuote.dueDate).toLocaleDateString("en-NG")}). Full report-card generation and export remain locked until payment is confirmed.
             </p>
           )}
           {billingQuote.alreadyCovered || billingQuote.status === "paid" || billingQuote.status === "waived" ? (
-            <p className="mt-3 text-sm font-medium text-green-700">{billingCycle === "annually" ? "All three terms are already covered by the full-session payment." : "This term is already settled."}</p>
+            <p className="mt-3 text-sm font-semibold text-emerald-300">{billingCycle === "annually" ? "All three terms are already covered by the full-session payment." : "This term is already settled."}</p>
           ) : (
             <button
               type="button"
               onClick={() => void startReportBillingCheckout()}
               disabled={billingLoading}
-              className="mt-3 rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+              className="mt-4 rounded-xl bg-cyan-500 px-5 py-3 text-sm font-bold text-slate-950 disabled:opacity-50"
             >
               {billingLoading ? "Connecting to Paystack..." : billingQuote.paymentTiming === "end_of_term" ? "Pay early with Paystack" : "Pay securely with Paystack"}
             </button>
