@@ -514,7 +514,7 @@ const reports = bundle.reports
                 type="button"
                 onClick={() => setPaymentTiming("pay_now")}
                 aria-pressed={paymentTiming === "pay_now"}
-                className={`rounded-md border px-3 py-2 text-sm font-medium ${paymentTiming === "pay_now" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}
+                className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${paymentTiming === "pay_now" ? "border-cyan-300 bg-cyan-300/10 text-cyan-100" : "border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/50"}`}
               >
                 Pay Now
               </button>
@@ -522,7 +522,7 @@ const reports = bundle.reports
                 type="button"
                 onClick={() => setPaymentTiming("end_of_term")}
                 aria-pressed={paymentTiming === "end_of_term"}
-                className={`rounded-md border px-3 py-2 text-sm font-medium ${paymentTiming === "end_of_term" ? "border-cyan-700 bg-cyan-50 text-cyan-800" : "border-gray-300 bg-white text-gray-700"}`}
+                className={`rounded-xl border px-4 py-3 text-sm font-semibold transition ${paymentTiming === "end_of_term" ? "border-cyan-300 bg-cyan-300/10 text-cyan-100" : "border-white/15 bg-white/[0.04] text-slate-200 hover:border-cyan-300/50"}`}
               >
                 Pay at End of Term
               </button>
@@ -531,7 +531,7 @@ const reports = bundle.reports
                 type="button"
                 onClick={() => void prepareReportBillingQuote()}
                 disabled={billingLoading}
-                className="rounded-md bg-cyan-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+                className="rounded-xl bg-cyan-400 px-6 py-3 text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-950/30 disabled:opacity-50"
               >
                 {billingLoading ? "Please wait..." : "Continue"}
               </button>
@@ -549,7 +549,7 @@ const reports = bundle.reports
       </header>
 
       {billingError && (
-        <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div role="alert" className="mb-4 rounded-xl border border-red-400/30 bg-red-950/50 p-3 text-sm text-red-200">
           {billingError}
         </div>
       )}
