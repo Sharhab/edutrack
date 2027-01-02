@@ -5,6 +5,7 @@ import {
   CalendarDays,
   RefreshCw,
   UserRound,
+  Printer,
 } from "lucide-react";
 
 import api from "../../../../lib/axios";
@@ -263,7 +264,7 @@ export default function TeacherTimetablePage() {
             },
           }),
 
-          api.get("/timetables", {
+          api.get("/teacher/timetable", {
             params: {
               sessionId,
               termId,
@@ -328,8 +329,8 @@ export default function TeacherTimetablePage() {
   }
 
   return (
-    <div className="space-y-6 text-white">
-      <div>
+    <div className="space-y-6 text-white teacher-timetable-page">
+      <div className="print:hidden">
         <div className="flex items-center gap-3">
           <div className="rounded-xl bg-cyan-500/10 p-2 text-cyan-300">
             <CalendarDays size={22} />
@@ -354,7 +355,7 @@ export default function TeacherTimetablePage() {
         </div>
       )}
 
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-5 print:hidden">
         <div className="grid gap-4 md:grid-cols-2">
           <div>
             <label className="mb-2 block text-sm text-white/70">
@@ -441,6 +442,19 @@ export default function TeacherTimetablePage() {
           </button>
         </div>
       </div>
+
+      {setting && entries.length > 0 && (
+        <div className="flex justify-end print:hidden">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn-primary inline-flex items-center gap-2"
+          >
+            <Printer size={17} />
+            Print / Save PDF
+          </button>
+        </div>
+      )}
 
       {!setting &&
         !loadingTimetable &&
@@ -595,6 +609,24 @@ export default function TeacherTimetablePage() {
           )}
         </div>
       )}
+      <style jsx global>{`
+        @media print {
+          @page { size: A4 landscape; margin: 10mm; }
+          body { background: #fff !important; color: #111 !important; }
+          .teacher-timetable-page { color: #111 !important; }
+          .teacher-timetable-page .rounded-2xl {
+            background: #fff !important;
+            border-color: #bbb !important;
+            color: #111 !important;
+            box-shadow: none !important;
+          }
+          .teacher-timetable-page table { min-width: 0 !important; width: 100% !important; }
+          .teacher-timetable-page th,
+          .teacher-timetable-page td { color: #111 !important; border-color: #aaa !important; }
+          .teacher-timetable-page td > div { min-height: 50px !important; background: #fff !important; border-color: #bbb !important; }
+          .teacher-timetable-page p { color: #222 !important; }
+        }
+      `}</style>
     </div>
   );
 }

@@ -757,175 +757,173 @@ export async function getTimetableStatsService({
 }
 
 /*
- * Generate a timetable from the configured requirements.
- *
- * This first version uses a deterministic greedy approach.
- * A later generator layer can improve balancing and optimization.
+ * Build a complete school timetable in memory first. Existing entries are
+ * only replaced after every active requirement can be scheduled.
  */
+function timeToMinutes(value) {
+  const [hours, minutes] = String(value || "").split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
+function periodsOverlap(a, b) {
+  return timeToMinutes(a.startTime) < timeToMinutes(b.endTime) &&
+    timeToMinutes(b.startTime) < timeToMinutes(a.endTime);
+}
+
 export async function generateTimetableService({
   schoolId,
   sessionId,
   termId,
   clearExisting = true,
 }) {
-  await validateAcademicContext({
-    schoolId,
-    sessionId,
-    termId,
-  });
+  await validateAcademicContext({ schoolId, sessionId, termId });
+  const setting = await getSetting({ schoolId, sessionId, termId });
+  const requirements = await TimetableRequirement.find({
+    schoolId, sessionId, termId, isActive: true,
+  }).sort({ classId: 1, subjectId: 1 }).lean();
 
-  const setting = await getSetting({
-    schoolId,
-    sessionId,
-    termId,
-  });
-
-  const requirements =
-    await TimetableRequirement.find({
-      schoolId,
-      sessionId,
-      termId,
-      isActive: true,
-    })
-      .sort({
-        classId: 1,
-        subjectId: 1,
-      })
-      .lean();
-
-  if (requirements.length === 0) {
-    throw createError(
-      400,
-      "No active timetable requirements were found."
-    );
+  if (!requirements.length) {
+    throw createError(400, "No active timetable requirements were found.");
   }
 
-  const activePeriods = setting.periods.filter(
-    (period) =>
-      period.isActive &&
-      !period.isBreak
+  const activePeriods = setting.periods
+    .filter((period) => period.isActive && !period.isBreak)
+    .slice()
+    .sort((a, b) => timeToMinutes(a.startTime) - timeToMinutes(b.startTime));
+
+  if (!activePeriods.length || !setting.days.length) {
+    throw createError(400, "Configure at least one working day and one active teaching period.");
+  }
+
+  const existing = clearExisting ? [] : await Timetable.find({
+    schoolId, sessionId, termId, isActive: true,
+  }).lean();
+
+  const entries = existing.map((entry) => ({
+    ...entry,
+    _existing: true,
+  }));
+  const conflicts = [];
+  const scheduledByRequirement = new Map();
+
+  const orderedRequirements = [...requirements].sort((a, b) =>
+    (b.periodsPerWeek - a.periodsPerWeek) ||
+    String(a.teacherId).localeCompare(String(b.teacherId))
   );
 
-  if (activePeriods.length === 0) {
-    throw createError(
-      400,
-      "No active teaching periods are configured."
-    );
-  }
+  for (const requirement of orderedRequirements) {
+    const requirementKey = String(requirement._id);
+    let scheduled = 0;
+    const subjectDays = new Set();
 
-  if (setting.days.length === 0) {
-    throw createError(
-      400,
-      "No timetable days are configured."
-    );
-  }
+    while (scheduled < requirement.periodsPerWeek) {
+      const candidates = [];
 
-  if (clearExisting) {
-    await Timetable.deleteMany({
-      schoolId,
-      sessionId,
-      termId,
-    });
-  }
+      for (const day of setting.days) {
+        for (let index = 0; index < activePeriods.length; index += 1) {
+          const period = activePeriods[index];
+          const clashes = entries.some((entry) => {
+            if (entry.day !== day) return false;
+            const entryPeriod = entry.periodId
+              ? activePeriods.find((item) => String(item._id) === String(entry.periodId))
+              : null;
+            const overlaps = entryPeriod
+              ? periodsOverlap(period, entryPeriod)
+              : String(entry.periodId) === String(period._id);
+            return overlaps && (
+              String(entry.classId) === String(requirement.classId) ||
+              String(entry.teacherId) === String(requirement.teacherId)
+            );
+          });
+          if (clashes) continue;
 
-  const generatedEntries = [];
-  const conflicts = [];
+          const sameSubjectDay = entries.filter((entry) =>
+            entry.day === day &&
+            String(entry.classId) === String(requirement.classId) &&
+            String(entry.subjectId) === String(requirement.subjectId)
+          ).length;
+          const classDayLoad = entries.filter((entry) =>
+            entry.day === day && String(entry.classId) === String(requirement.classId)
+          ).length;
+          const teacherDayLoad = entries.filter((entry) =>
+            entry.day === day && String(entry.teacherId) === String(requirement.teacherId)
+          ).length;
 
-  const classSlots = new Set();
-  const teacherSlots = new Set();
-
-  for (const requirement of requirements) {
-    let periodsCreated = 0;
-
-    for (
-      let dayIndex = 0;
-      dayIndex < setting.days.length &&
-      periodsCreated < requirement.periodsPerWeek;
-      dayIndex += 1
-    ) {
-      const day = setting.days[dayIndex];
-
-      for (
-        let periodIndex = 0;
-        periodIndex < activePeriods.length &&
-        periodsCreated < requirement.periodsPerWeek;
-        periodIndex += 1
-      ) {
-        const period = activePeriods[periodIndex];
-
-        const classSlotKey = [
-          requirement.classId.toString(),
-          day,
-          period._id.toString(),
-        ].join(":");
-
-        const teacherSlotKey = [
-          requirement.teacherId.toString(),
-          day,
-          period._id.toString(),
-        ].join(":");
-
-        if (classSlots.has(classSlotKey)) {
-          continue;
+          // Prefer days where this subject has not yet been placed, then
+          // balance the class and teacher workloads across the week.
+          const score = sameSubjectDay * 100 + classDayLoad * 4 +
+            teacherDayLoad * 2 + index * 0.01;
+          candidates.push({ day, period, score });
         }
-
-        if (teacherSlots.has(teacherSlotKey)) {
-          continue;
-        }
-
-        classSlots.add(classSlotKey);
-        teacherSlots.add(teacherSlotKey);
-
-        generatedEntries.push({
-          schoolId,
-          sessionId,
-          termId,
-          classId: requirement.classId,
-          subjectId: requirement.subjectId,
-          teacherId: requirement.teacherId,
-          day,
-          periodId: period._id,
-          periodName: period.name,
-          startTime: period.startTime,
-          endTime: period.endTime,
-          isDoublePeriod: false,
-          isBreak: false,
-          source: "generated",
-          isActive: true,
-        });
-
-        periodsCreated += 1;
       }
+
+      candidates.sort((a, b) => a.score - b.score);
+      const chosen = candidates[0];
+      if (!chosen) break;
+
+      entries.push({
+        schoolId, sessionId, termId,
+        classId: requirement.classId,
+        subjectId: requirement.subjectId,
+        teacherId: requirement.teacherId,
+        day: chosen.day,
+        periodId: chosen.period._id,
+        periodName: chosen.period.name,
+        startTime: chosen.period.startTime,
+        endTime: chosen.period.endTime,
+        isDoublePeriod: false,
+        isBreak: false,
+        source: "generated",
+        isActive: true,
+      });
+      subjectDays.add(chosen.day);
+      scheduled += 1;
     }
 
-    if (
-      periodsCreated < requirement.periodsPerWeek
-    ) {
+    scheduledByRequirement.set(requirementKey, scheduled);
+    if (scheduled < requirement.periodsPerWeek) {
       conflicts.push({
         classId: requirement.classId,
         subjectId: requirement.subjectId,
         teacherId: requirement.teacherId,
         required: requirement.periodsPerWeek,
-        scheduled: periodsCreated,
-        unscheduled:
-          requirement.periodsPerWeek -
-          periodsCreated,
+        scheduled,
+        unscheduled: requirement.periodsPerWeek - scheduled,
       });
     }
   }
 
-  if (generatedEntries.length > 0) {
-    await Timetable.insertMany(
-      generatedEntries,
-      {
-        ordered: false,
-      }
-    );
+  const generatedEntries = entries.filter((entry) => !entry._existing);
+  const requiredPeriods = requirements.reduce((sum, item) => sum + item.periodsPerWeek, 0);
+
+  // Never remove a working timetable when generation is incomplete.
+  if (conflicts.length) {
+    return {
+      totalRequirements: requirements.length,
+      requiredPeriods,
+      generated: generatedEntries.length,
+      complete: false,
+      replacedExisting: false,
+      conflicts,
+      message: "The timetable was not saved because some requirements could not be scheduled. Existing timetable entries were preserved.",
+    };
+  }
+
+  if (clearExisting) {
+    await Timetable.deleteMany({ schoolId, sessionId, termId });
+  }
+
+  if (generatedEntries.length) {
+    await Timetable.insertMany(generatedEntries, { ordered: true });
   }
 
   return {
     totalRequirements: requirements.length,
+    requiredPeriods,
     generated: generatedEntries.length,
-    conflicts,
+    complete: true,
+    replacedExisting: Boolean(clearExisting),
+    conflicts: [],
+    message: "All active teaching requirements were scheduled successfully.",
   };
 }

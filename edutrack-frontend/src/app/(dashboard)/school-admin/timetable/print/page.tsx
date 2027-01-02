@@ -469,6 +469,13 @@ export default function TimetablePrintPage() {
             </div>
           </div>
 
+          <a
+            href="/school-admin/timetable/print-all"
+            className="btn-secondary inline-flex items-center justify-center gap-2"
+          >
+            Print All Classes
+          </a>
+
           <button
             type="button"
             onClick={handlePrint}
