@@ -7,6 +7,7 @@ import { Student } from "../students/student.model.js";
 import { getEnrolmentPrice } from "./enrolment-pricing.js";
 import { ReportSessionBilling } from "./report-session-billing.model.js";
 import { ReportSessionPayment } from "./report-session-payment.model.js";
+import { ReportPaymentAudit } from "./report-payment-audit.model.js";
 import { initializePaystackPayment } from "./paystack.service.js";
 
 function makeInvoiceNumber() {
@@ -306,4 +307,63 @@ export async function initializeReportSessionBillingPayment(user, payload = {}) 
     await payment.save();
     throw error;
   }
+}
+
+
+/** Super Admin-only offline settlement for a full-session invoice or enrolment top-up. */
+export async function confirmManualReportSessionPayment(user, payload = {}) {
+  if (user?.role !== "super_admin") throw new ApiError(403, "Super Admin access is required");
+  const sessionBillingId = String(payload.sessionBillingId || "").trim();
+  const externalReference = String(payload.externalReference || "").trim();
+  const reason = String(payload.reason || "").trim();
+  const amount = Number(payload.amount);
+  if (!mongoose.isValidObjectId(sessionBillingId)) throw new ApiError(400, "A valid full-session invoice ID is required");
+  if (!externalReference || externalReference.length > 160) throw new ApiError(400, "A valid bank, transfer or receipt reference is required");
+  if (!reason || reason.length < 5 || reason.length > 1000) throw new ApiError(400, "Enter a clear confirmation reason (5–1,000 characters)");
+  if (!Number.isFinite(amount) || amount <= 0) throw new ApiError(400, "A valid received amount is required");
+  const dbSession = await mongoose.startSession();
+  let response;
+  try {
+    await dbSession.withTransaction(async () => {
+      const invoice = await ReportSessionBilling.findById(sessionBillingId).session(dbSession);
+      if (!invoice) throw new ApiError(404, "Full-session report-card invoice not found");
+      if (["paid", "waived"].includes(invoice.status)) throw new ApiError(409, "This full-session invoice is already settled");
+      if (invoice.status === "cancelled") throw new ApiError(409, "A cancelled invoice cannot be manually settled");
+      const activeGatewayPayment = await ReportSessionPayment.findOne({
+        sessionBillingId: invoice._id, method: "paystack", status: { $in: ["pending", "processing"] },
+      }).session(dbSession);
+      if (activeGatewayPayment) throw new ApiError(409, "A Paystack checkout is still pending or being reconciled. Verify it before recording an offline payment.");
+      if (invoice.currency !== "NGN" || amount !== Number(invoice.amount)) throw new ApiError(409, "The received amount must exactly match the saved NGN invoice amount");
+      const paymentReference = `MANUAL-SESSION-${String(invoice._id)}-${randomUUID()}`;
+      const [payment] = await ReportSessionPayment.create([{
+        schoolId: invoice.schoolId, sessionBillingId: invoice._id, amount: invoice.amount,
+        currency: "NGN", method: "manual", reference: paymentReference, status: "success",
+        initiatedAt: new Date(), paidAt: new Date(), reconciled: true,
+        gatewayResponse: { stage: "manual_confirmation", status: "confirmed_by_super_admin", externalReference },
+        metadata: { purpose: "edutrack_report_card_session", confirmationReason: reason, confirmedBy: String(user._id) },
+      }], { session: dbSession });
+      invoice.totalPaidAmount = Number(invoice.totalPaidAmount || 0) + Number(invoice.amount);
+      const targetCapacity = Number(invoice.metadata?.pendingTopUp?.targetCoveredStudentCount || invoice.maxStudents || invoice.studentCount || 0);
+      invoice.coveredStudentCount = Math.max(Number(invoice.coveredStudentCount || 0), targetCapacity);
+      invoice.metadata = { ...(invoice.metadata || {}), pendingTopUp: null, lastPaymentReference: paymentReference, lastPaymentAmount: Number(invoice.amount) };
+      invoice.status = "paid"; invoice.paidAt = new Date(); invoice.paidBy = user._id; invoice.paymentMethod = "manual"; invoice.paymentReference = paymentReference;
+      await invoice.save({ session: dbSession });
+      const terms = await Term.find({ schoolId: invoice.schoolId, sessionId: invoice.sessionId }).sort({ order: 1 }).session(dbSession);
+      if (terms.length !== 3) throw new ApiError(409, "The session must contain exactly three terms before access can be unlocked");
+      for (const term of terms) {
+        await ReportCardEntitlement.findOneAndUpdate(
+          { schoolId: invoice.schoolId, sessionId: invoice.sessionId, termId: term._id },
+          { $set: { sessionBillingId: invoice._id, bulkGenerationUnlocked: true, unlockedAt: new Date(), unlockedBy: user._id }, $setOnInsert: { sampleLimit: 1, sampleStudentIds: [] } },
+          { upsert: true, new: true, session: dbSession }
+        );
+      }
+      await ReportPaymentAudit.create([{
+        schoolId: invoice.schoolId, sessionBillingId: invoice._id, sessionPaymentId: payment._id,
+        action: "manual_session_payment_confirmed", actorId: user._id, amount: invoice.amount,
+        currency: "NGN", externalReference, reason, occurredAt: new Date(),
+      }], { session: dbSession });
+      response = { paymentId: payment._id, sessionBillingId: invoice._id, schoolId: invoice.schoolId, sessionId: invoice.sessionId, amount: invoice.amount, currency: "NGN", status: invoice.status, termsUnlocked: 3, paymentReference };
+    });
+  } finally { await dbSession.endSession(); }
+  return response;
 }
