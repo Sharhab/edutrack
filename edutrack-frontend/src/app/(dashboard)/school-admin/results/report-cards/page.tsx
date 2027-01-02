@@ -77,6 +77,8 @@ export default function ReportCardsDashboardPage() {
   const [selectedTerm, setSelectedTerm] = useState("");
   const [selectedClass, setSelectedClass] = useState("");
   const [selectedStudent, setSelectedStudent] = useState("");
+  const [fixedSampleStudentId, setFixedSampleStudentId] = useState("");
+  const [sampleLookupLoading, setSampleLookupLoading] = useState(false);
   const [search, setSearch] = useState("");
 
   const [viewMode, setViewMode] = useState<"student" | "class" | "bundle">(
@@ -136,12 +138,29 @@ export default function ReportCardsDashboardPage() {
     return () => { active = false; };
   }, [activeSchoolId]);
 
+  useEffect(() => {
+    let active = true;
+    setFixedSampleStudentId("");
+    if (billingMode !== "report_card_termly" || !selectedSession || !selectedTerm) return;
+    setSampleLookupLoading(true);
+    api.get("/report-cards/admin-sample", { params: { sessionId: selectedSession, termId: selectedTerm } })
+      .then((response) => {
+        if (!active) return;
+        const payload = response.data?.data ?? response.data;
+        setFixedSampleStudentId(payload?.sampleStudentId ? String(payload.sampleStudentId) : "");
+      })
+      .catch((err) => console.error("Failed to load the fixed admin sample", err))
+      .finally(() => { if (active) setSampleLookupLoading(false); });
+    return () => { active = false; };
+  }, [billingMode, selectedSession, selectedTerm]);
+
   const handleGenerateSample = async () => {
-    if (!selectedSession || !selectedTerm || !selectedStudent || generating) return;
+    const sampleStudentId = fixedSampleStudentId || selectedStudent;
+    if (!selectedSession || !selectedTerm || !sampleStudentId || generating) return;
     setGenerating(true);
     try {
-      await fetchStudentReportCard(selectedStudent, { sessionId: selectedSession, termId: selectedTerm, classId: selectedClass, studentId: selectedStudent });
-      router.push("/school-admin/results/report-cards/" + selectedStudent + "?sessionId=" + selectedSession + "&termId=" + selectedTerm);
+      await fetchStudentReportCard(sampleStudentId, { sessionId: selectedSession, termId: selectedTerm, classId: selectedClass, studentId: sampleStudentId });
+      router.push("/school-admin/results/report-cards/" + sampleStudentId + "?sessionId=" + selectedSession + "&termId=" + selectedTerm);
     } catch (err) { console.error("Sample report-card generation failed", err); }
     finally { setGenerating(false); }
   };
@@ -169,7 +188,12 @@ export default function ReportCardsDashboardPage() {
           res?.data ||
           [];
 
-        setStudents(Array.isArray(studentData) ? studentData : []);
+        const loadedStudents = Array.isArray(studentData) ? studentData : [];
+        setStudents(loadedStudents);
+        if (fixedSampleStudentId) {
+          const fixedStudent = loadedStudents.find((student: Student) => String(student._id) === fixedSampleStudentId);
+          setSelectedStudent(fixedStudent ? fixedSampleStudentId : "");
+        }
       } catch (err) {
         console.error("Failed loading students", err);
         setStudents([]);
@@ -179,7 +203,7 @@ export default function ReportCardsDashboardPage() {
     };
 
     loadStudents();
-  }, [selectedClass]);
+  }, [selectedClass, fixedSampleStudentId]);
 
   /* =========================================
      FILTER STUDENTS
@@ -314,8 +338,8 @@ export default function ReportCardsDashboardPage() {
           ))}
         </select>
 
-        <select value={selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} disabled={!selectedClass || loadingStudents}>
-          <option value="">{loadingStudents ? "Loading students…" : "Select Student (sample)"}</option>
+        <select value={fixedSampleStudentId || selectedStudent} onChange={(e) => setSelectedStudent(e.target.value)} disabled={!selectedClass || loadingStudents || sampleLookupLoading || (billingMode === "report_card_termly" && Boolean(fixedSampleStudentId))}>
+          <option value="">{sampleLookupLoading || loadingStudents ? "Loading the fixed sample student…" : fixedSampleStudentId ? "Fixed admin sample student" : "Select Student (sample)"}</option>
           {filteredStudents.map((student) => <option key={student._id} value={student._id}>{[student.firstName, student.middleName, student.lastName].filter(Boolean).join(" ")} · {student.admissionNumber}</option>)}
         </select>
 
