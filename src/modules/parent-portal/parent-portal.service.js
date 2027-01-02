@@ -15,9 +15,10 @@ import { ApiError } from "../../utils/apiError.js";
 
 * GET PARENT PROFILE
   */
-  async function getParentProfile(parentUserId) {
+  async function getParentProfile(parentUserId, schoolId) {
   const parent = await Parent.findOne({
   userId: parentUserId,
+  schoolId,
   }).populate("userId", "firstName lastName email phone");
 
 if (!parent) {
@@ -198,10 +199,9 @@ return sessionMatches && termMatches;
 
 * PARENT DASHBOARD
   */
-  export async function getParentDashboard(parentUserId) {
-  const parent = await getParentProfile(parentUserId);
+  export async function getParentDashboard(parentUserId, schoolId) {
+  const parent = await getParentProfile(parentUserId, schoolId);
   const studentIds = parent.studentIds || [];
-  const schoolId = parent.schoolId;
 
 const { activeSession, activeTerm } =
 await getCurrentAcademicContext(schoolId);
@@ -528,7 +528,7 @@ payments,
   parentUserId,
   schoolId
   ) {
-  const parent = await getParentProfile(parentUserId);
+  const parent = await getParentProfile(parentUserId, schoolId);
 
 return Student.find({
 _id: { $in: parent.studentIds || [] },
@@ -549,7 +549,7 @@ schoolId,
  * unlinked children to avoid exposing student records.
  */
 async function assertParentOwnsChild(parentUserId, studentId, schoolId) {
-  const parent = await getParentProfile(parentUserId);
+  const parent = await getParentProfile(parentUserId, schoolId);
   const linkedStudent = (parent.studentIds || []).some(
     (linkedId) => String(linkedId) === String(studentId)
   );
