@@ -89,7 +89,7 @@ export default function ClassReportBundlePage() {
   const [billingLoading, setBillingLoading] = useState(false);
   const [billingError, setBillingError] = useState<string | null>(null);
   const [paymentTiming, setPaymentTiming] = useState<"pay_now" | "end_of_term">("pay_now");
-  const [billingCycle, setBillingCycle] = useState<"termly" | "annually">("termly");
+  const [billingCycle, setBillingCycle] = useState<"termly" | "annually">(() => searchParams.get("reportBillingCycle") === "annually" ? "annually" : "termly");
   const [billingQuote, setBillingQuote] = useState<{
     billingPeriodId?: string;
     sessionBillingId?: string;
