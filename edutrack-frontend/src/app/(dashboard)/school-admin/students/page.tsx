@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "../../../../components/providers/AuthProvider";
 import axios from "axios";
 import Link from "next/link";
 
@@ -143,6 +144,10 @@ function mergeCredentials(
 }
 
 export default function SchoolAdminStudentsPage() {
+  const { user } = useAuth();
+  const activeSchoolId = user?.schoolId ? String(user.schoolId) : "";
+  const studentRequestSequence = useRef(0);
+  const optionsRequestSequence = useRef(0);
   const [students, setStudents] = useState<Student[]>([]);
   const [classes, setClasses] = useState<ClassOption[]>([]);
   const [parents, setParents] = useState<ParentOption[]>([]);
@@ -194,20 +199,34 @@ export default function SchoolAdminStudentsPage() {
   >([]);
 
   const loadStudents = useCallback(async () => {
+    // Ignore responses from requests started under an older school context.
+    const requestId = ++studentRequestSequence.current;
+
+    // Never leave the previous branch's records visible while the new
+    // branch-scoped request is loading.
+    setStudents([]);
     try {
       setLoading(true);
       setPageError("");
 
       const result = await getStudents();
+      if (requestId !== studentRequestSequence.current) return;
       setStudents(result || []);
     } catch (error) {
+      if (requestId !== studentRequestSequence.current) return;
       setPageError(getErrorMessage(error, "Failed to load students."));
     } finally {
-      setLoading(false);
+      if (requestId === studentRequestSequence.current) {
+        setLoading(false);
+      }
     }
-  }, []);
+  }, [activeSchoolId]);
 
   async function loadOptions() {
+    const requestId = ++optionsRequestSequence.current;
+    setClasses([]);
+    setParents([]);
+
     try {
       setLoadingOptions(true);
 
@@ -216,19 +235,23 @@ export default function SchoolAdminStudentsPage() {
         getParentOptions(),
       ]);
 
+      if (requestId !== optionsRequestSequence.current) return;
       setClasses(classResults || []);
       setParents(parentResults || []);
     } catch (error) {
+      if (requestId !== optionsRequestSequence.current) return;
       console.error("Failed to load student form options", error);
     } finally {
-      setLoadingOptions(false);
+      if (requestId === optionsRequestSequence.current) {
+        setLoadingOptions(false);
+      }
     }
   }
 
   useEffect(() => {
     void loadStudents();
     void loadOptions();
-  }, [loadStudents]);
+  }, [loadStudents, activeSchoolId]);
 
   const filteredStudents = useMemo(() => {
     const query = search.trim().toLowerCase();
